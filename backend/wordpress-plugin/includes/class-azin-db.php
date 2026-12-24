@@ -53,6 +53,33 @@ class Azin_DB {
 	}
 
 	/**
+	 * Versioned price lists table name (V2).
+	 *
+	 * @return string
+	 */
+	public static function price_versions_table() {
+		return self::table( 'price_versions' );
+	}
+
+	/**
+	 * Orders table name (V2).
+	 *
+	 * @return string
+	 */
+	public static function orders_table() {
+		return self::table( 'orders' );
+	}
+
+	/**
+	 * Append-only order status history table name (V2).
+	 *
+	 * @return string
+	 */
+	public static function order_history_table() {
+		return self::table( 'order_status_history' );
+	}
+
+	/**
 	 * Activation routine. Safe to run on reactivation.
 	 *
 	 * @return void
@@ -92,6 +119,9 @@ class Azin_DB {
 		$notifications   = self::table( 'notifications' );
 		$ocr             = self::table( 'ocr_jobs' );
 		$idem            = self::idempotency_table();
+		$price_versions  = self::price_versions_table();
+		$orders          = self::orders_table();
+		$order_history   = self::order_history_table();
 
 		$invoices_sql = "CREATE TABLE {$invoices} (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -220,12 +250,80 @@ class Azin_DB {
   KEY created_at (created_at)
 ) ENGINE=InnoDB {$charset_collate};";
 
+		// Price lists are immutable content once created: a new upload creates a
+		// new row/version. `payload` holds normalized rows + the built catalog.
+		$price_versions_sql = "CREATE TABLE {$price_versions} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  brand_slug VARCHAR(40) NOT NULL,
+  version VARCHAR(64) NOT NULL,
+  list_no VARCHAR(64) NOT NULL DEFAULT '',
+  source_date VARCHAR(32) NOT NULL DEFAULT '',
+  effective_from DATE NULL,
+  price_valid_until DATE NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'draft',
+  payload LONGTEXT NOT NULL,
+  source_name VARCHAR(190) NOT NULL DEFAULT '',
+  source_sha256 CHAR(64) NOT NULL DEFAULT '',
+  parent_version VARCHAR(64) NOT NULL DEFAULT '',
+  created_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  published_at DATETIME NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY uniq_brand_version (brand_slug, version),
+  KEY brand_status (brand_slug, status),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
+		// One order per invoice revision (UNIQUE invoice_id) makes
+		// POST /invoices/{id}/order idempotent at the database level.
+		$orders_sql = "CREATE TABLE {$orders} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_no VARCHAR(64) NULL DEFAULT NULL,
+  invoice_id BIGINT UNSIGNED NOT NULL,
+  invoice_number VARCHAR(64) NOT NULL DEFAULT '',
+  invoice_revision INT UNSIGNED NOT NULL DEFAULT 1,
+  root_invoice_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  user_id BIGINT UNSIGNED NOT NULL,
+  brand_id VARCHAR(64) NOT NULL DEFAULT '',
+  brand_name VARCHAR(190) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  total BIGINT NOT NULL DEFAULT 0,
+  currency VARCHAR(8) NOT NULL DEFAULT 'IRT',
+  order_note TEXT NULL,
+  created_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY uniq_order_no (order_no),
+  UNIQUE KEY uniq_invoice (invoice_id),
+  KEY user_id (user_id),
+  KEY status (status),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
+		$order_history_sql = "CREATE TABLE {$order_history} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_id BIGINT UNSIGNED NOT NULL,
+  from_status VARCHAR(20) NOT NULL DEFAULT '',
+  to_status VARCHAR(20) NOT NULL,
+  actor_type VARCHAR(20) NOT NULL DEFAULT 'system',
+  actor_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  note TEXT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  KEY order_id (order_id),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
 		dbDelta( $invoices_sql );
 		dbDelta( $otp_sql );
 		dbDelta( $leads_sql );
 		dbDelta( $notifications_sql );
 		dbDelta( $ocr_sql );
 		dbDelta( $idem_sql );
+		dbDelta( $price_versions_sql );
+		dbDelta( $orders_sql );
+		dbDelta( $order_history_sql );
 	}
 
 	/**

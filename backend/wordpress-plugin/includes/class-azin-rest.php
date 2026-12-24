@@ -62,6 +62,8 @@ class Azin_Rest {
 		Azin_Leads::register_routes();
 		Azin_Notifications::register_routes();
 		Azin_OCR::register_routes();
+		Azin_Orders::register_routes();
+		Azin_Price_Versions::register_routes();
 	}
 
 	/**
@@ -207,6 +209,8 @@ class Azin_Rest {
 			'ocr_jobs'         => '/ocr/jobs',
 			'ai_extract'       => '/ai/extract',
 			'update'           => '/app/update',
+			'orders'           => '/orders',
+			'verify_invoice'   => '/verify/invoice/{id}',
 		);
 
 		$data = array(

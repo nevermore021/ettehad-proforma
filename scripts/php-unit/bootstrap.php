@@ -1,0 +1,127 @@
+<?php
+/**
+ * Minimal WordPress stubs for the pure-PHP unit harness.
+ *
+ * This is NOT a WordPress bootstrap: it only defines the handful of functions
+ * used by pure helpers in class-azin-util.php, class-azin-invoices.php,
+ * class-azin-price-versions.php, class-azin-sms.php, class-azin-otp-delivery.php
+ * and class-azin-orders.php. No database, HTTP or WordPress installation is
+ * needed. Run: php scripts/php-unit/run.php
+ *
+ * @package Azin_Proforma
+ */
+
+define( 'ABSPATH', __DIR__ . '/' );
+define( 'AZIN_PROFORMA_REST_NS', 'azin/v1' );
+
+if ( ! isset( $GLOBALS['azin_test_options'] ) ) {
+	$GLOBALS['azin_test_options'] = array();
+}
+if ( ! isset( $GLOBALS['azin_test_filters'] ) ) {
+	$GLOBALS['azin_test_filters'] = array();
+}
+
+class WP_Error {
+	protected $code;
+	protected $message;
+	protected $data;
+
+	public function __construct( $code = '', $message = '', $data = '' ) {
+		$this->code    = $code;
+		$this->message = $message;
+		$this->data    = $data;
+	}
+	public function get_error_code() {
+		return $this->code;
+	}
+	public function get_error_message() {
+		return $this->message;
+	}
+	public function get_error_data() {
+		return $this->data;
+	}
+}
+
+function is_wp_error( $thing ) {
+	return $thing instanceof WP_Error;
+}
+
+function apply_filters( $tag, $value, ...$args ) {
+	foreach ( ( $GLOBALS['azin_test_filters'][ $tag ] ?? array() ) as $callback ) {
+		$value = $callback( $value, ...$args );
+	}
+	return $value;
+}
+
+function get_option( $name, $default = false ) {
+	return array_key_exists( $name, $GLOBALS['azin_test_options'] ) ? $GLOBALS['azin_test_options'][ $name ] : $default;
+}
+
+function add_option( $name, $value = '', $deprecated = '', $autoload = 'yes' ) {
+	if ( array_key_exists( $name, $GLOBALS['azin_test_options'] ) ) {
+		return false;
+	}
+	$GLOBALS['azin_test_options'][ $name ] = $value;
+	return true;
+}
+
+function update_option( $name, $value, $autoload = null ) {
+	$GLOBALS['azin_test_options'][ $name ] = $value;
+	return true;
+}
+
+function rest_url( $path = '' ) {
+	return 'https://example.test/wp-json/' . ltrim( (string) $path, '/' );
+}
+
+function add_query_arg( $args, $url = null ) {
+	if ( ! is_array( $args ) ) {
+		return $url;
+	}
+	$sep = false === strpos( (string) $url, '?' ) ? '?' : '&';
+	return $url . $sep . http_build_query( $args );
+}
+
+function wp_salt( $scheme = 'auth' ) {
+	return 'azin-unit-test-salt';
+}
+
+function wp_generate_password( $length = 12, $special = true, $extra = false ) {
+	return bin2hex( random_bytes( max( 1, (int) $length / 2 ) ) );
+}
+
+function is_email( $email ) {
+	return false !== filter_var( (string) $email, FILTER_VALIDATE_EMAIL );
+}
+
+function sanitize_text_field( $value ) {
+	return trim( strip_tags( (string) $value ) );
+}
+
+function sanitize_textarea_field( $value ) {
+	return trim( strip_tags( (string) $value ) );
+}
+
+function sanitize_key( $key ) {
+	return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $key ) );
+}
+
+function wp_json_encode( $value ) {
+	return json_encode( $value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+}
+
+function get_current_user_id() {
+	return 0;
+}
+
+function current_user_can( $capability ) {
+	return false;
+}
+
+$azin_root = dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/';
+require_once $azin_root . 'class-azin-util.php';
+require_once $azin_root . 'class-azin-invoices.php';
+require_once $azin_root . 'class-azin-price-versions.php';
+require_once $azin_root . 'class-azin-sms.php';
+require_once $azin_root . 'class-azin-otp-delivery.php';
+require_once $azin_root . 'class-azin-orders.php';

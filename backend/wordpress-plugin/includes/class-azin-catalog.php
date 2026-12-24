@@ -268,6 +268,16 @@ class Azin_Catalog {
 		if ( array_key_exists( $slug, self::$catalog_cache ) ) {
 			return self::$catalog_cache[ $slug ];
 		}
+		// V2: a published database price version takes precedence over the
+		// bundled JSON. Rollback/archiving removes it, so the bundled file is
+		// served again. Bundled files are never written by the plugin.
+		if ( class_exists( 'Azin_Price_Versions' ) ) {
+			$active = Azin_Price_Versions::active_catalog( $slug );
+			if ( is_array( $active ) ) {
+				self::$catalog_cache[ $slug ] = $active;
+				return $active;
+			}
+		}
 		$brand = self::find_raw_brand( $slug );
 		if ( null === $brand ) {
 			self::$catalog_cache[ $slug ] = null;
@@ -287,6 +297,12 @@ class Azin_Catalog {
 		if ( empty( $data['currency'] ) ) {
 			$data['currency'] = 'IRT';
 		}
+		// Additive source fields so clients can tell DB vs bundled apart.
+		$data['price_version_id']  = null;
+		$data['active_source']     = 'bundled';
+		$data['effective_from']    = null;
+		$data['price_valid_until'] = null;
+		$data['published_at']      = null;
 		self::$catalog_cache[ $slug ] = $data;
 		return $data;
 	}
@@ -339,6 +355,49 @@ class Azin_Catalog {
 				'catalog'             => $summary,
 			);
 		}
+		// Brands that exist only because an admin published a database price
+		// version for them (e.g. the `zz-test` import test brand) are appended
+		// after the bundled brands. `/catalog?brand=<slug>` serves them too.
+		if ( class_exists( 'Azin_Price_Versions' ) ) {
+			$known = array();
+			foreach ( $objects as $object ) {
+				$known[ (string) $object['slug'] ] = true;
+			}
+			foreach ( Azin_Price_Versions::published_brand_slugs() as $slug ) {
+				if ( isset( $known[ $slug ] ) ) {
+					continue;
+				}
+				$catalog = self::catalog_for_slug( $slug );
+				if ( null === $catalog ) {
+					continue;
+				}
+				$summary = self::summary_from_catalog( $catalog );
+				$name    = '';
+				foreach ( array( 'brand', 'title' ) as $name_key ) {
+					if ( ! empty( $catalog[ $name_key ] ) && is_scalar( $catalog[ $name_key ] ) ) {
+						$name = (string) $catalog[ $name_key ];
+						break;
+					}
+				}
+				if ( '' === $name ) {
+					$name = $slug;
+				}
+				$objects[] = array(
+					'id'                  => $slug,
+					'slug'                => $slug,
+					'name'                => $name,
+					'name_en'             => '',
+					'tagline'             => '',
+					'description'         => '',
+					'website'             => '',
+					'color'               => '#2D8CFF',
+					'verification_status' => isset( $summary['status'] ) && '' !== (string) $summary['status'] ? (string) $summary['status'] : 'verified_published_list',
+					'logo_url'            => '',
+					'catalog'             => $summary,
+				);
+				$known[ $slug ] = true;
+			}
+		}
 		return $objects;
 	}
 
@@ -380,6 +439,12 @@ class Azin_Catalog {
 			'category_count' => count( $categories ),
 			'status'        => isset( $catalog['verification_status'] ) ? (string) $catalog['verification_status'] : '',
 			'title'         => isset( $catalog['title'] ) ? (string) $catalog['title'] : '',
+			// Additive V2 source fields (db = published price version, bundled = data/*.json).
+			'price_version_id'  => isset( $catalog['price_version_id'] ) ? (int) $catalog['price_version_id'] : null,
+			'active_source'     => isset( $catalog['active_source'] ) ? (string) $catalog['active_source'] : 'bundled',
+			'effective_from'    => isset( $catalog['effective_from'] ) ? $catalog['effective_from'] : null,
+			'price_valid_until' => isset( $catalog['price_valid_until'] ) ? $catalog['price_valid_until'] : null,
+			'published_at'      => isset( $catalog['published_at'] ) ? $catalog['published_at'] : null,
 		);
 	}
 

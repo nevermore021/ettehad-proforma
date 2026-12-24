@@ -63,6 +63,13 @@ class Azin_Config {
 			'otp_telegram_bot_token'  => '',
 			'otp_telegram_chat_ids'   => '',
 			'otp_telegram_api_base'   => 'https://api.telegram.org',
+			// Pluggable SMS channel (v2). Off by default; requires a provider
+			// object attached through the `azin_sms_provider` filter. No vendor
+			// HTTP implementation ships with the plugin.
+			'otp_sms_enabled'  => false,
+			'otp_sms_provider' => '',
+			'otp_sms_sender'   => '',
+			'otp_sms_api_key'  => '',
 		);
 	}
 

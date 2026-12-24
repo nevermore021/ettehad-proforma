@@ -104,7 +104,7 @@ class Azin_Invoices {
 	 * @param int $id Invoice ID.
 	 * @return object|null
 	 */
-	protected static function find_row( $id ) {
+	public static function find_row( $id ) {
 		global $wpdb;
 		$table = Azin_DB::invoices_table();
 		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", (int) $id ) );
@@ -118,8 +118,37 @@ class Azin_Invoices {
 	 * @param object $row Invoice row.
 	 * @return bool
 	 */
-	protected static function can_access( $row ) {
+	public static function can_access( $row ) {
 		return current_user_can( 'manage_options' ) || ( (int) $row->user_id === get_current_user_id() );
+	}
+
+	/**
+	 * Half-up integer percentage of an amount (discount: percent 0..100).
+	 *
+	 * Pure helper, unit-tested; split arithmetic avoids 64-bit overflow for
+	 * very large but valid totals.
+	 *
+	 * @param int $amount  Amount in Tomans (>= 0).
+	 * @param int $percent Integer percent 0..100.
+	 * @return int
+	 */
+	public static function round_percent_of_amount( $amount, $percent ) {
+		$amount  = max( 0, (int) $amount );
+		$percent = max( 0, (int) $percent );
+		return intdiv( $amount, 100 ) * $percent + intdiv( ( $amount % 100 ) * $percent + 50, 100 );
+	}
+
+	/**
+	 * Half-up integer tax for a basis-point percentage (10000 bps = 100%).
+	 *
+	 * @param int $amount Amount in Tomans (>= 0).
+	 * @param int $bps    Basis points (0..10000).
+	 * @return int
+	 */
+	public static function round_bps_of_amount( $amount, $bps ) {
+		$amount = max( 0, (int) $amount );
+		$bps    = max( 0, (int) $bps );
+		return intdiv( $amount, 10000 ) * $bps + intdiv( ( $amount % 10000 ) * $bps + 5000, 10000 );
 	}
 
 	/**
@@ -484,14 +513,27 @@ class Azin_Invoices {
 			return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
 		}
 		if ( $meta_was_supplied ) {
+			// Computed verification fields are never persisted in meta_json.
+			unset( $meta['verify_url'], $meta['verify_token'] );
 			$meta_json = empty( $meta ) ? '{}' : wp_json_encode( $meta );
 			if ( ! is_string( $meta_json ) ) {
 				return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
 			}
 		} else {
-			$meta_json = (string) $existing->meta_json;
-			if ( '' === $meta_json ) {
-				$meta_json = '{}';
+			// PATCH without `meta`: keep the stored object, but strip any
+			// computed verify fields a legacy client might have round-tripped.
+			$existing_meta = json_decode( (string) $existing->meta_json, true );
+			if ( is_array( $existing_meta ) ) {
+				unset( $existing_meta['verify_url'], $existing_meta['verify_token'] );
+				$meta_json = empty( $existing_meta ) ? '{}' : wp_json_encode( $existing_meta );
+				if ( ! is_string( $meta_json ) ) {
+					return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
+				}
+			} else {
+				$meta_json = (string) $existing->meta_json;
+				if ( '' === $meta_json ) {
+					$meta_json = '{}';
+				}
 			}
 		}
 
@@ -510,7 +552,7 @@ class Azin_Invoices {
 		}
 		if ( 'percent' === $discount_type ) {
 			// Half-up on integer Toman, no floating point.
-			$discount_amount = intdiv( (int) $subtotal * (int) $discount_value + 50, 100 );
+			$discount_amount = self::round_percent_of_amount( (int) $subtotal, (int) $discount_value );
 		} else {
 			$discount_amount = min( $discount_value, $subtotal );
 		}
@@ -519,7 +561,7 @@ class Azin_Invoices {
 			return Azin_Rest::error( 'azin_invalid_input', 'مبلغ کل پیش‌فاکتور بیش از حد مجاز است.', 400 );
 		}
 		// Half-up on basis points: taxable * bps / 10000, integer only.
-		$tax_amount = intdiv( (int) $taxable * (int) $tax_bps + 5000, 10000 );
+		$tax_amount = self::round_bps_of_amount( (int) $taxable, (int) $tax_bps );
 		$total      = $taxable + $tax_amount;
 		if ( $total > self::MAX_TOTAL ) {
 			return Azin_Rest::error( 'azin_invalid_input', 'مبلغ کل پیش‌فاکتور بیش از حد مجاز است.', 400 );
@@ -585,6 +627,10 @@ class Azin_Invoices {
 		$meta = json_decode( (string) $row->meta_json );
 		if ( null === $meta ) {
 			$meta = new stdClass();
+		}
+		// Computed verification fields (current + issued only); never stored.
+		if ( class_exists( 'Azin_Orders' ) && method_exists( 'Azin_Orders', 'attach_verify_fields' ) ) {
+			$meta = Azin_Orders::attach_verify_fields( $meta, $row );
 		}
 
 		$valid_until = null;

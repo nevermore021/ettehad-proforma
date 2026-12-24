@@ -35,6 +35,8 @@ class Azin_Admin {
 		add_action( 'admin_post_azin_lead_update', array( __CLASS__, 'handle_lead_update' ) );
 		add_action( 'admin_post_azin_lead_csv', array( __CLASS__, 'handle_lead_csv' ) );
 		add_action( 'admin_post_azin_notification_create', array( __CLASS__, 'handle_notification_create' ) );
+		add_action( 'admin_post_azin_price_version_form', array( 'Azin_Price_Versions', 'handle_admin_form' ) );
+		add_action( 'admin_post_azin_price_version_action', array( 'Azin_Price_Versions', 'handle_admin_action' ) );
 	}
 
 	/**
@@ -128,6 +130,9 @@ class Azin_Admin {
 		$smtp_on  = ! empty( $settings['otp_smtp_enabled'] );
 		$tg_token = (string) ( $settings['otp_telegram_bot_token'] ?? '' );
 		$smtp_pw  = (string) ( $settings['otp_smtp_password'] ?? '' );
+		$sms_on   = ! empty( $settings['otp_sms_enabled'] );
+		$sms_key  = (string) ( $settings['otp_sms_api_key'] ?? '' );
+		$sms_attached = class_exists( 'Azin_SMS' ) && Azin_SMS::provider_attached();
 		?>
 		<p>کد تأیید ورود به‌صورت خودکار از طریق کانال‌های فعال ارسال می‌شود و همیشه در جدول «درخواست‌های ورود» همین صفحه برای پشتیبانی نمایش داده می‌شود. ایمیل و تلگرام مستقل‌اند؛ اگر یکی ناموفق باشد دیگری و پنل مدیر باقی می‌ماند.</p>
 		<table class="form-table" role="presentation">
@@ -206,6 +211,41 @@ class Azin_Admin {
 				<td>
 					<input type="url" id="azin_otp_telegram_api_base" name="azin_settings[otp_telegram_api_base]" value="<?php echo esc_attr( (string) ( $settings['otp_telegram_api_base'] ?? 'https://api.telegram.org' ) ); ?>" class="regular-text code" dir="ltr" autocomplete="off" />
 					<p class="description">پیش‌فرض <code dir="ltr">https://api.telegram.org</code>. فقط در صورت استفاده از درگاه/پروکسی سازگار با Bot API تغییر دهید.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row">پیامک (SMS) — رابط قابل تعویض</th>
+				<td>
+					<input type="hidden" name="azin_settings[otp_sms_enabled]" value="0" />
+					<label><input type="checkbox" name="azin_settings[otp_sms_enabled]" value="1" <?php checked( $sms_on ); ?> /> ارسال کد با پیامک</label>
+					<p class="description">
+						افزونه هیچ سرویس پیامکی را مستقیم صدا نمی‌زند؛ برای فعال شدن واقعی باید یک ارائه‌دهنده با فیلتر <code dir="ltr">azin_sms_provider</code> متصل شود که متد <code dir="ltr">send($mobile, $text, $context)</code> دارد و <code dir="ltr">{ok, detail}</code> یا <code dir="ltr">WP_Error</code> برگرداند. مستندات و نمونه در <code dir="ltr">docs/API_CONTRACT.md</code> آمده است.
+						وضعیت فعلی: <?php echo $sms_attached ? '<strong style="color:#008a20">ارائه‌دهنده متصل است</strong>' : '<strong style="color:#996800">هیچ ارائه‌دهنده‌ای متصل نیست</strong> (کانال sms در پاسخ API «disabled» گزارش می‌شود)'; ?>.
+					</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_sms_provider">شناسه ارائه‌دهنده</label></th>
+				<td>
+					<input type="text" id="azin_otp_sms_provider" name="azin_settings[otp_sms_provider]" value="<?php echo esc_attr( (string) ( $settings['otp_sms_provider'] ?? '' ) ); ?>" class="regular-text" dir="ltr" placeholder="kavenegar / melipayamak / custom" autocomplete="off" />
+					<p class="description">فقط برچسب/شناسه برای ثبت در context و پنل؛ اتصال واقعی از طریق فیلتر انجام می‌شود.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_sms_sender">شماره/خط فرستنده</label></th>
+				<td>
+					<input type="text" id="azin_otp_sms_sender" name="azin_settings[otp_sms_sender]" value="<?php echo esc_attr( (string) ( $settings['otp_sms_sender'] ?? '' ) ); ?>" class="regular-text" dir="ltr" placeholder="10004346" autocomplete="off" />
+					<p class="description">اختیاری؛ در context ارسالی به ارائه‌دهنده قرار می‌گیرد.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_sms_api_key">کلید API پیامک</label></th>
+				<td>
+					<input type="password" id="azin_otp_sms_api_key" name="azin_settings[otp_sms_api_key]" value="" class="regular-text" dir="ltr" autocomplete="new-password" placeholder="<?php echo '' !== $sms_key ? esc_attr( 'کلید ذخیره شده: ' . Azin_Util::mask_secret( $sms_key ) . ' — برای تغییر، جدید را وارد کنید' ) : esc_attr( 'کلید API ارائه‌دهنده پیامک' ); ?>" />
+					<?php if ( '' !== $sms_key ) : ?>
+						<label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" name="azin_settings[otp_sms_api_key_clear]" value="1" /> حذف کلید ذخیره‌شده</label>
+					<?php endif; ?>
+					<p class="description">کلید فقط در دیتابیس سرور ذخیره می‌شود، در این فرم نمایش داده نمی‌شود و در پاسخ API/جزئیات خطا افشا نمی‌شود. ارائه‌دهنده می‌تواند آن را از <code dir="ltr">Azin_Config::get_settings()['otp_sms_api_key']</code> بخواند.</p>
 				</td>
 			</tr>
 		</table>
@@ -351,7 +391,7 @@ class Azin_Admin {
 		// ---- OTP delivery channels (v1.2.0) --------------------------------
 		// Absent keys keep their previous value so programmatic option updates
 		// (e.g. WPCC /options) never wipe existing channel configuration.
-		foreach ( array( 'otp_email_enabled', 'otp_smtp_enabled', 'otp_telegram_enabled' ) as $flag ) {
+		foreach ( array( 'otp_email_enabled', 'otp_smtp_enabled', 'otp_telegram_enabled', 'otp_sms_enabled' ) as $flag ) {
 			if ( array_key_exists( $flag, $input ) ) {
 				$new[ $flag ] = ! empty( $input[ $flag ] );
 			}
@@ -446,6 +486,29 @@ class Azin_Admin {
 			}
 		}
 
+		// ---- Pluggable SMS channel (v2) -------------------------------------
+		if ( array_key_exists( 'otp_sms_provider', $input ) ) {
+			$provider_slug = strtolower( sanitize_text_field( is_scalar( $input['otp_sms_provider'] ) ? trim( (string) $input['otp_sms_provider'] ) : '' ) );
+			$provider_slug = (string) preg_replace( '/[^a-z0-9_\-]/', '', $provider_slug );
+			$new['otp_sms_provider'] = Azin_Util::str_cut( $provider_slug, 40 );
+		}
+		if ( array_key_exists( 'otp_sms_sender', $input ) ) {
+			$new['otp_sms_sender'] = Azin_Util::str_cut( sanitize_text_field( is_scalar( $input['otp_sms_sender'] ) ? trim( (string) $input['otp_sms_sender'] ) : '' ), 50 );
+		}
+		$old_sms_key = (string) ( $old['otp_sms_api_key'] ?? '' );
+		$new_sms_key = $old_sms_key;
+		if ( ! empty( $input['otp_sms_api_key_clear'] ) ) {
+			$new_sms_key = '';
+		} elseif ( isset( $input['otp_sms_api_key'] ) && is_scalar( $input['otp_sms_api_key'] ) && '' !== trim( (string) $input['otp_sms_api_key'] ) ) {
+			$candidate = trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', '', (string) $input['otp_sms_api_key'] ) );
+			if ( Azin_Util::str_len( $candidate ) > 500 ) {
+				add_settings_error( 'azin_settings', 'azin_otp_sms_api_key_invalid', 'کلید API پیامک بیش از حد طولانی است (حداکثر ۵۰۰ کاراکتر)؛ مقدار قبلی حفظ شد.', 'error' );
+			} else {
+				$new_sms_key = $candidate;
+			}
+		}
+		$new['otp_sms_api_key'] = $new_sms_key;
+
 		return $new;
 	}
 
@@ -466,6 +529,12 @@ class Azin_Admin {
 			'lead_invalid'         => array( 'error', 'ذخیره سرنخ ناموفق بود؛ شناسه یا وضعیت را بررسی کنید.' ),
 			'notification_created' => array( 'success', 'اعلان عمومی ثبت شد.' ),
 			'notification_invalid' => array( 'error', 'ثبت اعلان ناموفق بود؛ عنوان و متن را بررسی کنید.' ),
+			'price_preview'        => array( 'info', 'پیش‌نمایش (dry-run) آماده شد؛ نتیجه را در بخش «نسخه‌های لیست قیمت» ببینید. هنوز چیزی ذخیره یا منتشر نشده است.' ),
+			'price_created'        => array( 'success', 'نسخهٔ پیش‌نویس لیست قیمت ایجاد شد.' ),
+			'price_published'      => array( 'success', 'نسخهٔ لیست قیمت منتشر شد؛ کاتالوگ فعال از پایگاه داده خوانده می‌شود.' ),
+			'price_rolled_back'    => array( 'success', 'انتشار نسخه لغو شد؛ کاتالوگ به فایل همراه افزونه برگشت.' ),
+			'price_deleted'        => array( 'success', 'نسخهٔ لیست قیمت حذف شد.' ),
+			'price_error'          => array( 'error', 'عملیات نسخهٔ لیست قیمت ناموفق بود؛ جزئیات در بخش «نسخه‌های لیست قیمت» آمده است.' ),
 		);
 	}
 
@@ -733,6 +802,7 @@ class Azin_Admin {
 			<p>
 				<a href="#azin-otp-requests">درخواست‌های ورود</a> |
 				<a href="#azin-brands">برندها و کاتالوگ</a> |
+				<a href="#azin-price-versions">نسخه‌های لیست قیمت</a> |
 				<a href="#azin-leads">درخواست‌های دریافت لیست</a> |
 				<a href="#azin-notifications">اعلان‌ها</a> |
 				<a href="#azin-ocr">گزارش OCR/AI</a> |
@@ -795,7 +865,7 @@ class Azin_Admin {
 										?>
 										<span class="description">ثبت نشده</span>
 									<?php else : ?>
-										<?php foreach ( array( 'email' => 'ایمیل', 'telegram' => 'تلگرام' ) as $ch_key => $ch_label ) : ?>
+										<?php foreach ( array( 'email' => 'ایمیل', 'telegram' => 'تلگرام', 'sms' => 'پیامک' ) as $ch_key => $ch_label ) : ?>
 											<?php
 											$ch_status = isset( $delivery[ $ch_key ]['status'] ) ? (string) $delivery[ $ch_key ]['status'] : 'disabled';
 											$ch_detail = isset( $delivery[ $ch_key ]['detail'] ) ? (string) $delivery[ $ch_key ]['detail'] : '';
@@ -916,6 +986,8 @@ class Azin_Admin {
 						</tr>
 					<?php endforeach; ?>
 				</table>
+
+			<?php Azin_Price_Versions::render_admin_section(); ?>
 
 			<hr />
 

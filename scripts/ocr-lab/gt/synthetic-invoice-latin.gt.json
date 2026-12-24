@@ -1,0 +1,40 @@
+{
+  "id": "synthetic-invoice-latin-digits",
+  "dataset": "synthetic",
+  "language": "fa + Latin digits",
+  "image": "images/synthetic-invoice-latin.png",
+  "source": "same v1 synthetic invoice body with ASCII digits 0-9 and ',' separators (synthetic-invoice-latin.png)",
+  "license": "project-generated test artifact",
+  "note": "Same fields/amounts as the Persian-digit invoice; only the digit glyphs and separators differ. Used as a diagnostic control: if an engine reads this but not the Persian-digit image, the failure is digit-glyph recognition, not layout.",
+  "reference_text": "بازرگانی آذرین نیو پایپ ایران پخش اتصالات جوشی فولادی و مانیسمان صورتحساب فروش شماره فاکتور: 1405-0231 صفحه: 1 از 1 تاریخ: 1405/02/22 کد اقتصادی: 4112345678 خریدار: شرکت تأسیسات مکانیکی پارس نشانی: تهران، خیابان ولیعصر، کوچه بهار، پلاک 12 تلفن: 02188776655 ردیف شرح کالا تعداد واحد قیمت واحد (ریال) مبلغ کل (ریال) 1 زانویی 90 درجه 6 اینچ درزدار 4 عدد 2,650,000 10,600,000 2 سه راهی 6 اینچ مانیسمان 2 عدد 3,900,000 7,800,000 3 سردنده 4 اینچ 6 عدد 480,000 2,880,000 4 تبدیل 6 اینچ به 4 اینچ 3 عدد 1,950,000 5,850,000 جمع کل: 27,130,000 تخفیف: 1,130,000 مالیات بر ارزش افزوده (10%): 2,600,000 مبلغ قابل پرداخت: 28,600,000 فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا 7 روز ضمانت سلامت دارند. این فاکتور به صورت سیستمی صادر شده است.",
+  "amounts": ["2650000", "10600000", "3900000", "7800000", "480000", "2880000", "1950000", "5850000", "27130000", "1130000", "2600000", "28600000"],
+  "allowed_numeric": ["1", "2", "3", "4", "6", "7", "10", "12", "22", "90", "02", "1405", "0231", "14050231", "02311405", "4112345678", "02188776655", "1405/02/22"],
+  "codes": {
+    "invoice_no": ["0231-1405", "1405-0231"],
+    "economic_code": ["4112345678"],
+    "phone": ["02188776655"],
+    "date": ["1405/02/22"]
+  },
+  "units": ["عدد", "عدد", "عدد", "عدد"],
+  "unit_pattern": "عدد",
+  "line_keys": [["زانویی"], ["سه راهی", "سه‌راهی", "سهراهی"], ["سردنده"], ["تبدیل"]],
+  "checklist": [
+    {"field": "brand", "patterns": ["بازرگانی آذرین نیو پایپ ایران"]},
+    {"field": "title", "patterns": ["صورتحساب فروش"]},
+    {"field": "invoice_no", "patterns": ["0231-1405"]},
+    {"field": "date", "patterns": ["1405/02/22"]},
+    {"field": "economic_code", "patterns": ["4112345678"]},
+    {"field": "phone", "patterns": ["02188776655"]},
+    {"field": "buyer", "patterns": ["شرکت تأسیسات مکانیکی پارس"]},
+    {"field": "item_elbow", "patterns": ["زانویی ۹۰ درجه ۶ اینچ درزدار"]},
+    {"field": "item_tee", "patterns": ["سه راهی ۶ اینچ مانیسمان"]},
+    {"field": "item_cap", "patterns": ["سردنده ۴ اینچ"]},
+    {"field": "item_reducer", "patterns": ["تبدیل ۶ اینچ به ۴ اینچ"]},
+    {"field": "total_row1", "patterns": ["جمع کل"]},
+    {"field": "discount_label", "patterns": ["تخفیف"]},
+    {"field": "vat_label", "patterns": ["مالیات بر ارزش افزوده"]},
+    {"field": "payable_label", "patterns": ["مبلغ قابل پرداخت"]},
+    {"field": "footer_cash", "patterns": ["فروش به صورت نقدی می‌باشد"]},
+    {"field": "footer_system", "patterns": ["این فاکتور به صورت سیستمی صادر شده است"]}
+  ]
+}

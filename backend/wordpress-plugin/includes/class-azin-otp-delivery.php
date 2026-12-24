@@ -59,12 +59,13 @@ class Azin_OTP_Delivery {
 	 * Public (API) summary: statuses only, never internal errors or recipients.
 	 *
 	 * @param array $result Full delivery result.
-	 * @return array{email:string,telegram:string,admin_panel:string}
+	 * @return array{email:string,telegram:string,sms:string,admin_panel:string}
 	 */
 	public static function summary_for_api( $result ) {
 		return array(
 			'email'       => isset( $result['email']['status'] ) ? (string) $result['email']['status'] : self::STATUS_DISABLED,
 			'telegram'    => isset( $result['telegram']['status'] ) ? (string) $result['telegram']['status'] : self::STATUS_DISABLED,
+			'sms'         => isset( $result['sms']['status'] ) ? (string) $result['sms']['status'] : self::STATUS_DISABLED,
 			'admin_panel' => 'available',
 		);
 	}
@@ -83,10 +84,13 @@ class Azin_OTP_Delivery {
 		if ( self::STATUS_SENT === ( $summary['telegram'] ?? '' ) ) {
 			$channels[] = 'تلگرام';
 		}
+		if ( self::STATUS_SENT === ( $summary['sms'] ?? '' ) ) {
+			$channels[] = 'پیامک';
+		}
 		if ( ! empty( $channels ) ) {
 			return 'کد تأیید ارسال شد. لطفاً ' . implode( ' و ', $channels ) . ' را بررسی کنید و کد ۶ رقمی را وارد نمایید.';
 		}
-		return 'ارسال خودکار ایمیل/تلگرام در حال حاضر موفق نبود؛ کد در پنل مدیر سایت ثبت شده است. لطفاً از پشتیبانی درخواست کد کنید.';
+		return 'ارسال خودکار ایمیل/تلگرام/پیامک در حال حاضر موفق نبود؛ کد در پنل مدیر سایت ثبت شده است. لطفاً از پشتیبانی درخواست کد کنید.';
 	}
 
 	/**
@@ -96,13 +100,20 @@ class Azin_OTP_Delivery {
 	 * @param string $name          Optional customer name.
 	 * @param string $code          6-digit code.
 	 * @param string $expires_mysql Expiry (UTC MySQL).
-	 * @return array{email:array<string,mixed>,telegram:array<string,mixed>}
+	 * @return array{email:array<string,mixed>,telegram:array<string,mixed>,sms:array<string,mixed>}
 	 */
 	public static function deliver( $mobile, $name, $code, $expires_mysql ) {
 		$settings = Azin_Config::get_settings();
 		$result   = array();
 		$result['telegram'] = self::deliver_telegram( $settings, $mobile, $name, $code, $expires_mysql );
 		$result['email']    = self::deliver_email( $settings, $mobile, $name, $code, $expires_mysql );
+		// SMS is opt-in: only runs when enabled AND a provider is attached via
+		// the `azin_sms_provider` filter. No vendor HTTP call is built in.
+		if ( class_exists( 'Azin_SMS' ) ) {
+			$result['sms'] = Azin_SMS::deliver_otp( $settings, $mobile, $name, $code, $expires_mysql );
+		} else {
+			$result['sms'] = array( 'enabled' => false, 'status' => self::STATUS_DISABLED, 'detail' => '', 'at' => gmdate( 'c' ) );
+		}
 		return $result;
 	}
 

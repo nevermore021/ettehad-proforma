@@ -4,6 +4,17 @@
  *
  * Usage: node scripts/backend-test.mjs
  *
+ * NOTE (V2, 2026-12-24): this is the LEGACY v1 smoke script. Only the health
+ * version and the OTP `delivery` object assertions were refreshed for v2.
+ * Known stale expectations that intentionally were NOT rewritten here:
+ *   - issued invoices are now immutable; PUT/PATCH/DELETE on issued rows return
+ *     409 and `/invoices/{id}/revise` replaces in-place editing;
+ *   - `number` is server-owned; client-supplied numbers are ignored;
+ *   - OTP verify now has per-mobile/per-IP rate limits;
+ *   - PDF upload/replace and delete tests assume pre-v2 behaviour.
+ * Use `scripts/backend-test-v2.mjs` for v2 coverage. Do not run either script
+ * against production without the lead's explicit approval.
+ *
  * Reads WPCC credentials from env WPCC_KEY or ../.secrets/secrets.json
  * (relative to the repo root; never printed). Uses WPCC read-only db/query
  * to read issued OTP codes and verify cleanup. Creates two throwaway app
@@ -289,7 +300,7 @@ try {
   /* ------------------------------ health ------------------------------ */
   section('health & schema');
   const health = await azin('GET', '/health');
-  check('GET /health -> 200 shape', health.status === 200 && health.data?.ok === true && health.data?.plugin_version === '1.1.0' && health.data?.api_version === 1 && isoRe.test(String(health.data?.time || '')), `HTTP ${health.status}`);
+  check('GET /health -> 200 shape', health.status === 200 && health.data?.ok === true && health.data?.plugin_version === '2.0.0' && health.data?.api_version === 2 && isoRe.test(String(health.data?.time || '')), `HTTP ${health.status}`);
 
   const invCols = await dbQuery(`SHOW COLUMNS FROM ${PREFIX}azin_invoices`);
   const invColNames = invCols.map((c) => c.Field);
@@ -360,10 +371,16 @@ try {
 
   // --- user 1: request -> one wrong attempt -> verify ---
   const req1 = await azin('POST', '/auth/request-code', { body: { mobile: m1, name: 'علی رضایی' } });
+  const req1Delivery = req1.data?.delivery;
+  const req1DeliveryOk =
+    req1Delivery && typeof req1Delivery === 'object' && !Array.isArray(req1Delivery) &&
+    ['email', 'telegram', 'sms'].every((k) => ['sent', 'failed', 'disabled'].includes(req1Delivery[k])) &&
+    req1Delivery.admin_panel === 'available';
   check(
-    'request-code m1 -> 200 admin_relay shape, never returns code',
-    req1.status === 200 && Number.isInteger(req1.data?.request_id) && req1.data?.expires_in === 600 && req1.data?.delivery === 'admin_relay' && req1.data?.message === 'کد تأیید برای مدیر سایت ارسال شد؛ پس از دریافت، کد را وارد کنید.' && !('code' in (req1.data || {})) && !(/\b\d{6}\b/.test(JSON.stringify(req1.data)) && JSON.stringify(req1.data).includes('code')),
-    `HTTP ${req1.status} keys=${Object.keys(req1.data || {}).join(',')}`
+    'request-code m1 -> 200 delivery object shape, never returns code',
+    req1.status === 200 && Number.isInteger(req1.data?.request_id) && req1.data?.expires_in === 600 && req1DeliveryOk &&
+    !('code' in (req1.data || {})) && !(/\b\d{6}\b/.test(JSON.stringify(req1.data)) && JSON.stringify(req1.data).includes('code')),
+    `HTTP ${req1.status} keys=${Object.keys(req1.data || {}).join(',')} delivery=${JSON.stringify(req1Delivery)}`
   );
   const row1 = (await dbQuery(`SELECT * FROM ${PREFIX}azin_otp_requests WHERE id = ${num(req1.data?.request_id)}`))[0];
   check('OTP row persisted pending with 10-min expiry & ip_hash', row1 && row1.mobile === m1 && row1.name === 'علی رضایی' && /^\d{6}$/.test(String(row1.code)) && row1.status === 'pending' && num(row1.attempts) === 0 && num(row1.user_id) === 0 && /^[a-f0-9]{64}$/.test(String(row1.ip_hash)) && num(row1.verified_at || 0) === 0 && (new Date(String(row1.expires_at).replace(' ', 'T') + 'Z') - new Date(String(row1.created_at).replace(' ', 'T') + 'Z')) === 600000, `id=${row1?.id}, status=${row1?.status}`);

@@ -405,6 +405,7 @@ class CatalogVariant {
   const CatalogVariant({
     required this.id,
     required this.size,
+    this.code = '',
     this.bagCount,
     this.rangeFrom,
     this.rangeTo,
@@ -416,6 +417,10 @@ class CatalogVariant {
 
   final String id;
   final String size;
+  /// Printed product code (Azin / Newpipe). Empty for Iran Ettehad, whose
+  /// price list does not print per-row codes. Purely additive; old JSON
+  /// without a `code` key still parses.
+  final String code;
   final int? bagCount;
   final String? rangeFrom;
   final String? rangeTo;
@@ -445,6 +450,7 @@ class CatalogVariant {
     return CatalogVariant(
       id: _str(json['id']),
       size: _str(json['size'], _str(json['range_from'])),
+      code: _str(json['code']),
       bagCount: _intOrNull(json['bag_count']),
       rangeFrom: _strOrNull(json['range_from']),
       rangeTo: _strOrNull(json['range_to']),
@@ -458,6 +464,7 @@ class CatalogVariant {
   Map<String, dynamic> toJson() => {
     'id': id,
     'size': size,
+    if (code.isNotEmpty) 'code': code,
     if (bagCount != null) 'bag_count': bagCount,
     if (rangeFrom != null) 'range_from': rangeFrom,
     if (rangeTo != null) 'range_to': rangeTo,
