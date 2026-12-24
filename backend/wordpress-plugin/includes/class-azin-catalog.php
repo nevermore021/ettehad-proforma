@@ -32,6 +32,26 @@ class Azin_Catalog {
 	protected static $catalog_cache = array();
 
 	/**
+	 * Drop the per-request catalog cache for one brand (or all brands).
+	 *
+	 * Called after a price version is published/rolled back so a later read in
+	 * the same request cannot see the pre-publish snapshot.
+	 *
+	 * @param string $slug Brand slug; empty clears everything.
+	 * @return void
+	 */
+	public static function flush_catalog_cache( $slug = '' ) {
+		if ( '' === (string) $slug ) {
+			self::$catalog_cache = array();
+			return;
+		}
+		$slug = self::sanitize_slug( $slug );
+		if ( '' !== $slug ) {
+			unset( self::$catalog_cache[ $slug ] );
+		}
+	}
+
+	/**
 	 * Fallback brand metadata for the three canonical brands.
 	 *
 	 * @return array<int, array<string, mixed>>

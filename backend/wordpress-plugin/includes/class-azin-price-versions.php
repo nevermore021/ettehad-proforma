@@ -985,8 +985,8 @@ class Azin_Price_Versions {
 			}
 			return self::err( 'azin_import_upload_failed', 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.', 400 );
 		}
-		$tmp  = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
-		$name = isset( $file['name'] ) ? (string) $file['name'] : '';
+		$tmp  = isset( $file['tmp_name'] ) && is_string( $file['tmp_name'] ) ? $file['tmp_name'] : '';
+		$name = isset( $file['name'] ) && is_string( $file['name'] ) ? $file['name'] : '';
 		if ( '' === $tmp || ! is_file( $tmp ) || ! is_readable( $tmp ) ) {
 			return self::err( 'azin_import_upload_failed', 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.', 400 );
 		}
@@ -2223,6 +2223,9 @@ class Azin_Price_Versions {
 			return self::err( 'azin_server_error', 'انتشار نسخهٔ لیست قیمت ناموفق بود؛ دوباره تلاش کنید.', 500 );
 		}
 		$wpdb->query( 'COMMIT' );
+		if ( class_exists( 'Azin_Catalog' ) ) {
+			Azin_Catalog::flush_catalog_cache( $brand );
+		}
 
 		$fresh = self::find_row( $id );
 		return array(
@@ -2260,6 +2263,9 @@ class Azin_Price_Versions {
 			return self::err( 'azin_price_version_not_published', 'فقط نسخهٔ منتشرشده را می‌توان برگشت داد (rollback).', 409 );
 		}
 		$fresh = self::find_row( $id );
+		if ( class_exists( 'Azin_Catalog' ) ) {
+			Azin_Catalog::flush_catalog_cache( (string) $row->brand_slug );
+		}
 		return array(
 			'ok'              => true,
 			'version'         => $fresh ? self::version_meta( $fresh ) : array( 'id' => (int) $id ),

@@ -665,7 +665,7 @@ async function cleanup() {
     );
     const row = rows[0] || {};
     const clean = num(row.users_left) === 0 && num(row.otp_left) === 0 && num(row.invoices_left) === 0 && num(row.orders_left) === 0 && num(row.pv_left) === 0;
-    check('cleanup: no test users/OTP/invoices/orders/price-versions left', clean || (!state.dbWrite && state.issuedGroupRan && ALLOW_LEFTOVERS), `users=${num(row.users_left) || 0}, otp=${num(row.otp_left) || 0}, invoices=${num(row.invoices_left) || 0}, orders=${num(row.orders_left) || 0}, price_versions=${num(row.pv_left) || 0}`);
+    check('cleanup: no test users/OTP/invoices/orders/price-versions left', clean, `users=${num(row.users_left) || 0}, otp=${num(row.otp_left) || 0}, invoices=${num(row.invoices_left) || 0}, orders=${num(row.orders_left) || 0}, price_versions=${num(row.pv_left) || 0}`);
     if (!clean && state.issuedGroupRan && !state.dbWrite) {
       console.log(`LEFTOVER issued test data (WPCC read-only): user_ids=[${uidList}], invoice_ids=[${invIds.join(',')}]`);
       console.log('Clean these rows manually via DB/SQL or run on a disposable staging DB.');
