@@ -5,11 +5,15 @@ class OtpStart {
     required this.requestId,
     required this.expiresIn,
     required this.message,
+    this.emailSent = false,
+    this.telegramSent = false,
   });
 
   final int requestId;
   final int expiresIn;
   final String message;
+  final bool emailSent;
+  final bool telegramSent;
 }
 
 class LeadResult {

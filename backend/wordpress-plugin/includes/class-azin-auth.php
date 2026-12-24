@@ -770,14 +770,26 @@ class Azin_Auth {
 		$request_id = (int) $wpdb->insert_id;
 
 		self::invalidate_previous_codes( $mobile, $request_id );
-		self::mail_admin_otp( $mobile, $name, $code, $expires );
+
+		// Deliver the code through every enabled channel (email / Telegram)
+		// and keep the admin panel as the always-available fallback. Results
+		// are persisted per request for support and auditing.
+		$delivery = Azin_OTP_Delivery::deliver( $mobile, $name, $code, $expires );
+		$wpdb->update(
+			$table,
+			array( 'delivery_status' => wp_json_encode( $delivery ) ),
+			array( 'id' => $request_id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+		$delivery_summary = Azin_OTP_Delivery::summary_for_api( $delivery );
 
 		return new WP_REST_Response(
 			array(
 				'request_id' => $request_id,
 				'expires_in' => self::OTP_TTL,
-				'delivery'   => 'admin_relay',
-				'message'    => 'کد تأیید برای مدیر سایت ارسال شد؛ پس از دریافت، کد را وارد کنید.',
+				'delivery'   => $delivery_summary,
+				'message'    => Azin_OTP_Delivery::public_message( $delivery_summary ),
 			),
 			200
 		);

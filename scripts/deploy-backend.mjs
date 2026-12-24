@@ -128,7 +128,15 @@ function collectFiles(dir, base = dir) {
 function buildZipFile() {
   const mainPath = path.join(PLUGIN_DIR, MAIN_FILE);
   const header = fs.readFileSync(mainPath, 'utf8');
-  if (!/^\s*<\?php/.test(header) || !/Version:\s*1\.1\.0/.test(header)) {
+  const configPhp = fs.readFileSync(path.join(PLUGIN_DIR, 'includes', 'config.php'), 'utf8');
+  const headerVersion = header.match(/^\s*\*\s*Version:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/m);
+  const configVersion = configPhp.match(/define\(\s*'AZIN_PROFORMA_VERSION'\s*,\s*'([^']+)'\s*\)/);
+  if (
+    !/^\s*<\?php/.test(header) ||
+    !headerVersion ||
+    !configVersion ||
+    headerVersion[1] !== configVersion[1]
+  ) {
     throw new Error(`Unexpected plugin header in ${MAIN_FILE}`);
   }
   const files = collectFiles(PLUGIN_DIR);

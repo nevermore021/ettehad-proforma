@@ -329,11 +329,22 @@ class AppController extends StateNotifier<AppState> {
       'auth/request-code',
       body: {'mobile': normalized},
     );
+    final delivery = json['delivery'];
+    var emailSent = false;
+    var telegramSent = false;
+    if (delivery is Map) {
+      emailSent = delivery['email']?.toString() == 'sent';
+      telegramSent = delivery['telegram']?.toString() == 'sent';
+    }
     return OtpStart(
       requestId: _asInt(json['request_id']),
       expiresIn: _asInt(json['expires_in'], 600),
-      message: (json['message'] ?? 'کد یک‌بارمصرف برای مدیر سایت ارسال شد.')
-          .toString(),
+      message:
+          (json['message'] ??
+                  'کد یک‌بارمصرف ارسال شد؛ پیام‌های خود را بررسی کنید.')
+              .toString(),
+      emailSent: emailSent,
+      telegramSent: telegramSent,
     );
   }
 

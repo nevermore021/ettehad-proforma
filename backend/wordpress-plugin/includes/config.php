@@ -13,13 +13,13 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( ! defined( 'AZIN_PROFORMA_VERSION' ) ) {
-	define( 'AZIN_PROFORMA_VERSION', '1.1.0' );
+	define( 'AZIN_PROFORMA_VERSION', '1.2.0' );
 }
 if ( ! defined( 'AZIN_PROFORMA_API_VERSION' ) ) {
 	define( 'AZIN_PROFORMA_API_VERSION', 1 );
 }
 if ( ! defined( 'AZIN_PROFORMA_DB_VERSION' ) ) {
-	define( 'AZIN_PROFORMA_DB_VERSION', '1.1.0' );
+	define( 'AZIN_PROFORMA_DB_VERSION', '1.2.0' );
 }
 if ( ! defined( 'AZIN_PROFORMA_REST_NS' ) ) {
 	define( 'AZIN_PROFORMA_REST_NS', 'azin/v1' );
@@ -47,6 +47,22 @@ class Azin_Config {
 			'remote_ai_key'   => '',
 			'remote_ai_model' => '',
 			'models_json'     => '',
+			// OTP delivery channels (v1.2.0). Email defaults on (legacy
+			// wp_mail behaviour); Telegram stays off until credentials exist.
+			'otp_email_enabled'       => true,
+			'otp_email_recipients'    => '',
+			'otp_email_from'          => '',
+			'otp_email_from_name'     => '',
+			'otp_smtp_enabled'        => false,
+			'otp_smtp_host'           => '',
+			'otp_smtp_port'           => 587,
+			'otp_smtp_secure'         => 'tls',
+			'otp_smtp_username'       => '',
+			'otp_smtp_password'       => '',
+			'otp_telegram_enabled'    => false,
+			'otp_telegram_bot_token'  => '',
+			'otp_telegram_chat_ids'   => '',
+			'otp_telegram_api_base'   => 'https://api.telegram.org',
 		);
 	}
 

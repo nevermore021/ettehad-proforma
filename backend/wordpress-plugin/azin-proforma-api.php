@@ -3,7 +3,7 @@
  * Plugin Name: Azin Proforma API
  * Plugin URI: https://mohsenfathiai.ir/
  * Description: REST API, phone OTP relay and admin settings for the Azin Proforma (پیش‌فاکتور آذین) Android app.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: Azin New Pipe Iran
@@ -24,6 +24,7 @@ require_once AZIN_PROFORMA_DIR . 'includes/class-azin-util.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-db.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-catalog.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-auth.php';
+require_once AZIN_PROFORMA_DIR . 'includes/class-azin-otp-delivery.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-leads.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-notifications.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-ocr.php';

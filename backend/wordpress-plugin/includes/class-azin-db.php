@@ -129,6 +129,7 @@ class Azin_DB {
   created_at DATETIME NOT NULL,
   expires_at DATETIME NOT NULL,
   verified_at DATETIME NULL,
+  delivery_status TEXT NULL,
   PRIMARY KEY  (id),
   KEY mobile (mobile),
   KEY status (status),

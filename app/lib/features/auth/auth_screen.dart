@@ -25,6 +25,18 @@ class _PersianDigitsFormatter extends TextInputFormatter {
   }
 }
 
+/// Phone + one-time-code sign-in screen.
+///
+/// Layout rules (v2):
+/// * The background's top safe area is applied by [AppBackground]; this
+///   screen adds the bottom safe area explicitly and lets the Scaffold resize
+///   for the keyboard (`resizeToAvoidBottomInset: true`).
+/// * Content lives in ONE scroll view. On tall screens it is vertically
+///   centered inside a safe minimum height; on short screens / with a large
+///   keyboard it scrolls instead of overflowing or drawing under system bars.
+/// * All spacing/type tokens come from the shared design system; compact
+///   spacing is selected only from real available height (never hard-coded
+///   device sizes).
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
@@ -37,6 +49,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _mobileController = TextEditingController();
   final _codeController = TextEditingController();
   final _codeFocus = FocusNode();
+  final _scrollController = ScrollController();
   Timer? _timer;
   int _remaining = 0;
   bool _sending = false;
@@ -49,6 +62,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _scrollController.dispose();
     _mobileController.dispose();
     _codeController.dispose();
     _codeFocus.dispose();
@@ -57,6 +71,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   void _startCooldown(int seconds) {
     _timer?.cancel();
+    if (seconds <= 0) {
+      setState(() => _remaining = 0);
+      return;
+    }
     setState(() => _remaining = seconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -72,6 +90,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     });
   }
 
+  /// Brings the primary action into view once the keyboard has finished
+  /// resizing the viewport (short phones otherwise keep it below the fold).
+  void _revealActionAfterKeyboard() {
+    Future<void>.delayed(const Duration(milliseconds: 280), () {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      if (position.maxScrollExtent <= position.pixels) return;
+      _scrollController.animateTo(
+        position.maxScrollExtent,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   Future<void> _requestCode({bool resend = false}) async {
     FocusScope.of(context).unfocus();
     final mobile = normalizeMobile(_mobileController.text);
@@ -81,6 +114,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       );
       return;
     }
+    if (_sending) return;
     setState(() {
       _sending = true;
       _error = null;
@@ -100,12 +134,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _startCooldown(
         result.expiresIn >= 120 ? 90 : (result.expiresIn < 30 ? 30 : 60),
       );
+      showAppSnack(context, result.message);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _codeFocus.requestFocus();
+        if (!mounted) return;
+        _codeFocus.requestFocus();
+        _revealActionAfterKeyboard();
       });
-      if (resend) {
-        showAppSnack(context, 'کد تازه برای مدیر سایت ارسال شد.');
-      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -132,6 +166,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       setState(() => _error = 'کد تأیید ۶ رقمی است؛ همه ارقام را وارد کنید.');
       return;
     }
+    if (_verifying) return;
     setState(() {
       _verifying = true;
       _error = null;
@@ -173,113 +208,153 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _error = null;
       _remaining = 0;
     });
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = ref.watch(appControllerProvider);
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    // AppBackground already consumed the top inset; bottom is handled here.
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      key: const Key('auth-screen'),
+      resizeToAvoidBottomInset: true,
+      backgroundColor: Colors.transparent,
       body: AppBackground(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(20, 18, 20, 22 + bottomInset),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - 40,
-              ),
-              child: Center(
+        child: SafeArea(
+          top: false,
+          bottom: true,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxHeight < 640;
+              final topPad = compact ? 8.0 : 14.0;
+              final bottomPad = compact ? 12.0 : 18.0;
+              final minContentHeight =
+                  (constraints.maxHeight - topPad - bottomPad).clamp(
+                    0.0,
+                    double.infinity,
+                  );
+              return SingleChildScrollView(
+                key: const Key('auth-scroll'),
+                controller: _scrollController,
+                physics: const ClampingScrollPhysics(),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(20, topPad, 20, bottomPad),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (constraints.maxHeight > 700)
-                        const SizedBox(height: 18),
-                      const Center(child: AppLogo(size: 86, glow: true)),
-                      const SizedBox(height: 14),
-                      Text(
-                        'پیش‌فاکتور',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.displayMedium
-                            ?.copyWith(
-                              fontSize: 29,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.white,
-                            ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'سامانه هوشمند قیمت و صدور پیش‌فاکتور',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.silver, fontSize: 12),
-                      ),
-                      const SizedBox(height: 24),
-                      if (appState.offline)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: InfoBanner(
-                            message: 'در حال حاضر اتصال به سرور برقرار نیست. برای ورود، اینترنت خود را بررسی کنید.',
-                            icon: Icons.wifi_off_rounded,
-                            color: AppColors.warning,
-                          ),
-                        ),
-                      GlassCard(
-                        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
-                        borderColor: AppColors.borderStrong,
-                        color: AppColors.surface.withValues(alpha: 0.9),
-                        child: Form(
-                          key: _formKey,
-                          child: AnimatedSize(
-                            duration: const Duration(milliseconds: 260),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: _codeStep
-                                ? _buildCodeStep(context)
-                                : _buildMobileStep(context),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
+                  constraints: BoxConstraints(minHeight: minContentHeight),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 13,
-                            color: AppColors.textLow,
+                          Center(
+                            child: AppLogo(size: compact ? 68 : 84, glow: true),
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
+                          SizedBox(height: compact ? 8 : 12),
+                          Semantics(
+                            header: true,
                             child: Text(
-                              'ورود امن فقط با شماره موبایل؛ بدون ایمیل و رمز عبور',
-                              style: Theme.of(context).textTheme.labelSmall
+                              'پیش‌فاکتور',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.displayMedium
                                   ?.copyWith(
-                                    color: AppColors.textLow,
-                                    fontSize: 10.2,
+                                    fontSize: compact ? 25 : 28,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.white,
+                                    height: 1.25,
                                   ),
                             ),
                           ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'سامانه هوشمند قیمت و صدور پیش‌فاکتور',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: AppColors.silver,
+                                  fontSize: 12,
+                                  height: 1.5,
+                                ),
+                          ),
+                          SizedBox(height: compact ? 14 : 20),
+                          if (appState.offline)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: InfoBanner(
+                                message: 'در حال حاضر اتصال به سرور برقرار نیست. برای ورود، اینترنت خود را بررسی کنید.',
+                                icon: Icons.wifi_off_rounded,
+                                color: AppColors.warning,
+                              ),
+                            ),
+                          GlassCard(
+                            padding: EdgeInsets.all(compact ? 15 : 18),
+                            borderColor: AppColors.borderStrong,
+                            color: AppColors.surface.withValues(alpha: 0.9),
+                            child: Form(
+                              key: _formKey,
+                              child: AnimatedSize(
+                                duration: const Duration(milliseconds: 240),
+                                curve: Curves.easeOutCubic,
+                                alignment: Alignment.topCenter,
+                                child: _codeStep
+                                    ? _buildCodeStep(context, compact: compact)
+                                    : _buildMobileStep(
+                                        context,
+                                        compact: compact,
+                                      ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: compact ? 10 : 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                size: 13,
+                                color: AppColors.textLow,
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  'ورود امن فقط با شماره موبایل؛ بدون ایمیل و رمز عبور',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: AppColors.textLow,
+                                        fontSize: 10.5,
+                                        height: 1.5,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _buildMobileStep(BuildContext context) {
+  Widget _buildMobileStep(BuildContext context, {required bool compact}) {
     return Column(
       key: const ValueKey('mobile-step'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
@@ -305,19 +380,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          'ورود یا ثبت‌نام',
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontSize: 20, color: AppColors.white),
+        SizedBox(height: compact ? 8 : 12),
+        Semantics(
+          header: true,
+          child: Text(
+            'ورود یا ثبت‌نام',
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontSize: 20, color: AppColors.white, height: 1.35),
+          ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
         Text(
           'شماره موبایل خود را وارد کنید. حساب شما فقط با همین شماره ساخته می‌شود.',
           style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: AppColors.textMid, height: 1.7),
+              ?.copyWith(color: AppColors.textMid, height: 1.65),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 10 : 14),
         TextFormField(
           key: const Key('auth-mobile-field'),
           controller: _mobileController,
@@ -325,6 +403,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           textInputAction: TextInputAction.done,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.right,
+          autofillHints: const [AutofillHints.telephoneNumber],
           maxLength: 13,
           inputFormatters: [
             FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩+\-\s]')),
@@ -333,7 +412,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           style: const TextStyle(
             fontFamily: 'Vazirmatn',
             fontSize: 17,
-            letterSpacing: 1.6,
+            letterSpacing: 1.4,
             color: AppColors.white,
             fontWeight: FontWeight.w600,
           ),
@@ -364,10 +443,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           onFieldSubmitted: (_) => _requestCode(),
         ),
         if (_error != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           InlineError(message: _error!),
         ],
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 10 : 14),
         GradientButton(
           key: const Key('auth-request-button'),
           label: 'دریافت کد تأیید',
@@ -375,10 +454,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           loading: _sending,
           onPressed: _sending ? null : _requestCode,
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: compact ? 9 : 12),
         InfoBanner(
-          message: 'کد تأیید ۶ رقمی و یک‌بارمصرف است. این کد برای مدیر سایت ارسال می‌شود و پس از دریافت از پشتیبانی، آن را وارد می‌کنید.',
-          icon: Icons.admin_panel_settings_outlined,
+          message: 'کد ۶ رقمی یک‌بارمصرف است؛ به ایمیل مدیر و تلگرام پشتیبانی ارسال می‌شود و برای پیگیری در پنل مدیر هم ثبت می‌گردد. اگر پیام را ندیدید، از پشتیبانی بخواهید.',
+          icon: Icons.mark_email_read_outlined,
           color: AppColors.gold,
           background: AppColors.gold.withValues(alpha: 0.07),
         ),
@@ -386,12 +465,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     );
   }
 
-  Widget _buildCodeStep(BuildContext context) {
+  Widget _buildCodeStep(BuildContext context, {required bool compact}) {
+    final otp = _otp;
+    final channels = <String>[];
+    if (otp?.emailSent ?? false) channels.add('ایمیل مدیر');
+    if (otp?.telegramSent ?? false) channels.add('تلگرام');
+    final sentTo = channels.isEmpty ? 'پنل مدیر سایت' : channels.join(' و ');
     return Column(
       key: const ValueKey('code-step'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 6,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -407,7 +495,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
               ),
             ),
-            const Spacer(),
             SoftButton(
               key: const Key('auth-change-mobile'),
               label: 'ویرایش شماره',
@@ -418,35 +505,39 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          'کد تأیید را وارد کنید',
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontSize: 20, color: AppColors.white),
+        SizedBox(height: compact ? 8 : 10),
+        Semantics(
+          header: true,
+          child: Text(
+            'کد تأیید را وارد کنید',
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontSize: 20, color: AppColors.white, height: 1.35),
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 5),
         RichText(
           textDirection: TextDirection.rtl,
           text: TextSpan(
             style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppColors.textMid, height: 1.75),
+                ?.copyWith(color: AppColors.textMid, height: 1.7),
             children: [
-              const TextSpan(
-                text: 'کد ۶ رقمی برای مدیر سایت ارسال شد. پس از دریافت کد برای شماره ',
+              TextSpan(
+                text:
+                    'کد ۶ رقمی به $sentTo ارسال شد. کد دریافت‌شده برای شماره ',
               ),
               TextSpan(
                 text: faDigits(_mobile),
                 style: const TextStyle(
                   color: AppColors.blue300,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
+                  letterSpacing: 0.4,
                 ),
               ),
-              const TextSpan(text: '، آن را اینجا وارد کنید.'),
+              const TextSpan(text: ' را اینجا وارد کنید.'),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 10 : 14),
         TextField(
           key: const Key('auth-code-field'),
           controller: _codeController,
@@ -455,6 +546,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           textInputAction: TextInputAction.done,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
+          autofillHints: const [AutofillHints.oneTimeCode],
           maxLength: 6,
           autofocus: false,
           inputFormatters: [
@@ -464,22 +556,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ],
           style: const TextStyle(
             fontFamily: 'Vazirmatn',
-            fontSize: 30,
-            letterSpacing: 14,
+            fontSize: 28,
+            letterSpacing: 12,
             fontWeight: FontWeight.w800,
             color: AppColors.white,
-            height: 1.35,
+            height: 1.3,
           ),
           decoration: const InputDecoration(
             counterText: '',
             hintText: '••••••',
             hintStyle: TextStyle(
-              letterSpacing: 10,
+              letterSpacing: 9,
               color: AppColors.textLow,
-              fontSize: 24,
+              fontSize: 23,
               fontFamily: 'Vazirmatn',
             ),
-            contentPadding: EdgeInsets.symmetric(vertical: 15, horizontal: 10),
+            contentPadding: EdgeInsets.symmetric(vertical: 13, horizontal: 10),
           ),
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
@@ -487,10 +579,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           onSubmitted: (_) => _verify(),
         ),
         if (_error != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           InlineError(message: _error!),
         ],
-        const SizedBox(height: 16),
+        SizedBox(height: compact ? 10 : 14),
         GradientButton(
           key: const Key('auth-verify-button'),
           label: 'تأیید و ورود',
@@ -498,36 +590,49 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           loading: _verifying,
           onPressed: _verifying ? null : _verify,
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: compact ? 6 : 8),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (_remaining > 0)
-              Text(
-                'ارسال دوباره کد تا ${faDigits(_remaining)} ثانیه دیگر',
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textMid, fontSize: 11),
-              )
-            else
-              TextButton.icon(
-                key: const Key('auth-resend-button'),
-                onPressed: _sending ? null : () => _requestCode(resend: true),
-                icon: const Icon(Icons.refresh_rounded, size: 17),
-                label: Text(_sending ? 'در حال ارسال…' : 'ارسال دوباره کد'),
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.blue300,
-                  textStyle: const TextStyle(
-                    fontFamily: 'Vazirmatn',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
+            Flexible(
+              child: _remaining > 0
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'ارسال دوباره کد تا ${faDigits(_remaining)} ثانیه دیگر',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textMid,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    )
+                  : TextButton.icon(
+                      key: const Key('auth-resend-button'),
+                      onPressed: _sending
+                          ? null
+                          : () => _requestCode(resend: true),
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: Text(
+                        _sending ? 'در حال ارسال…' : 'ارسال دوباره کد',
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.blue300,
+                        minimumSize: const Size(44, 40),
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                        textStyle: const TextStyle(
+                          fontFamily: 'Vazirmatn',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+            ),
           ],
         ),
-        const SizedBox(height: 6),
+        SizedBox(height: compact ? 4 : 6),
         InfoBanner(
-          message: 'کد را از مدیر سایت / پشتیبانی دریافت کنید. کد یک‌بارمصرف است و پس از چند تلاش ناموفق یا پایان زمان اعتبار، باطل می‌شود.',
+          message: 'کد یک‌بارمصرف است و پس از چند تلاش ناموفق یا پایان زمان اعتبار، باطل می‌شود. اگر کد را دریافت نکردید، ابتدا پوشه هرزنامه (Spam) ایمیل را بررسی کنید یا دوباره درخواست دهید.',
           icon: Icons.support_agent_rounded,
           color: AppColors.info,
         ),

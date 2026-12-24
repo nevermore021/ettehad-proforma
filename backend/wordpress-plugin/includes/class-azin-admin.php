@@ -105,6 +105,111 @@ class Azin_Admin {
 			'azin_remote_ai',
 			array( 'label_for' => 'azin_remote_ai_key' )
 		);
+
+		add_settings_section(
+			'azin_otp_delivery',
+			'کانال‌های ارسال کد ورود (ایمیل / تلگرام)',
+			array( __CLASS__, 'render_otp_delivery_section' ),
+			self::PAGE_SLUG
+		);
+	}
+
+	/**
+	 * Render the OTP delivery channel settings (email/SMTP/Telegram).
+	 *
+	 * Secrets are never printed back: only a masked hint and a clear checkbox.
+	 *
+	 * @return void
+	 */
+	public static function render_otp_delivery_section() {
+		$settings = Azin_Config::get_settings();
+		$tg_on    = ! empty( $settings['otp_telegram_enabled'] );
+		$mail_on  = ! empty( $settings['otp_email_enabled'] );
+		$smtp_on  = ! empty( $settings['otp_smtp_enabled'] );
+		$tg_token = (string) ( $settings['otp_telegram_bot_token'] ?? '' );
+		$smtp_pw  = (string) ( $settings['otp_smtp_password'] ?? '' );
+		?>
+		<p>کد تأیید ورود به‌صورت خودکار از طریق کانال‌های فعال ارسال می‌شود و همیشه در جدول «درخواست‌های ورود» همین صفحه برای پشتیبانی نمایش داده می‌شود. ایمیل و تلگرام مستقل‌اند؛ اگر یکی ناموفق باشد دیگری و پنل مدیر باقی می‌ماند.</p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row">ایمیل</th>
+				<td>
+					<input type="hidden" name="azin_settings[otp_email_enabled]" value="0" />
+					<label><input type="checkbox" name="azin_settings[otp_email_enabled]" value="1" <?php checked( $mail_on ); ?> /> ارسال کد با ایمیل</label>
+					<p class="description">اگر خالی باشد، به ایمیل مدیر سایت (<code dir="ltr"><?php echo esc_html( (string) get_option( 'admin_email' ) ); ?></code>) ارسال می‌شود. برای اطمینان از تحویل، SMTP زیر را تنظیم کنید.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_email_recipients">گیرندگان ایمیل</label></th>
+				<td>
+					<input type="text" id="azin_otp_email_recipients" name="azin_settings[otp_email_recipients]" value="<?php echo esc_attr( (string) ( $settings['otp_email_recipients'] ?? '' ) ); ?>" class="large-text" dir="ltr" placeholder="admin@example.com, sales@example.com" autocomplete="off" />
+					<p class="description">حداکثر ۵ ایمیل، جدا با ویرگول. خالی = ایمیل مدیر سایت. هر ایمیل یک کپی از کد را دریافت می‌کند؛ فقط ایمیل‌های متعلق به تیم مجاز را وارد کنید.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_email_from">فرستنده ایمیل</label></th>
+				<td>
+					<input type="email" id="azin_otp_email_from" name="azin_settings[otp_email_from]" value="<?php echo esc_attr( (string) ( $settings['otp_email_from'] ?? '' ) ); ?>" class="regular-text" dir="ltr" placeholder="no-reply@mohsenfathiai.ir" autocomplete="off" />
+					<input type="text" name="azin_settings[otp_email_from_name]" value="<?php echo esc_attr( (string) ( $settings['otp_email_from_name'] ?? '' ) ); ?>" class="regular-text" placeholder="نام فرستنده (اختیاری)" />
+					<p class="description">خالی = پیش‌فرض وردپرس. برای Gmail/SMTP معمولاً همان ایمیل حساب SMTP را وارد کنید.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row">SMTP اختصاصی (توصیه‌شده)</th>
+				<td>
+					<input type="hidden" name="azin_settings[otp_smtp_enabled]" value="0" />
+					<label><input type="checkbox" name="azin_settings[otp_smtp_enabled]" value="1" <?php checked( $smtp_on ); ?> /> ارسال ایمیل از طریق SMTP به‌جای mail() هاست</label>
+					<div style="display:grid;grid-template-columns:minmax(180px,1fr) 90px 120px;gap:8px;max-width:640px;margin-top:8px">
+						<input type="text" name="azin_settings[otp_smtp_host]" value="<?php echo esc_attr( (string) ( $settings['otp_smtp_host'] ?? '' ) ); ?>" placeholder="smtp.gmail.com" dir="ltr" autocomplete="off" aria-label="SMTP host" />
+						<input type="number" name="azin_settings[otp_smtp_port]" value="<?php echo esc_attr( (string) (int) ( $settings['otp_smtp_port'] ?? 587 ) ); ?>" min="1" max="65535" placeholder="587" dir="ltr" aria-label="SMTP port" />
+						<select name="azin_settings[otp_smtp_secure]" aria-label="SMTP encryption">
+							<?php foreach ( array( 'tls' => 'STARTTLS (587)', 'ssl' => 'SSL (465)', 'none' => 'بدون رمزنگاری' ) as $val => $label ) : ?>
+								<option value="<?php echo esc_attr( $val ); ?>" <?php selected( (string) ( $settings['otp_smtp_secure'] ?? 'tls' ), $val ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<input type="text" name="azin_settings[otp_smtp_username]" value="<?php echo esc_attr( (string) ( $settings['otp_smtp_username'] ?? '' ) ); ?>" placeholder="نام کاربری SMTP (غالباً ایمیل کامل)" dir="ltr" autocomplete="off" style="grid-column:span 2" aria-label="SMTP username" />
+						<input type="password" name="azin_settings[otp_smtp_password]" value="" placeholder="<?php echo '' !== $smtp_pw ? esc_attr( 'رمز ذخیره شده: ' . Azin_Util::mask_secret( $smtp_pw ) . ' — برای تغییر، جدید را وارد کنید' ) : esc_attr( 'رمز SMTP / App Password' ); ?>" dir="ltr" autocomplete="new-password" aria-label="SMTP password" />
+					</div>
+					<?php if ( '' !== $smtp_pw ) : ?>
+						<label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" name="azin_settings[otp_smtp_password_clear]" value="1" /> حذف رمز SMTP ذخیره‌شده</label>
+					<?php endif; ?>
+					<p class="description">مثال Gmail: <code dir="ltr">smtp.gmail.com:587</code> با STARTTLS و «App Password» (نه رمز اصلی حساب). رمز فقط در دیتابیس سرور ذخیره می‌شود و در این فرم نمایش داده نمی‌شود.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row">تلگرام</th>
+				<td>
+					<input type="hidden" name="azin_settings[otp_telegram_enabled]" value="0" />
+					<label><input type="checkbox" name="azin_settings[otp_telegram_enabled]" value="1" <?php checked( $tg_on ); ?> /> ارسال خودکار کد به چت تلگرام</label>
+					<p class="description">با فعال بودن این کانال، پس از هر درخواست ورود، کد ۶ رقمی فوراً به چت‌های زیر ارسال می‌شود.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_telegram_chat_ids">شناسه چت‌های تلگرام</label></th>
+				<td>
+					<input type="text" id="azin_otp_telegram_chat_ids" name="azin_settings[otp_telegram_chat_ids]" value="<?php echo esc_attr( (string) ( $settings['otp_telegram_chat_ids'] ?? '' ) ); ?>" class="regular-text" dir="ltr" placeholder="392228299" autocomplete="off" />
+					<p class="description">شناسه عددی چت خصوصی/گروه یا <code dir="ltr">@channel</code>؛ حداکثر ۵ مورد با ویرگول. برای دریافت شناسه می‌توانید به ربات <code dir="ltr">@userinfobot</code> پیام دهید.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_telegram_bot_token">توکن ربات تلگرام</label></th>
+				<td>
+					<input type="password" id="azin_otp_telegram_bot_token" name="azin_settings[otp_telegram_bot_token]" value="" class="regular-text" dir="ltr" autocomplete="new-password" placeholder="<?php echo '' !== $tg_token ? esc_attr( 'توکن ذخیره شده: ' . Azin_Util::mask_secret( $tg_token ) . ' — برای تغییر، جدید را وارد کنید' ) : esc_attr( '123456789:AA...' ); ?>" />
+					<?php if ( '' !== $tg_token ) : ?>
+						<label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" name="azin_settings[otp_telegram_bot_token_clear]" value="1" /> حذف توکن ذخیره‌شده</label>
+					<?php endif; ?>
+					<p class="description">توکن از <code dir="ltr">@BotFather</code>. توکن فقط در سرور ذخیره می‌شود و هرگز در پاسخ API، خروجی اپ یا لاگ‌ها نمایش داده نمی‌شود.</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="azin_otp_telegram_api_base">آدرس API تلگرام</label></th>
+				<td>
+					<input type="url" id="azin_otp_telegram_api_base" name="azin_settings[otp_telegram_api_base]" value="<?php echo esc_attr( (string) ( $settings['otp_telegram_api_base'] ?? 'https://api.telegram.org' ) ); ?>" class="regular-text code" dir="ltr" autocomplete="off" />
+					<p class="description">پیش‌فرض <code dir="ltr">https://api.telegram.org</code>. فقط در صورت استفاده از درگاه/پروکسی سازگار با Bot API تغییر دهید.</p>
+				</td>
+			</tr>
+		</table>
+		<?php
 	}
 
 	/**
@@ -242,6 +347,104 @@ class Azin_Admin {
 			}
 		}
 		$new['models_json'] = $models_json;
+
+		// ---- OTP delivery channels (v1.2.0) --------------------------------
+		// Absent keys keep their previous value so programmatic option updates
+		// (e.g. WPCC /options) never wipe existing channel configuration.
+		foreach ( array( 'otp_email_enabled', 'otp_smtp_enabled', 'otp_telegram_enabled' ) as $flag ) {
+			if ( array_key_exists( $flag, $input ) ) {
+				$new[ $flag ] = ! empty( $input[ $flag ] );
+			}
+		}
+		if ( array_key_exists( 'otp_email_recipients', $input ) ) {
+			$raw_rcpt = is_scalar( $input['otp_email_recipients'] ) ? trim( (string) $input['otp_email_recipients'] ) : '';
+			$parsed   = Azin_OTP_Delivery::parse_emails( $raw_rcpt );
+			if ( '' !== $raw_rcpt && empty( $parsed ) ) {
+				add_settings_error( 'azin_settings', 'azin_otp_email_recipients_invalid', 'هیچ ایمیل معتبری در فهرست گیرندگان پیدا نشد؛ مقدار قبلی حفظ شد.', 'error' );
+			} else {
+				$new['otp_email_recipients'] = implode( ', ', $parsed );
+			}
+		}
+		if ( array_key_exists( 'otp_email_from', $input ) ) {
+			$raw_from = is_scalar( $input['otp_email_from'] ) ? trim( (string) $input['otp_email_from'] ) : '';
+			if ( '' === $raw_from ) {
+				$new['otp_email_from'] = '';
+			} elseif ( is_email( $raw_from ) ) {
+				$new['otp_email_from'] = $raw_from;
+			} else {
+				add_settings_error( 'azin_settings', 'azin_otp_email_from_invalid', 'ایمیل فرستنده نامعتبر است؛ مقدار قبلی حفظ شد.', 'error' );
+			}
+		}
+		if ( array_key_exists( 'otp_email_from_name', $input ) ) {
+			$new['otp_email_from_name'] = Azin_Util::str_cut( sanitize_text_field( is_scalar( $input['otp_email_from_name'] ) ? (string) $input['otp_email_from_name'] : '' ), 120 );
+		}
+		if ( array_key_exists( 'otp_smtp_host', $input ) ) {
+			$host = sanitize_text_field( is_scalar( $input['otp_smtp_host'] ) ? trim( (string) $input['otp_smtp_host'] ) : '' );
+			$new['otp_smtp_host'] = Azin_Util::str_cut( preg_replace( '/[^A-Za-z0-9.\-:\[\]]/', '', $host ), 190 );
+		}
+		if ( array_key_exists( 'otp_smtp_port', $input ) ) {
+			$port = absint( $input['otp_smtp_port'] );
+			if ( $port >= 1 && $port <= 65535 ) {
+				$new['otp_smtp_port'] = $port;
+			} else {
+				add_settings_error( 'azin_settings', 'azin_otp_smtp_port_invalid', 'پورت SMTP نامعتبر است (۱ تا ۶۵۵۳۵).', 'error' );
+			}
+		}
+		if ( array_key_exists( 'otp_smtp_secure', $input ) ) {
+			$secure = sanitize_key( (string) $input['otp_smtp_secure'] );
+			if ( in_array( $secure, array( 'tls', 'ssl', 'none' ), true ) ) {
+				$new['otp_smtp_secure'] = $secure;
+			}
+		}
+		if ( array_key_exists( 'otp_smtp_username', $input ) ) {
+			$new['otp_smtp_username'] = Azin_Util::str_cut( sanitize_text_field( is_scalar( $input['otp_smtp_username'] ) ? trim( (string) $input['otp_smtp_username'] ) : '' ), 190 );
+		}
+		$old_smtp_pw = (string) ( $old['otp_smtp_password'] ?? '' );
+		$new_smtp_pw = $old_smtp_pw;
+		if ( ! empty( $input['otp_smtp_password_clear'] ) ) {
+			$new_smtp_pw = '';
+		} elseif ( isset( $input['otp_smtp_password'] ) && is_scalar( $input['otp_smtp_password'] ) && '' !== trim( (string) $input['otp_smtp_password'] ) ) {
+			$clean = trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', '', (string) $input['otp_smtp_password'] ) );
+			if ( Azin_Util::str_len( $clean ) > 500 ) {
+				add_settings_error( 'azin_settings', 'azin_otp_smtp_password_invalid', 'رمز SMTP بیش از حد طولانی است.', 'error' );
+			} else {
+				$new_smtp_pw = $clean;
+			}
+		}
+		$new['otp_smtp_password'] = $new_smtp_pw;
+		if ( array_key_exists( 'otp_telegram_chat_ids', $input ) ) {
+			$raw_chats = is_scalar( $input['otp_telegram_chat_ids'] ) ? trim( (string) $input['otp_telegram_chat_ids'] ) : '';
+			$chats     = Azin_OTP_Delivery::parse_chat_ids( $raw_chats );
+			if ( '' !== $raw_chats && empty( $chats ) ) {
+				add_settings_error( 'azin_settings', 'azin_otp_telegram_chats_invalid', 'شناسه چت تلگرام نامعتبر است (عدد چت یا @username)؛ مقدار قبلی حفظ شد.', 'error' );
+			} else {
+				$new['otp_telegram_chat_ids'] = implode( ', ', $chats );
+			}
+		}
+		$old_tg_token = (string) ( $old['otp_telegram_bot_token'] ?? '' );
+		$new_tg_token = $old_tg_token;
+		if ( ! empty( $input['otp_telegram_bot_token_clear'] ) ) {
+			$new_tg_token = '';
+		} elseif ( isset( $input['otp_telegram_bot_token'] ) && is_scalar( $input['otp_telegram_bot_token'] ) && '' !== trim( (string) $input['otp_telegram_bot_token'] ) ) {
+			$candidate = trim( (string) preg_replace( '/[\x00-\x1F\x7F]+/', '', (string) $input['otp_telegram_bot_token'] ) );
+			if ( ! preg_match( '/^\d{5,}:[A-Za-z0-9_-]{20,}$/', $candidate ) ) {
+				add_settings_error( 'azin_settings', 'azin_otp_telegram_token_invalid', 'ساختار توکن ربات تلگرام نامعتبر است؛ مقدار قبلی حفظ شد.', 'error' );
+			} else {
+				$new_tg_token = $candidate;
+			}
+		}
+		$new['otp_telegram_bot_token'] = $new_tg_token;
+		if ( array_key_exists( 'otp_telegram_api_base', $input ) ) {
+			$base_raw = is_scalar( $input['otp_telegram_api_base'] ) ? trim( (string) $input['otp_telegram_api_base'] ) : '';
+			$base_clean = '' === $base_raw ? 'https://api.telegram.org' : esc_url_raw( $base_raw, array( 'http', 'https' ) );
+			$scheme = $base_clean ? strtolower( (string) wp_parse_url( $base_clean, PHP_URL_SCHEME ) ) : '';
+			$host   = $base_clean ? (string) wp_parse_url( $base_clean, PHP_URL_HOST ) : '';
+			if ( '' === $base_clean || '' === $host || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+				add_settings_error( 'azin_settings', 'azin_otp_telegram_api_invalid', 'آدرس API تلگرام نامعتبر است؛ مقدار قبلی حفظ شد.', 'error' );
+			} else {
+				$new['otp_telegram_api_base'] = untrailingslashit( $base_clean );
+			}
+		}
 
 		return $new;
 	}
@@ -539,8 +742,8 @@ class Azin_Admin {
 
 			<!-- ============================ OTP ============================ -->
 			<h2 id="azin-otp-requests">درخواست‌های ورود (OTP)</h2>
-			<p>ورود کاربران اپلیکیشن فقط با شماره موبایل و کد تأیید ۶ رقمی انجام می‌شود. کد هر درخواست به ایمیل مدیر سایت (<code dir="ltr"><?php echo esc_html( (string) get_option( 'admin_email' ) ); ?></code>) ارسال می‌شود و در جدول زیر نیز نمایش داده می‌شود. کد تأیید هرگز از API به اپلیکیشن برگردانده نمی‌شود.</p>
-			<p class="description">پس از اعلام کد به کاربر (تلفنی یا حضوری)، دکمه «کپی شد / اطلاع دادم» را بزنید تا وضعیت درخواست به «اطلاع داده شد» تغییر کند. کدها ۱۰ دقیقه اعتبار دارند و هر کد حداکثر ۵ بار قابل بررسی است.</p>
+			<p>ورود کاربران اپلیکیشن فقط با شماره موبایل و کد تأیید ۶ رقمی انجام می‌شود. کد هر درخواست به‌صورت خودکار از کانال‌های فعال (ایمیل و/یا تلگرام — بخش <a href="#azin-otp-delivery">تنظیمات ارسال کد</a>) ارسال می‌شود و برای پشتیبانی در جدول زیر نیز نمایش داده می‌شود. کد تأیید هرگز از API به اپلیکیشن برگردانده نمی‌شود.</p>
+			<p class="description">وضعیت ارسال خودکار هر درخواست در ستون «ارسال خودکار» ثبت می‌شود. اگر هر دو کانال ناموفق بودند، کد را دستی به کاربر اعلام کنید و سپس «کپی شد / اطلاع دادم» را بزنید. کدها ۱۰ دقیقه اعتبار دارند و هر کد حداکثر ۵ بار قابل بررسی است.</p>
 
 			<?php if ( empty( $pending_otps ) ) : ?>
 				<p>در حال حاضر درخواست ورود فعالی (در انتظار یا اطلاع‌داده‌شده) وجود ندارد.</p>
@@ -554,6 +757,7 @@ class Azin_Admin {
 							<th scope="col">زمان درخواست</th>
 							<th scope="col">انقضا</th>
 							<th scope="col">وضعیت</th>
+							<th scope="col">ارسال خودکار</th>
 							<th scope="col">عملیات</th>
 						</tr>
 					</thead>
@@ -581,6 +785,30 @@ class Azin_Admin {
 										<strong>در انتظار اطلاع</strong>
 									<?php else : ?>
 										<span style="color:#996800;font-weight:600">اطلاع داده شد</span>
+									<?php endif; ?>
+								</td>
+								<td>
+									<?php
+									$delivery_raw = isset( $otp->delivery_status ) ? (string) $otp->delivery_status : '';
+									$delivery     = '' !== $delivery_raw ? json_decode( $delivery_raw, true ) : null;
+									if ( ! is_array( $delivery ) ) :
+										?>
+										<span class="description">ثبت نشده</span>
+									<?php else : ?>
+										<?php foreach ( array( 'email' => 'ایمیل', 'telegram' => 'تلگرام' ) as $ch_key => $ch_label ) : ?>
+											<?php
+											$ch_status = isset( $delivery[ $ch_key ]['status'] ) ? (string) $delivery[ $ch_key ]['status'] : 'disabled';
+											$ch_detail = isset( $delivery[ $ch_key ]['detail'] ) ? (string) $delivery[ $ch_key ]['detail'] : '';
+											$ch_color  = 'sent' === $ch_status ? '#008a20' : ( 'failed' === $ch_status ? '#b32d2e' : '#646970' );
+											?>
+											<div style="white-space:nowrap;font-size:12px;line-height:1.8">
+												<strong><?php echo esc_html( $ch_label ); ?>:</strong>
+												<span style="color:<?php echo esc_attr( $ch_color ); ?>;font-weight:600"><?php echo esc_html( Azin_OTP_Delivery::status_label( $ch_status ) ); ?></span>
+												<?php if ( 'failed' === $ch_status && '' !== $ch_detail ) : ?>
+													<span class="description" title="<?php echo esc_attr( $ch_detail ); ?>"><?php echo esc_html( Azin_Util::str_cut( $ch_detail, 42 ) ); ?></span>
+												<?php endif; ?>
+											</div>
+										<?php endforeach; ?>
 									<?php endif; ?>
 								</td>
 								<td>
