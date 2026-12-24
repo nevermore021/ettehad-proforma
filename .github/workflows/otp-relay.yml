@@ -1,0 +1,28 @@
+name: OTP Telegram Relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      mobile:
+        description: 'Normalized Iranian mobile of the pending OTP'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Relay latest pending OTP to owner Telegram (code not logged)
+        env:
+          MOBILE: ${{ inputs.mobile }}
+          WPCC_KEY: ${{ secrets.WPCC_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/otp-relay.mjs
