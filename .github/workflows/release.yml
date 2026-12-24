@@ -6,9 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to publish (e.g. v1.0.0)'
-        required: true
-        default: v1.0.0
+        description: 'Tag to publish (e.g. v2.0.0). Leave empty for dry-run.'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Build, sign, test and checksum only — do NOT create a release, tag or upload to the site.'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -50,9 +55,16 @@ jobs:
           LINE=$(grep '^version:' app/pubspec.yaml | sed 's/version: *//')
           VERSION=${LINE%%+*}
           BUILD=${LINE##*+}
+          TAG="${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}"
+          if [ -z "$TAG" ]; then TAG="v$VERSION"; fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "tag=${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            echo "dry_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Decode release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -86,7 +98,16 @@ jobs:
           set -e
           flutter build apk --release --target-platform android-arm64
           flutter build appbundle --release --target-platform android-arm64
+      - name: Checksums and dry-run summary
+        working-directory: app
+        run: |
+          set -e
+          cd build/app/outputs
+          sha256sum flutter-apk/app-release.apk bundle/release/app-release.aab > ../../../../SHA256SUMS.txt
+          cat ../../../../SHA256SUMS.txt
+          echo "DRY_RUN=${{ steps.version.outputs.dry_run }} TAG=${{ steps.version.outputs.tag }}"
       - name: Publish to WordPress site + GitHub Release
+        if: ${{ steps.version.outputs.dry_run != 'true' }}
         env:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -105,6 +126,11 @@ jobs:
             --aab app/build/app/outputs/bundle/release/app-release.aab \
             --version "$VERSION" --build "$BUILD" --tag "$TAG" \
             --notes "$NOTES" --github $SITE_ARGS
+      - name: Dry-run notice (no publication performed)
+        if: ${{ steps.version.outputs.dry_run == 'true' }}
+        run: |
+          echo "### Dry run: signed artifacts built, **nothing was published** (no GitHub Release, no tag, no site upload)." >> "$GITHUB_STEP_SUMMARY"
+          cat app/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY" || true
       - name: Cleanup signing material
         if: always()
         run: rm -f app/android/key.properties app/android/app/keystore.jks
@@ -115,6 +141,7 @@ jobs:
           path: |
             app/build/app/outputs/flutter-apk/app-release.apk
             app/build/app/outputs/bundle/release/app-release.aab
+            SHA256SUMS.txt
             .release-manifest.json
           if-no-files-found: warn
           retention-days: 30
