@@ -217,7 +217,10 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                               ],
                             ),
                             const SizedBox(height: 9),
-                            Row(
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 AppChip(
                                   label:
@@ -226,7 +229,6 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                   dense: true,
                                   onTap: () => setState(() => _filter = 'all'),
                                 ),
-                                const SizedBox(width: 7),
                                 AppChip(
                                   label: 'صادرشده (${faDigits(issuedCount)})',
                                   selected: _filter == 'issued',
@@ -234,7 +236,6 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                   onTap: () =>
                                       setState(() => _filter = 'issued'),
                                 ),
-                                const SizedBox(width: 7),
                                 AppChip(
                                   label: 'پیش‌نویس (${faDigits(draftCount)})',
                                   selected: _filter == 'draft',
@@ -242,7 +243,6 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                   onTap: () =>
                                       setState(() => _filter = 'draft'),
                                 ),
-                                const Spacer(),
                                 TextButton.icon(
                                   key: const Key('invoices-new'),
                                   onPressed: _newInvoice,
