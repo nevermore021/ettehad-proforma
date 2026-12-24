@@ -398,7 +398,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                                     ?.copyWith(
                                                       color: isCheapest
                                                           ? AppColors.success
-                                                          : AppColors.goldSoft,
+                                                          : AppColors.goldText,
                                                       fontWeight:
                                                           FontWeight.w800,
                                                       fontSize: 11.4,

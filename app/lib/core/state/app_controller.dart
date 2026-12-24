@@ -279,12 +279,7 @@ class AppController extends StateNotifier<AppState> {
     }
 
     try {
-      final invoicesJson = await _api.get(
-        'invoices',
-        token: _token,
-        query: {'page': '1', 'per_page': '50'},
-      );
-      final invoices = _parseInvoices(invoicesJson);
+      final invoices = await _fetchAllInvoices();
       await _cacheInvoices(user.id, invoices);
       _set(state.copyWith(invoices: invoices));
     } on ApiException catch (error) {
@@ -665,14 +660,36 @@ class AppController extends StateNotifier<AppState> {
 
   Future<void> refreshInvoices() async {
     if (_token == null) return;
-    final json = await _api.get(
-      'invoices',
-      token: _token,
-      query: {'page': '1', 'per_page': '50'},
-    );
-    final invoices = _parseInvoices(json);
+    final invoices = await _fetchAllInvoices();
     _set(state.copyWith(invoices: invoices));
     if (state.user != null) await _cacheInvoices(state.user!.id, invoices);
+  }
+
+  /// Fetches every page of the signed-in user's invoices so dashboard totals
+  /// and counts are never silently limited to the first page (previously 50).
+  Future<List<Invoice>> _fetchAllInvoices() async {
+    const perPage = 100;
+    const maxPages = 50; // 5,000 invoices guard; labels show real totals.
+    final all = <Invoice>[];
+    final seen = <int>{};
+    var page = 1;
+    var expectedTotal = 0;
+    while (page <= maxPages) {
+      final json = await _api.get(
+        'invoices',
+        token: _token,
+        query: {'page': '$page', 'per_page': '$perPage'},
+      );
+      final items = _parseInvoices(json);
+      expectedTotal = _asInt(json['total'], expectedTotal);
+      for (final invoice in items) {
+        if (seen.add(invoice.id)) all.add(invoice);
+      }
+      if (items.isEmpty || all.length >= expectedTotal) break;
+      page++;
+    }
+    all.sort(_invoiceSort);
+    return all;
   }
 
   // -------------------------------------------------------------------------

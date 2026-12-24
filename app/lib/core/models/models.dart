@@ -960,6 +960,11 @@ class InvoiceTotals {
   final int total;
 
   /// Single source of truth for invoice arithmetic. Mirrored by the backend.
+  ///
+  /// Money is integer Toman (never floating point). The only fractional input
+  /// is the tax percentage, which is normalized to two decimal places
+  /// (basis points, 0..10000) exactly like the server, then applied with
+  /// integer half-up rounding. Percentage discounts use integer half-up too.
   factory InvoiceTotals.calculate({
     required List<InvoiceItem> items,
     required int discountValue,
@@ -967,34 +972,54 @@ class InvoiceTotals {
     required double taxPercent,
     required int shipping,
   }) {
-    var subtotal = 0;
+    var subtotal = BigInt.zero;
     for (final item in items) {
       final qty = item.quantity < 0 ? 0 : item.quantity;
       final price = item.unitPrice < 0 ? 0 : item.unitPrice;
-      subtotal += qty * price;
+      subtotal += BigInt.from(qty) * BigInt.from(price);
     }
+    final subtotalInt = subtotal.toInt();
     final safeDiscount = discountValue < 0 ? 0 : discountValue;
     int discountAmount;
     if (discountType == 'percent') {
       final percent = safeDiscount > 100 ? 100 : safeDiscount;
-      discountAmount = (subtotal * percent / 100).round();
+      discountAmount = _roundHalfUp(subtotal * BigInt.from(percent), 100);
     } else {
-      discountAmount = safeDiscount > subtotal ? subtotal : safeDiscount;
+      discountAmount = safeDiscount > subtotalInt ? subtotalInt : safeDiscount;
     }
     final safeShipping = shipping < 0 ? 0 : shipping;
-    final taxable = subtotal - discountAmount + safeShipping;
-    final safeTax = taxPercent.isFinite
-        ? taxPercent.clamp(0, 100).toDouble()
-        : 0.0;
-    final taxAmount = (taxable * safeTax / 100).round();
+    final taxable = subtotalInt - discountAmount + safeShipping;
+    final bps = taxBasisPoints(taxPercent);
+    final taxAmount = _roundHalfUp(
+      BigInt.from(taxable) * BigInt.from(bps),
+      10000,
+    );
     return InvoiceTotals(
-      subtotal: subtotal,
+      subtotal: subtotalInt,
       discountAmount: discountAmount,
       taxable: taxable,
       shipping: safeShipping,
       taxAmount: taxAmount,
       total: taxable + taxAmount,
     );
+  }
+
+  /// Tax percent → basis points, rounded half-up to 2 decimal places, clamped
+  /// to 0..100%. NaN/infinite/negative values become 0. Mirrors the server's
+  /// `round($tax_percent, 2)` normalization.
+  static int taxBasisPoints(double taxPercent) {
+    if (!taxPercent.isFinite) return 0;
+    final safe = taxPercent.clamp(0, 100).toDouble();
+    return (safe * 100 + 1e-9).round().clamp(0, 10000);
+  }
+
+  /// Normalized tax percent with at most 2 decimal places.
+  static double normalizeTaxPercent(double taxPercent) =>
+      taxBasisPoints(taxPercent) / 100;
+
+  static int _roundHalfUp(BigInt numerator, int denominator) {
+    final d = BigInt.from(denominator);
+    return ((numerator + d ~/ BigInt.two) ~/ d).toInt();
   }
 }
 

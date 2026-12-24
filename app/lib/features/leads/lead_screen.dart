@@ -497,7 +497,7 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
               _SuccessRow(
                 label: 'وضعیت',
                 value: 'در انتظار بررسی کارشناس',
-                valueColor: AppColors.goldSoft,
+                valueColor: AppColors.goldText,
               ),
               const SizedBox(height: 7),
               const _SuccessRow(

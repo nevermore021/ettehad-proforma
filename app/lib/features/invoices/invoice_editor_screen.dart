@@ -152,7 +152,11 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
       items: _draft.items,
       discountValue: _parseInt(_discountCtrl.text),
       discountType: _discountType,
-      taxPercent: _parseDouble(_taxCtrl.text).clamp(0, 100).toDouble(),
+      // Normalized to at most 2 decimals exactly like the server; the input
+      // itself is validated to 0..100 in _validate().
+      taxPercent: InvoiceTotals.normalizeTaxPercent(
+        _parseDouble(_taxCtrl.text),
+      ),
       shipping: _parseInt(_shippingCtrl.text),
       notes: _notesCtrl.text.trim(),
       validUntil: _validUntil,
@@ -181,6 +185,10 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
       (item) => item.description.trim().isEmpty || item.quantity < 1,
     )) {
       message = 'شرح و تعداد همه اقلام باید معتبر باشد.';
+    } else if (!_parseDouble(_taxCtrl.text).isFinite ||
+        _parseDouble(_taxCtrl.text) < 0 ||
+        _parseDouble(_taxCtrl.text) > 100) {
+      message = 'درصد مالیات باید عددی بین ۰ تا ۱۰۰ باشد.';
     }
     if (message != null) {
       setState(() => _validationMessage = message);
@@ -896,7 +904,7 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
                           ? 'اعتبار: بدون تاریخ انقضا'
                           : 'اعتبار تا: ${formatJalali(_validUntil)} (${faDigits(_validUntil!.difference(todayDate).inDays)} روز از امروز)',
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(color: AppColors.goldSoft, fontSize: 10.4),
+                          ?.copyWith(color: AppColors.goldText, fontSize: 10.4),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -1226,7 +1234,7 @@ class _ItemCard extends StatelessWidget {
                   Text(
                     '${formatNumber(item.total)} تومان',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.goldSoft,
+                      color: AppColors.goldText,
                       fontSize: 12.2,
                       fontWeight: FontWeight.w800,
                     ),
@@ -1305,7 +1313,7 @@ class _TotalsSummary extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: total ? AppColors.goldSoft : AppColors.silverBright,
+              color: total ? AppColors.goldText : AppColors.silverBright,
               fontSize: total ? 15 : 11.6,
               fontWeight: total ? FontWeight.w800 : FontWeight.w600,
             ),

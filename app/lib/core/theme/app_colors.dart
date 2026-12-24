@@ -25,10 +25,15 @@ class AppColors {
   static const goldDark = Color(0xFFB8862E);
   static const goldSoft = Color(0x33E3B25A);
 
+  /// Opaque cream-gold for text/icons on navy/surface backgrounds (>=11.9:1).
+  /// Never use [goldSoft] as a foreground colour: its alpha is for fills only.
+  static const goldText = Color(0xFFFFE3A3);
+
   static const silver = Color(0xFFC9D6E8);
   static const silverBright = Color(0xFFE8EEF8);
   static const textMid = Color(0xFFA9B8D0);
-  static const textLow = Color(0xFF7183A0);
+  // Raises contrast on surfaceHigh from 3.88:1 to 5.31:1 (WCAG AA).
+  static const textLow = Color(0xFF8A9BB8);
   static const white = Color(0xFFF6F9FF);
 
   static const success = Color(0xFF39D98A);

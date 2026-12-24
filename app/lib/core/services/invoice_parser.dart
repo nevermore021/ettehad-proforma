@@ -573,7 +573,14 @@ class InvoiceTextParser {
     // split unambiguous, so boundaries are intentionally omitted.
     r'\d{1,3}(?:[,\u066C]\d{3})+',
   );
-  static final _plainLargeNumber = RegExp(r'(?<![\d/])(\d{7,10})(?![\d/])');
+  // Bare prices in the official lists are 5–10 digits (Toman). Six-digit
+  // prices (100,000–999,999) are common; exclude numbers that are clearly
+  // document identifiers / phone numbers via context below.
+  static final _plainLargeNumber = RegExp(r'(?<![\d/])(\d{6,10})(?![\d/])');
+  static final _nonPriceContext = RegExp(
+    r'(شماره|تلفن|موبایل|تماس|کد\s*پستی|کد\s*فاکتور|کد\s*سفارش|شناسه|تاریخ|ساعت|صفحه|فکس|account|invoice\s*(no|number)|phone|mobile|date|page)',
+    caseSensitive: false,
+  );
   static final _mobile = RegExp(r'(?<!\d)0?9\d{9}(?!\d)');
 
   String _normalizeForParsing(String input) {
@@ -601,6 +608,11 @@ class InvoiceTextParser {
         continue;
       final value = int.tryParse(match.group(1)!);
       if (value != null && value >= 100000) {
+        final before = line.substring(
+          math.max(0, match.start - 28),
+          match.start,
+        );
+        if (_nonPriceContext.hasMatch(before)) continue;
         found.add(_PriceToken(value, match.start, match.end));
       }
     }
@@ -1092,6 +1104,7 @@ class InvoiceTextParser {
 
     final rawItems = json['items'];
     final items = <InvoiceItem>[];
+    final rawLineTotals = <int?>[];
     if (rawItems is List) {
       for (final raw in rawItems) {
         if (raw is! Map) continue;
@@ -1140,6 +1153,7 @@ class InvoiceTextParser {
               needsReview: needsReview || price == null || price == 0,
             ),
           );
+          rawLineTotals.add(toInt(map['total']));
         } else {
           if (price == null || price == 0) needsReview = true;
           items.add(
@@ -1159,6 +1173,7 @@ class InvoiceTextParser {
               needsReview: true,
             ),
           );
+          rawLineTotals.add(toInt(map['total']));
         }
       }
     }
@@ -1176,16 +1191,63 @@ class InvoiceTextParser {
               .replaceAll('٪', ''),
         ) ??
         0;
+    // Discount type must be explicit. Never silently turn a percent discount
+    // into a fixed amount: when the model omits/confuses the type, default to
+    // amount for arithmetic but flag every item for human review + warn.
+    final rawDiscountType = text(json['discount_type']).toLowerCase();
+    var discountType = 'amount';
+    var discountTypeAmbiguous = false;
+    if (rawDiscountType.contains('percent') ||
+        rawDiscountType.contains('درصد') ||
+        rawDiscountType == 'percentage') {
+      discountType = 'percent';
+    } else if (rawDiscountType.contains('amount') ||
+        rawDiscountType.contains('fixed') ||
+        rawDiscountType.contains('مبلغ') ||
+        rawDiscountType.contains('تومان')) {
+      discountType = 'amount';
+    } else if (discount != 0) {
+      discountTypeAmbiguous = true;
+      warnings.add(
+        'نوع تخفیف در تحلیل هوش مصنوعی مشخص نیست؛ مبلغ فرض شد و همه اقلام نیازمند بازبینی‌اند.',
+      );
+    }
+    if (discountType == 'percent' && discount > 100) {
+      warnings.add('درصد تخفیف بیشتر از ۱۰۰٪ اعلام شده؛ حداکثر ۱۰۰٪ اعمال شد.');
+    }
+    // Per-line consistency: if the model supplied a row `total`, it must equal
+    // quantity × unit_price (tolerance 1 Toman for rounding). Otherwise flag
+    // that row for review; never silently trust the inconsistent field.
+    final checkedItems = <InvoiceItem>[];
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      final lineTotal = i < rawLineTotals.length ? rawLineTotals[i] : null;
+      if (lineTotal != null) {
+        final expected = item.quantity * item.unitPrice;
+        if ((lineTotal - expected).abs() > 1) {
+          item = item.copyWith(
+            needsReview: true,
+            note: item.note.isEmpty
+                ? 'جمع ردیف با تعداد × قیمت واحد اختلاف دارد؛ بازبینی کنید.'
+                : '${item.note} جمع ردیف با تعداد × قیمت واحد اختلاف دارد.',
+          );
+        }
+      }
+      if (discountTypeAmbiguous) {
+        item = item.copyWith(needsReview: true);
+      }
+      checkedItems.add(item);
+    }
     final computed = InvoiceTotals.calculate(
-      items: items,
+      items: checkedItems,
       discountValue: discount,
-      discountType: 'amount',
+      discountType: discountType,
       taxPercent: taxPercent,
       shipping: shipping,
     );
     final extractedTotal = toInt(json['total']);
     if (extractedTotal != null &&
-        items.isNotEmpty &&
+        checkedItems.isNotEmpty &&
         (extractedTotal - computed.total).abs() > 1) {
       warnings.add('جمع کل اعلامی مدل با جمع اقلام اختلاف دارد؛ بازبینی کنید.');
     }
@@ -1195,10 +1257,11 @@ class InvoiceTextParser {
         double.tryParse(normalizeDigits(text(json['confidence']))) ?? 0.78;
     confidence = confidence.clamp(0.0, 1.0).toDouble();
     final allReview =
-        items.isNotEmpty &&
-        items.every((item) => item.needsReview || item.unitPrice <= 0);
+        checkedItems.isNotEmpty &&
+        checkedItems.every((item) => item.needsReview || item.unitPrice <= 0);
     if (allReview) confidence = math.min(confidence, 0.45);
-    final needsAi = items.isEmpty || allReview;
+    final needsAi = checkedItems.isEmpty || allReview;
+    final validUntilText = text(json['valid_until']);
     return ExtractionResult(
       customer: CustomerInfo(
         name: text(json['customer_name']),
@@ -1209,13 +1272,14 @@ class InvoiceTextParser {
             : '',
         address: text(json['customer_address']),
       ),
-      items: items,
+      items: checkedItems,
       invoiceNumber: text(json['invoice_number']),
       documentDate: text(json['date']).isEmpty ? null : text(json['date']),
       discountValue: discount,
-      discountType: 'amount',
+      discountType: discountType,
       taxPercent: taxPercent,
       shipping: shipping,
+      validUntil: DateTime.tryParse(validUntilText),
       extractedTotal: extractedTotal,
       notes: text(json['notes']),
       confidence: confidence,
@@ -1256,9 +1320,11 @@ JSON schema:
     }
   ],
   "discount": integer|null,
+  "discount_type": "amount"|"percent",
   "shipping": integer|null,
   "tax_percent": number|null,
   "total": integer|null,
+  "valid_until": string|null,
   "notes": string|null,
   "confidence": number
 }
@@ -1271,6 +1337,11 @@ Rules:
 - If the document uses Persian digits, convert them accurately to Latin digits;
   if a digit is ambiguous, mark the row needs_review.
 - Only set quantity=1 when the document does not show a quantity.
+- discount_type MUST be "percent" when discount is a percentage (e.g. ۱۰٪)
+  and "amount" when it is a Toman amount. If you cannot tell, put null and
+  mark all items needs_review=true. Never report a percent discount as an amount.
+- Each item.total, when present, must equal quantity × unit_price.
+- valid_until is the offer validity date in ISO yyyy-mm-dd if printed.
 - Confidence is 0..1 reflecting how legible the source is.
 - Ignore letterhead slogans, phone numbers of the seller, and marketing text.
 ''';

@@ -573,7 +573,7 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
                                   fontSize: 10.8,
-                                  color: AppColors.goldSoft,
+                                  color: AppColors.goldText,
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -942,7 +942,7 @@ class _PreviewTotals extends StatelessWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: strong ? AppColors.goldSoft : AppColors.silverBright,
+              color: strong ? AppColors.goldText : AppColors.silverBright,
               fontSize: strong ? 15 : 11.3,
               fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
             ),

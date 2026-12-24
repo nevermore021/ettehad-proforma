@@ -325,7 +325,7 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                                                       .labelSmall
                                                       ?.copyWith(
                                                         color:
-                                                            AppColors.goldSoft,
+                                                            AppColors.goldText,
                                                         fontSize: 9.7,
                                                         height: 1.6,
                                                       ),

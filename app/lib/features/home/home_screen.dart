@@ -511,7 +511,7 @@ class _UpdateBanner extends ConsumerWidget {
                       ? 'به‌روزرسانی الزامی است'
                       : 'نسخه جدید ${faDigits(latest.version)} آماده است',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.goldSoft,
+                    color: AppColors.goldText,
                     fontWeight: FontWeight.w700,
                     fontSize: 12.8,
                   ),
@@ -619,7 +619,7 @@ class _HeroCard extends StatelessWidget {
                           children: [
                             const Icon(
                               Icons.auto_awesome_rounded,
-                              color: AppColors.goldSoft,
+                              color: AppColors.goldText,
                               size: 12,
                             ),
                             const SizedBox(width: 4),
@@ -627,7 +627,7 @@ class _HeroCard extends StatelessWidget {
                               'هوشمند • سریع • دقیق',
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
-                                    color: AppColors.goldSoft,
+                                    color: AppColors.goldText,
                                     fontSize: 9.8,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1194,7 +1194,7 @@ class InvoiceListCard extends StatelessWidget {
               invoice.isDraft
                   ? Icons.edit_document
                   : Icons.receipt_long_rounded,
-              color: invoice.isDraft ? AppColors.goldSoft : AppColors.blue300,
+              color: invoice.isDraft ? AppColors.goldText : AppColors.blue300,
               size: 22,
             ),
           ),
@@ -1272,7 +1272,7 @@ class InvoiceListCard extends StatelessWidget {
               Text(
                 formatNumber(invoice.total),
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppColors.goldSoft,
+                  color: AppColors.goldText,
                   fontWeight: FontWeight.w800,
                   fontSize: 12.8,
                 ),

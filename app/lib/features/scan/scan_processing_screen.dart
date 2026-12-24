@@ -671,7 +671,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
                                   fontSize: 12.3,
-                                  color: AppColors.goldSoft,
+                                  color: AppColors.goldText,
                                 ),
                           ),
                           const SizedBox(height: 3),
@@ -874,7 +874,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                       '${formatNumber(item.total)} تومان',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontSize: 10.6,
-                        color: AppColors.goldSoft,
+                        color: AppColors.goldText,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -906,7 +906,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                 Text(
                   '${formatNumber(result.extractedTotal)} تومان',
                   style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(fontSize: 12.5, color: AppColors.goldSoft),
+                      ?.copyWith(fontSize: 12.5, color: AppColors.goldText),
                 ),
               ],
             ),

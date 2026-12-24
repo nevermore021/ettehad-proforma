@@ -255,7 +255,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                     ),
                                   ),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: AppColors.goldSoft,
+                                    foregroundColor: AppColors.goldText,
                                     minimumSize: const Size(48, 38),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 7,

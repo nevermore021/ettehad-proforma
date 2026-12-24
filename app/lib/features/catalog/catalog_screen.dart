@@ -893,7 +893,7 @@ class _VariantCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 fontSize: 9.4,
-                                color: AppColors.goldSoft,
+                                color: AppColors.goldText,
                                 fontWeight: FontWeight.w600,
                               ),
                         ),
@@ -1082,7 +1082,7 @@ class _VariantSheet extends ConsumerWidget {
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
                                   fontSize: 12.3,
-                                  color: AppColors.goldSoft,
+                                  color: AppColors.goldText,
                                   fontWeight: FontWeight.w800,
                                 ),
                           ),
