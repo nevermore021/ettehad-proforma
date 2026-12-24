@@ -829,6 +829,23 @@ class Azin_Auth {
 			$device = $_SERVER['HTTP_USER_AGENT'];
 		}
 
+		// v2: brute-force protection on code verification. A 6-digit code with
+		// only per-row attempt limits is still guessable across many pending
+		// requests; limit attempts per mobile and per IP in addition to the
+		// atomic per-code counter below.
+		$ip         = Azin_Util::request_ip();
+		$mobile_key = 'azin_rl_verify_m_' . md5( $mobile );
+		$ip_key     = 'azin_rl_verify_ip_' . md5( $ip );
+		$retry      = max(
+			Azin_Util::rate_limit_retry( $mobile_key, 10 ),
+			Azin_Util::rate_limit_retry( $ip_key, 60 )
+		);
+		if ( $retry > 0 ) {
+			return Azin_Rest::rate_limited_error( $retry );
+		}
+		Azin_Util::rate_limit_hit( $mobile_key, 600 );
+		Azin_Util::rate_limit_hit( $ip_key, 600 );
+
 		self::expire_stale_codes();
 		global $wpdb;
 		$table = Azin_DB::otp_table();
@@ -869,16 +886,18 @@ class Azin_Auth {
 		}
 
 		if ( ! hash_equals( (string) $row->code, $code ) ) {
-			$attempts   = (int) $row->attempts + 1;
-			$new_status = $attempts >= self::OTP_MAX_ATTEMPTS ? 'expired' : (string) $row->status;
+			// Atomic increment: concurrent guesses can never lose an attempt,
+			// and the status flips to expired exactly when the cap is reached.
 			$wpdb->query(
 				$wpdb->prepare(
-					"UPDATE {$table} SET attempts = %d, status = %s WHERE id = %d AND status IN ('pending','relayed')",
-					$attempts,
-					$new_status,
-					(int) $row->id
+					"UPDATE {$table} SET status = IF(attempts + 1 >= %d, 'expired', status), attempts = attempts + 1 WHERE id = %d AND status IN ('pending','relayed') AND attempts < %d",
+					self::OTP_MAX_ATTEMPTS,
+					(int) $row->id,
+					self::OTP_MAX_ATTEMPTS
 				)
 			);
+			$fresh    = self::get_otp_row( (int) $row->id );
+			$attempts = $fresh ? (int) $fresh->attempts : self::OTP_MAX_ATTEMPTS;
 			if ( $attempts >= self::OTP_MAX_ATTEMPTS ) {
 				return Azin_Rest::error( 'azin_code_expired', 'تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً کد جدید دریافت کنید.', 410 );
 			}

@@ -61,6 +61,11 @@ class AppController extends StateNotifier<AppState> {
   bool _refreshing = false;
   bool _disposed = false;
 
+  /// Idempotency keys for invoice creation, keyed by a hash of the payload so
+  /// that a double tap or a retry after an ambiguous timeout reuses the same
+  /// key and cannot create a duplicate invoice.
+  final Map<String, String> _createKeys = {};
+
   // Cache keys are namespaced to avoid collisions with model/download state.
   static const _kConfig = 'azin.cache.config.v1';
   static const _kBrands = 'azin.cache.brands.v1';
@@ -544,7 +549,19 @@ class AppController extends StateNotifier<AppState> {
     final payload = draft.toPayload();
     Map<String, dynamic> json;
     if (draft.id == null) {
-      json = await _api.post('invoices', token: _token, body: payload);
+      final fingerprint = jsonEncode(payload);
+      final key = _createKeys.putIfAbsent(
+        fingerprint,
+        () =>
+            'mob-${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(payload)}',
+      );
+      json = await _api.post(
+        'invoices',
+        token: _token,
+        body: payload,
+        headers: {'Idempotency-Key': key},
+      );
+      _createKeys.remove(fingerprint);
     } else {
       json = await _api.put(
         'invoices/${draft.id}',
@@ -562,6 +579,59 @@ class AppController extends StateNotifier<AppState> {
     _set(state.copyWith(invoices: updated, clearError: true));
     if (state.user != null) await _cacheInvoices(state.user!.id, updated);
     return invoice;
+  }
+
+  /// Creates a new revision of a current invoice via `POST /invoices/{id}/revise`.
+  ///
+  /// With [status] `draft` the new revision opens for editing; the source
+  /// document stays immutable in history. Only the new revision remains in the
+  /// current invoice list.
+  Future<Invoice> reviseInvoice(int sourceId, {String status = 'draft'}) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای اصلاح پیش‌فاکتور ابتدا وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    final json = await _api.post(
+      'invoices/$sourceId/revise',
+      token: _token,
+      body: {'status': status == 'draft' ? 'draft' : 'issued'},
+    );
+    final invoice = Invoice.fromJson(
+      json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
+    );
+    final rootId = invoice.rootInvoiceId > 0 ? invoice.rootInvoiceId : sourceId;
+    final updated = [
+      invoice,
+      ...state.invoices.where(
+        (item) =>
+            item.id != invoice.id &&
+            item.id != sourceId &&
+            (item.rootInvoiceId != rootId || rootId == 0),
+      ),
+    ]..sort(_invoiceSort);
+    _set(state.copyWith(invoices: updated, clearError: true));
+    if (state.user != null) await _cacheInvoices(state.user!.id, updated);
+    return invoice;
+  }
+
+  /// Every revision of an invoice's chain, oldest first.
+  Future<List<Invoice>> fetchInvoiceHistory(int id) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای مشاهده تاریخچه ابتدا وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    final json = await _api.get('invoices/$id/history', token: _token);
+    final raw = json['items'] is List ? json['items'] as List : const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Invoice.fromJson(Map<String, dynamic>.from(e)))
+        .toList(growable: false);
   }
 
   Future<Invoice> loadInvoice(int id) async {

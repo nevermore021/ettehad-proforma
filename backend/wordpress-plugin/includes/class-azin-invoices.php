@@ -74,6 +74,24 @@ class Azin_Invoices {
 				'permission_callback' => array( 'Azin_Rest', 'require_auth' ),
 			)
 		);
+		register_rest_route(
+			AZIN_PROFORMA_REST_NS,
+			'/invoices/(?P<id>\d+)/revise',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'rest_revise' ),
+				'permission_callback' => array( 'Azin_Rest', 'require_auth' ),
+			)
+		);
+		register_rest_route(
+			AZIN_PROFORMA_REST_NS,
+			'/invoices/(?P<id>\d+)/history',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_history' ),
+				'permission_callback' => array( 'Azin_Rest', 'require_auth' ),
+			)
+		);
 	}
 
 	/* ---------------------------------------------------------------------
@@ -425,6 +443,9 @@ class Azin_Invoices {
 			return Azin_Rest::error( 'azin_invalid_input', 'درصد مالیات باید بین ۰ تا ۱۰۰ باشد.', 400 );
 		}
 		$tax_percent = round( (float) $tax_number, 2 );
+		// Integer basis points avoid float drift in the money calculation and
+		// mirror the Flutter `InvoiceTotals` normalization exactly.
+		$tax_bps = (int) round( $tax_percent * 100 );
 
 		// Notes.
 		$notes_raw = $state['notes'];
@@ -488,7 +509,8 @@ class Azin_Invoices {
 			}
 		}
 		if ( 'percent' === $discount_type ) {
-			$discount_amount = (int) round( $subtotal * $discount_value / 100 );
+			// Half-up on integer Toman, no floating point.
+			$discount_amount = intdiv( (int) $subtotal * (int) $discount_value + 50, 100 );
 		} else {
 			$discount_amount = min( $discount_value, $subtotal );
 		}
@@ -496,7 +518,8 @@ class Azin_Invoices {
 		if ( $taxable > self::MAX_TOTAL ) {
 			return Azin_Rest::error( 'azin_invalid_input', 'مبلغ کل پیش‌فاکتور بیش از حد مجاز است.', 400 );
 		}
-		$tax_amount = (int) round( $taxable * $tax_percent / 100 );
+		// Half-up on basis points: taxable * bps / 10000, integer only.
+		$tax_amount = intdiv( (int) $taxable * (int) $tax_bps + 5000, 10000 );
 		$total      = $taxable + $tax_amount;
 		if ( $total > self::MAX_TOTAL ) {
 			return Azin_Rest::error( 'azin_invalid_input', 'مبلغ کل پیش‌فاکتور بیش از حد مجاز است.', 400 );
@@ -597,9 +620,35 @@ class Azin_Invoices {
 			'source'          => (string) $row->source,
 			'pdf_url'         => (string) $row->pdf_url,
 			'meta'            => $meta,
+			'revision'        => isset( $row->revision ) ? (int) $row->revision : 1,
+			'root_invoice_id' => isset( $row->root_invoice_id ) ? (int) $row->root_invoice_id : (int) $row->id,
+			'supersedes_id'   => isset( $row->supersedes_id ) ? (int) $row->supersedes_id : 0,
+			'is_current'      => ! isset( $row->is_current ) || (int) $row->is_current === 1,
+			'issued_at'       => ! empty( $row->issued_at ) ? Azin_Util::iso_from_mysql( (string) $row->issued_at ) : null,
+			'locked_at'       => ! empty( $row->locked_at ) ? Azin_Util::iso_from_mysql( (string) $row->locked_at ) : null,
 			'created_at'      => Azin_Util::iso_from_mysql( (string) $row->created_at ),
 			'updated_at'      => Azin_Util::iso_from_mysql( (string) $row->updated_at ),
 		);
+	}
+
+	/**
+	 * Whether a row is a locked/issued document (immutable).
+	 *
+	 * @param object $row Row.
+	 * @return bool
+	 */
+	protected static function is_locked( $row ) {
+		return 'issued' === (string) $row->status || ! empty( $row->locked_at );
+	}
+
+	/**
+	 * Whether a row is the current revision of its document chain.
+	 *
+	 * @param object $row Row.
+	 * @return bool
+	 */
+	protected static function is_current_row( $row ) {
+		return ! isset( $row->is_current ) || 1 === (int) $row->is_current;
 	}
 
 	/**
@@ -680,6 +729,12 @@ class Azin_Invoices {
 			$where[] = 'status = %s';
 			$args[]  = $status;
 		}
+		// By default only the current revision of each document is listed;
+		// historical revisions stay reachable via /history or include_history=1.
+		$include_history = (bool) $request->get_param( 'include_history' );
+		if ( ! $include_history ) {
+			$where[] = 'is_current = 1';
+		}
 		$where_sql = $where ? 'WHERE ' . implode( ' AND ', $where ) : '';
 
 		$count_sql = "SELECT COUNT(*) FROM {$table} {$where_sql}";
@@ -709,6 +764,137 @@ class Azin_Invoices {
 	}
 
 	/**
+	 * Read and validate the optional `Idempotency-Key` request header.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return string|null|WP_Error
+	 */
+	protected static function idempotency_key( $request ) {
+		$raw = $request->get_header( 'Idempotency-Key' );
+		if ( null === $raw || '' === trim( (string) $raw ) ) {
+			return null;
+		}
+		$key = trim( (string) $raw );
+		if ( strlen( $key ) > 128 || ! preg_match( '/^[A-Za-z0-9_.:\-]+$/', $key ) ) {
+			return Azin_Rest::error( 'azin_invalid_idempotency_key', 'کلید Idempotency-Key نامعتبر است (حداکثر ۱۲۸ کاراکتر از حروف، رقم، . _ : -).', 400 );
+		}
+		return $key;
+	}
+
+	/**
+	 * Canonical hash of a create request body.
+	 *
+	 * @param array $params Request params.
+	 * @return string SHA-256 hex.
+	 */
+	protected static function request_hash( $params ) {
+		$normalize = function ( $value ) use ( &$normalize ) {
+			if ( is_array( $value ) ) {
+				$is_list = array_keys( $value ) === range( 0, count( $value ) - 1 );
+				if ( ! $is_list ) {
+					ksort( $value );
+				}
+				foreach ( $value as $k => $v ) {
+					$value[ $k ] = $normalize( $v );
+				}
+			}
+			return $value;
+		};
+		return hash( 'sha256', (string) wp_json_encode( $normalize( $params ) ) );
+	}
+
+	/**
+	 * Reserve an idempotency key, or return a previous result.
+	 *
+	 * States: `new` (proceed), `replay` (return stored resource), or WP_Error
+	 * for a conflicting body (409) / in-flight duplicate (409).
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $scope   Scope ('invoice_create').
+	 * @param string $key     Idempotency key.
+	 * @param string $hash    Request hash.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	protected static function idempotency_begin( $user_id, $scope, $key, $hash ) {
+		global $wpdb;
+		$table = Azin_DB::idempotency_table();
+		$now   = Azin_Util::now_mysql();
+		$ok    = $wpdb->insert(
+			$table,
+			array(
+				'user_id'      => (int) $user_id,
+				'scope'        => (string) $scope,
+				'idem_key'     => (string) $key,
+				'request_hash' => (string) $hash,
+				'resource_id'  => 0,
+				'created_at'   => $now,
+			),
+			array( '%d', '%s', '%s', '%s', '%d', '%s' )
+		);
+		if ( $ok ) {
+			return array( 'state' => 'new' );
+		}
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE user_id = %d AND scope = %s AND idem_key = %s", (int) $user_id, (string) $scope, (string) $key ) );
+		if ( ! $row ) {
+			// Unique-key collision on a failed insert (e.g. transient DB error).
+			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور در ثبت کلید تکرار. لطفاً دوباره تلاش کنید.', 500 );
+		}
+		if ( ! hash_equals( (string) $row->request_hash, (string) $hash ) ) {
+			return Azin_Rest::error( 'azin_idempotency_conflict', 'همین کلید Idempotency-Key قبلاً با محتوای متفاوتی استفاده شده است.', 409 );
+		}
+		if ( (int) $row->resource_id > 0 ) {
+			return array( 'state' => 'replay', 'resource_id' => (int) $row->resource_id );
+		}
+		return Azin_Rest::error( 'azin_idempotency_in_progress', 'درخواست قبلی با همین کلید در حال پردازش است؛ لطفاً دوباره تلاش کنید.', 409 );
+	}
+
+	/**
+	 * Attach the created resource to a reserved idempotency key.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $scope   Scope.
+	 * @param string $key     Key.
+	 * @param int    $id      Invoice ID.
+	 * @return void
+	 */
+	protected static function idempotency_complete( $user_id, $scope, $key, $id ) {
+		global $wpdb;
+		$wpdb->update(
+			Azin_DB::idempotency_table(),
+			array( 'resource_id' => (int) $id ),
+			array(
+				'user_id'  => (int) $user_id,
+				'scope'    => (string) $scope,
+				'idem_key' => (string) $key,
+			),
+			array( '%d' ),
+			array( '%d', '%s', '%s' )
+		);
+	}
+
+	/**
+	 * Release an idempotency reservation when the create attempt failed.
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $scope   Scope.
+	 * @param string $key     Key.
+	 * @return void
+	 */
+	protected static function idempotency_release( $user_id, $scope, $key ) {
+		global $wpdb;
+		$wpdb->delete(
+			Azin_DB::idempotency_table(),
+			array(
+				'user_id'     => (int) $user_id,
+				'scope'       => (string) $scope,
+				'idem_key'    => (string) $key,
+				'resource_id' => 0,
+			),
+			array( '%d', '%s', '%s', '%d' )
+		);
+	}
+
+	/**
 	 * POST /invoices.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -723,10 +909,36 @@ class Azin_Invoices {
 			return $data;
 		}
 
+		$user_id = (int) get_current_user_id();
+		$idem    = self::idempotency_key( $request );
+		if ( is_wp_error( $idem ) ) {
+			return $idem;
+		}
+		$req_hash = self::request_hash( $params );
+		$ledger   = null;
+		if ( null !== $idem ) {
+			$begin = self::idempotency_begin( $user_id, 'invoice_create', $idem, $req_hash );
+			if ( is_wp_error( $begin ) ) {
+				return $begin;
+			}
+			if ( 'replay' === $begin['state'] ) {
+				$existing_row = self::find_row( (int) $begin['resource_id'] );
+				if ( ! $existing_row || ! self::can_access( $existing_row ) ) {
+					return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+				}
+				$response = new WP_REST_Response( self::format_invoice( $existing_row ), 201 );
+				$response->header( 'Idempotency-Replayed', 'true' );
+				return $response;
+			}
+			$ledger = $idem;
+		}
+
 		$now    = Azin_Util::now_mysql();
+		$issued = ( 'issued' === $data['status'] );
 		$record = array(
-			'user_id'            => get_current_user_id(),
-			'number'             => $data['number'],
+			'user_id'            => $user_id,
+			// Public number is always server-owned: AZ-YYYYMMDD-NNNN (or -RN for revisions).
+			'number'             => '',
 			'status'             => $data['status'],
 			'currency'           => 'IRT',
 			'brand_id'           => $data['brand_id'],
@@ -749,20 +961,39 @@ class Azin_Invoices {
 			'source'             => $data['source'],
 			'pdf_url'            => '',
 			'meta_json'          => $data['meta_json'],
+			'revision'           => 1,
+			'root_invoice_id'    => 0,
+			'supersedes_id'      => 0,
+			'is_current'         => 1,
+			'issued_at'          => $issued ? $now : null,
+			'locked_at'          => $issued ? $now : null,
 			'created_at'         => $now,
 			'updated_at'         => $now,
 		);
-		$formats = array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
+		$formats = array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s' );
 
 		$inserted = $wpdb->insert( $table, $record, $formats );
 		if ( ! $inserted ) {
+			if ( null !== $ledger ) {
+				self::idempotency_release( $user_id, 'invoice_create', $ledger );
+			}
 			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور در ذخیره‌سازی پیش‌فاکتور. لطفاً دوباره تلاش کنید.', 500 );
 		}
 		$id = (int) $wpdb->insert_id;
 
-		if ( '' === $data['number'] ) {
-			$auto = self::auto_number( $id, $now );
-			$wpdb->update( $table, array( 'number' => $auto ), array( 'id' => $id ), array( '%s' ), array( '%d' ) );
+		$auto = self::auto_number( $id, $now );
+		$wpdb->update(
+			$table,
+			array(
+				'number'          => $auto,
+				'root_invoice_id' => $id,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%d' ),
+			array( '%d' )
+		);
+		if ( null !== $ledger ) {
+			self::idempotency_complete( $user_id, 'invoice_create', $ledger, $id );
 		}
 
 		$row = self::find_row( $id );
@@ -802,6 +1033,12 @@ class Azin_Invoices {
 		if ( ! $row || ! self::can_access( $row ) ) {
 			return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
 		}
+		if ( self::is_locked( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_locked', 'این پیش‌فاکتور صادر شده و غیرقابل‌ویرایش است. برای اصلاح، نسخهٔ جدید (revise) بسازید.', 409 );
+		}
+		if ( ! self::is_current_row( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست.', 409 );
+		}
 
 		$mode   = ( 'PUT' === strtoupper( (string) $request->get_method() ) ) ? 'put' : 'patch';
 		$params = Azin_Util::json_params( $request );
@@ -810,12 +1047,11 @@ class Azin_Invoices {
 			return $data;
 		}
 
-		$number = $data['number'];
-		if ( '' === $number ) {
-			$number = '' !== (string) $row->number ? (string) $row->number : self::auto_number( $id, (string) $row->created_at );
-		}
+		// The public number is immutable after creation (server-owned).
+		$number = '' !== (string) $row->number ? (string) $row->number : self::auto_number( $id, (string) $row->created_at );
 
 		$now    = Azin_Util::now_mysql();
+		$newly_issued = ( 'issued' === $data['status'] && ! self::is_locked( $row ) );
 		$update = array(
 			'number'             => $number,
 			'status'             => $data['status'],
@@ -838,9 +1074,11 @@ class Azin_Invoices {
 			'valid_until'        => $data['valid_until'],
 			'source'             => $data['source'],
 			'meta_json'          => $data['meta_json'],
+			'issued_at'          => $newly_issued ? $now : $row->issued_at,
+			'locked_at'          => $newly_issued ? $now : $row->locked_at,
 			'updated_at'         => $now,
 		);
-		$formats = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s', '%s', '%s' );
+		$formats = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
 
 		$updated = $wpdb->update( $table, $update, array( 'id' => $id ), $formats, array( '%d' ) );
 		if ( false === $updated ) {
@@ -868,12 +1106,191 @@ class Azin_Invoices {
 		if ( ! $row || ! self::can_access( $row ) ) {
 			return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
 		}
+		if ( self::is_locked( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_locked', 'پیش‌فاکتور صادرشده قابل حذف نیست؛ برای ابطال/اصلاح، نسخهٔ جدید بسازید.', 409 );
+		}
+		if ( ! self::is_current_row( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست.', 409 );
+		}
 		$deleted = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
 		if ( false === $deleted ) {
 			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور در حذف پیش‌فاکتور. لطفاً دوباره تلاش کنید.', 500 );
 		}
 		self::delete_pdf_file( (string) $row->pdf_url );
 		return new WP_REST_Response( array( 'success' => true ), 200 );
+	}
+
+	/**
+	 * POST /invoices/{id}/revise — create a new immutable revision.
+	 *
+	 * The source row is never modified (except `is_current` moving to the new
+	 * revision) so historical documents stay byte-for-byte intact. Omitted
+	 * body fields are copied from the source; `number` is always server-owned.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function rest_revise( $request ) {
+		global $wpdb;
+		$table = Azin_DB::invoices_table();
+		$id    = absint( $request->get_param( 'id' ) );
+		$row   = self::find_row( $id );
+		if ( ! $row || ! self::can_access( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+		}
+		if ( ! self::is_current_row( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_superseded', 'فقط آخرین نسخهٔ سند قابل اصلاح است.', 409 );
+		}
+
+		$params = Azin_Util::json_params( $request );
+		if ( ! is_array( $params ) ) {
+			$params = array();
+		}
+		$items = json_decode( (string) $row->items_json, true );
+		$meta  = json_decode( (string) $row->meta_json, true );
+		$source = array(
+			'status'             => (string) $row->status,
+			'brand_id'           => isset( $row->brand_id ) ? (string) $row->brand_id : '',
+			'brand_name'         => isset( $row->brand_name ) ? (string) $row->brand_name : '',
+			'price_list_version' => isset( $row->price_list_version ) ? (string) $row->price_list_version : '',
+			'customer'           => array(
+				'name'    => (string) $row->customer_name,
+				'phone'   => (string) $row->customer_phone,
+				'address' => (string) ( isset( $row->customer_address ) ? $row->customer_address : '' ),
+			),
+			'items'         => is_array( $items ) ? $items : array(),
+			'discount'      => (int) $row->discount_value,
+			'discount_type' => (string) $row->discount_type,
+			'shipping'      => (int) ( isset( $row->shipping ) ? $row->shipping : 0 ),
+			'tax_percent'   => (float) $row->tax_percent,
+			'notes'         => (string) ( isset( $row->notes ) ? $row->notes : '' ),
+			'valid_until'   => ( ! empty( $row->valid_until ) && '0000-00-00' !== $row->valid_until ) ? (string) $row->valid_until : null,
+			'source'        => (string) $row->source,
+			'meta'          => is_array( $meta ) ? $meta : array(),
+		);
+		// `number` and revision metadata are server-owned; any client values are ignored.
+		unset( $params['number'], $params['revision'], $params['root_invoice_id'], $params['supersedes_id'], $params['is_current'], $params['issued_at'], $params['locked_at'] );
+		$merged = array_merge( $source, $params );
+		$data   = self::prepare_invoice( $merged, 'put', null );
+		if ( is_wp_error( $data ) ) {
+			return $data;
+		}
+
+		$root_id    = isset( $row->root_invoice_id ) && (int) $row->root_invoice_id > 0 ? (int) $row->root_invoice_id : (int) $row->id;
+		$root_row   = self::find_row( $root_id );
+		$root_num   = $root_row && '' !== (string) $root_row->number ? (string) $root_row->number : self::auto_number( $root_id, (string) $row->created_at );
+		$revision   = ( isset( $row->revision ) ? (int) $row->revision : 1 ) + 1;
+		$number     = $root_num . '-R' . $revision;
+		$now        = Azin_Util::now_mysql();
+		$issued     = ( 'issued' === $data['status'] );
+		$user_id    = (int) get_current_user_id();
+
+		$record = array(
+			'user_id'            => $user_id,
+			'number'             => $number,
+			'status'             => $data['status'],
+			'currency'           => 'IRT',
+			'brand_id'           => $data['brand_id'],
+			'brand_name'         => $data['brand_name'],
+			'price_list_version' => $data['price_list_version'],
+			'customer_name'      => $data['customer_name'],
+			'customer_phone'     => $data['customer_phone'],
+			'customer_address'   => $data['customer_address'],
+			'items_json'         => $data['items_json'],
+			'subtotal'           => $data['subtotal'],
+			'discount_value'     => $data['discount_value'],
+			'discount_type'      => $data['discount_type'],
+			'discount_amount'    => $data['discount_amount'],
+			'shipping'           => $data['shipping'],
+			'tax_percent'        => $data['tax_percent'],
+			'tax_amount'         => $data['tax_amount'],
+			'total'              => $data['total'],
+			'notes'              => $data['notes'],
+			'valid_until'        => $data['valid_until'],
+			'source'             => $data['source'],
+			'pdf_url'            => '',
+			'meta_json'          => $data['meta_json'],
+			'revision'           => $revision,
+			'root_invoice_id'    => $root_id,
+			'supersedes_id'      => (int) $row->id,
+			'is_current'         => 1,
+			'issued_at'          => $issued ? $now : null,
+			'locked_at'          => $issued ? $now : null,
+			'created_at'         => $now,
+			'updated_at'         => $now,
+		);
+		$formats = array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s' );
+
+		$wpdb->query( 'START TRANSACTION' );
+		$inserted = $wpdb->insert( $table, $record, $formats );
+		if ( ! $inserted ) {
+			$wpdb->query( 'ROLLBACK' );
+			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور در ثبت نسخهٔ جدید. لطفاً دوباره تلاش کنید.', 500 );
+		}
+		$new_id = (int) $wpdb->insert_id;
+		// Atomically move the "current" pointer; a concurrent revise loses.
+		$moved = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET is_current = 0, updated_at = %s WHERE id = %d AND is_current = 1",
+				$now,
+				(int) $row->id
+			)
+		);
+		if ( 1 !== (int) $moved ) {
+			$wpdb->query( 'ROLLBACK' );
+			return Azin_Rest::error( 'azin_invoice_superseded', 'این سند هم‌زمان اصلاح شد؛ آخرین نسخه را دوباره بخوانید.', 409 );
+		}
+		$wpdb->query( 'COMMIT' );
+
+		$fresh = self::find_row( $new_id );
+		if ( ! $fresh ) {
+			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور. لطفاً دوباره تلاش کنید.', 500 );
+		}
+		$response = new WP_REST_Response( self::format_invoice( $fresh ), 201 );
+		$response->header( 'Location', rest_url( AZIN_PROFORMA_REST_NS . '/invoices/' . $new_id ) );
+		return $response;
+	}
+
+	/**
+	 * GET /invoices/{id}/history — every revision of the document chain.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function rest_history( $request ) {
+		global $wpdb;
+		$table = Azin_DB::invoices_table();
+		$id    = absint( $request->get_param( 'id' ) );
+		$row   = self::find_row( $id );
+		if ( ! $row || ! self::can_access( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+		}
+		$root_id = isset( $row->root_invoice_id ) && (int) $row->root_invoice_id > 0 ? (int) $row->root_invoice_id : (int) $row->id;
+		$rows    = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$table} WHERE root_invoice_id = %d OR id = %d ORDER BY revision ASC, id ASC",
+				$root_id,
+				$root_id
+			)
+		);
+		$items   = array();
+		$current = 0;
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $r ) {
+				$items[] = self::format_invoice( $r );
+				if ( self::is_current_row( $r ) ) {
+					$current = (int) $r->id;
+				}
+			}
+		}
+		return new WP_REST_Response(
+			array(
+				'root_invoice_id' => $root_id,
+				'current_id'      => $current,
+				'items'           => $items,
+			),
+			200
+		);
 	}
 
 	/**
@@ -893,6 +1310,9 @@ class Azin_Invoices {
 		// Owner only: do not reveal existence to other users (including admins).
 		if ( ! $row || ( (int) $row->user_id !== get_current_user_id() ) ) {
 			return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+		}
+		if ( ! self::is_current_row( $row ) ) {
+			return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست؛ PDF نسخهٔ جاری را بارگذاری کنید.', 409 );
 		}
 
 		$files = $request->get_file_params();
@@ -1000,6 +1420,11 @@ class Azin_Invoices {
 		if ( false === $ok ) {
 			@unlink( $dest ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			return Azin_Rest::error( 'azin_server_error', 'ثبت اطلاعات PDF ناموفق بود. لطفاً دوباره تلاش کنید.', 500 );
+		}
+		// Replacing a PDF must not leave the superseded file publicly reachable.
+		$old_pdf = (string) $row->pdf_url;
+		if ( '' !== $old_pdf && $old_pdf !== $url ) {
+			self::delete_pdf_file( $old_pdf );
 		}
 
 		$fresh = self::find_row( $id );

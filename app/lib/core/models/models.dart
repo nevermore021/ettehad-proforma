@@ -1048,6 +1048,12 @@ class Invoice {
     this.source = 'manual',
     this.pdfUrl = '',
     this.meta = const {},
+    this.revision = 1,
+    this.rootInvoiceId = 0,
+    this.supersedesId = 0,
+    this.isCurrent = true,
+    this.issuedAt,
+    this.lockedAt,
     this.createdAt,
     this.updatedAt,
   });
@@ -1075,10 +1081,17 @@ class Invoice {
   final String source;
   final String pdfUrl;
   final Map<String, dynamic> meta;
+  final int revision;
+  final int rootInvoiceId;
+  final int supersedesId;
+  final bool isCurrent;
+  final DateTime? issuedAt;
+  final DateTime? lockedAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
   bool get isDraft => status == 'draft';
+  bool get isLocked => status == 'issued' || lockedAt != null;
   bool get hasPdf => pdfUrl.trim().isNotEmpty;
 
   InvoiceTotals get totals => InvoiceTotals(
@@ -1116,6 +1129,12 @@ class Invoice {
     source: _str(json['source'], 'manual'),
     pdfUrl: _str(json['pdf_url']),
     meta: _map(json['meta']),
+    revision: _int(json['revision'], 1),
+    rootInvoiceId: _int(json['root_invoice_id']),
+    supersedesId: _int(json['supersedes_id']),
+    isCurrent: json['is_current'] is bool ? json['is_current'] as bool : true,
+    issuedAt: _date(json['issued_at']),
+    lockedAt: _date(json['locked_at']),
     createdAt: _date(json['created_at']),
     updatedAt: _date(json['updated_at']),
   );
@@ -1154,6 +1173,12 @@ class Invoice {
     source: source,
     pdfUrl: pdfUrl ?? this.pdfUrl,
     meta: meta,
+    revision: revision,
+    rootInvoiceId: rootInvoiceId,
+    supersedesId: supersedesId,
+    isCurrent: isCurrent,
+    issuedAt: issuedAt,
+    lockedAt: lockedAt,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );

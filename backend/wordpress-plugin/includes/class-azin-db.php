@@ -44,6 +44,15 @@ class Azin_DB {
 	}
 
 	/**
+	 * Idempotency ledger for invoice creation (V2).
+	 *
+	 * @return string
+	 */
+	public static function idempotency_table() {
+		return self::table( 'idempotency' );
+	}
+
+	/**
 	 * Activation routine. Safe to run on reactivation.
 	 *
 	 * @return void
@@ -82,6 +91,7 @@ class Azin_DB {
 		$leads           = self::table( 'contact_requests' );
 		$notifications   = self::table( 'notifications' );
 		$ocr             = self::table( 'ocr_jobs' );
+		$idem            = self::idempotency_table();
 
 		$invoices_sql = "CREATE TABLE {$invoices} (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -109,12 +119,20 @@ class Azin_DB {
   source VARCHAR(20) NOT NULL DEFAULT 'manual',
   pdf_url VARCHAR(500) NOT NULL DEFAULT '',
   meta_json LONGTEXT NULL,
+  revision INT UNSIGNED NOT NULL DEFAULT 1,
+  root_invoice_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  supersedes_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  is_current TINYINT(1) NOT NULL DEFAULT 1,
+  issued_at DATETIME NULL,
+  locked_at DATETIME NULL,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL,
   PRIMARY KEY  (id),
   KEY user_id (user_id),
   KEY created_at (created_at),
-  KEY status (status)
+  KEY status (status),
+  KEY root_invoice_id (root_invoice_id),
+  KEY is_current (is_current)
 ) ENGINE=InnoDB {$charset_collate};";
 
 		$otp_sql = "CREATE TABLE {$otp} (
@@ -135,6 +153,19 @@ class Azin_DB {
   KEY status (status),
   KEY expires_at (expires_at),
   KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
+		$idem_sql = "CREATE TABLE {$idem} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  scope VARCHAR(40) NOT NULL,
+  idem_key VARCHAR(190) NOT NULL,
+  request_hash CHAR(64) NOT NULL,
+  resource_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY uniq_user_scope_key (user_id, scope, idem_key),
+  KEY resource_id (resource_id)
 ) ENGINE=InnoDB {$charset_collate};";
 
 		$leads_sql = "CREATE TABLE {$leads} (
@@ -194,6 +225,7 @@ class Azin_DB {
 		dbDelta( $leads_sql );
 		dbDelta( $notifications_sql );
 		dbDelta( $ocr_sql );
+		dbDelta( $idem_sql );
 	}
 
 	/**

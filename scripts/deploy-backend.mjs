@@ -176,11 +176,13 @@ function summarizeInstall(data) {
 }
 
 async function main() {
-  const secrets = loadSecrets();
-  if (!secrets.wpcc_key) throw new Error('Missing WPCC key');
+  const buildOnly = process.argv.includes('--build-only');
+  const secrets = buildOnly ? {} : loadSecrets();
+  if (!buildOnly && !secrets.wpcc_key) throw new Error('Missing WPCC key');
 
   const built = buildZipFile();
   console.log(`Built ${path.relative(ROOT, ZIP_PATH)} (${built.count} files, ${built.size} bytes, sha256=${built.sha256})`);
+  if (buildOnly) return;
 
   const form = new FormData();
   form.append('file', new Blob([fs.readFileSync(ZIP_PATH)], { type: 'application/zip' }), `${SLUG}.zip`);

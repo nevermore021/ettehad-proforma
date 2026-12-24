@@ -86,12 +86,13 @@ class AzinApi {
     Object? body,
     String? token,
     Duration? timeout,
+    Map<String, String>? headers,
   }) async {
     return _guard(() async {
       final response = await _client
           .post(
             _uri(path),
-            headers: _headers(token),
+            headers: {..._headers(token), ...?headers},
             body: jsonEncode(body ?? const <String, dynamic>{}),
           )
           .timeout(timeout ?? defaultTimeout);

@@ -3,7 +3,7 @@
  * Plugin Name: Azin Proforma API
  * Plugin URI: https://mohsenfathiai.ir/
  * Description: REST API, phone OTP relay and admin settings for the Azin Proforma (پیش‌فاکتور آذین) Android app.
- * Version: 1.2.0
+ * Version: 2.0.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: Azin New Pipe Iran

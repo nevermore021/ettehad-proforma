@@ -212,6 +212,10 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
   }
 
   Future<void> _edit() async {
+    if (_invoice.isLocked) {
+      await _revise();
+      return;
+    }
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => InvoiceEditorScreen(
@@ -219,6 +223,141 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
         ),
       ),
     );
+  }
+
+  /// Issued documents are immutable; correcting one creates a new revision
+  /// (a draft linked to the same document chain) that can be edited and issued.
+  /// The original stays in history.
+  Future<void> _revise() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'ایجاد نسخه اصلاحی',
+      message:
+          'پیش‌فاکتور ${_invoice.number} صادر شده و دیگر قابل ویرایش مستقیم نیست. '
+          'با ادامه، نسخهٔ اصلاحی جدیدی به‌صورت پیش‌نویس با همان اقلام ساخته می‌شود؛ '
+          'نسخهٔ فعلی در تاریخچهٔ سند دست‌نخورده باقی می‌ماند و پس از صدور نسخهٔ جدید، '
+          'نسخهٔ جدید مرجع جاری خواهد بود.',
+      confirmLabel: 'ایجاد نسخه اصلاحی',
+    );
+    if (!ok || !mounted) return;
+    try {
+      final revised = await ref
+          .read(appControllerProvider.notifier)
+          .reviseInvoice(_invoice.id, status: 'draft');
+      if (!mounted) return;
+      showAppSnack(
+        context,
+        'نسخه اصلاحی (${revised.number}) ساخته شد؛ پس از ویرایش، آن را صادر کنید.',
+        success: true,
+      );
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => InvoiceEditorScreen(
+            initialDraft: InvoiceDraft.fromInvoice(revised),
+          ),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (mounted) showAppSnack(context, error.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(
+          context,
+          'ساخت نسخه اصلاحی ممکن نشد؛ اتصال اینترنت را بررسی کنید.',
+          error: true,
+        );
+      }
+    }
+  }
+
+  Future<void> _showHistory() async {
+    try {
+      final history = await ref
+          .read(appControllerProvider.notifier)
+          .fetchInvoiceHistory(_invoice.id);
+      if (!mounted) return;
+      await showAppSheet<void>(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'تاریخچه نسخه‌های سند',
+                style: TextStyle(
+                  fontFamily: 'Vazirmatn',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            for (final item in history.reversed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: GlassCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        item.isCurrent
+                            ? Icons.verified_rounded
+                            : Icons.history_rounded,
+                        color: item.isCurrent
+                            ? AppColors.success
+                            : AppColors.textLow,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.number,
+                              style: const TextStyle(
+                                fontFamily: 'Vazirmatn',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                            Text(
+                              'نسخه ${faDigits(item.revision)} • '
+                              '${item.isDraft ? 'پیش‌نویس' : 'صادرشده'} • '
+                              '${formatNumber(item.total)} تومان'
+                              '${item.isCurrent ? ' • نسخه جاری' : ''}',
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.textMid,
+                                    fontSize: 11,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Text(
+              'نسخه‌های قبلی صادرشده تغییرناپذیرند و در تاریخچه باقی می‌مانند؛ '
+              'اصلاح سند با ساخت نسخهٔ جدید انجام می‌شود.',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: AppColors.textLow,
+                fontSize: 10.5,
+                height: 1.6,
+              ),
+            ),
+          ],
+        ),
+      );
+    } on ApiException catch (error) {
+      if (mounted) showAppSnack(context, error.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, 'دریافت تاریخچه ممکن نشد.', error: true);
+      }
+    }
   }
 
   Future<void> _copyAsNew() async {
@@ -310,13 +449,14 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
             ),
             onSelected: (value) {
               if (value == 'copy') _copyAsNew();
+              if (value == 'history') _showHistory();
               if (value == 'delete') _delete();
               if (value == 'text') {
                 Clipboard.setData(ClipboardData(text: _shareText));
                 showAppSnack(context, 'متن پیش‌فاکتور کپی شد.', success: true);
               }
             },
-            itemBuilder: (context) => const [
+            itemBuilder: (context) => [
               PopupMenuItem(
                 value: 'copy',
                 child: Row(
@@ -337,23 +477,36 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
                   ],
                 ),
               ),
-              PopupMenuItem(
-                value: 'delete',
+              const PopupMenuItem(
+                value: 'history',
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.delete_outline_rounded,
-                      size: 18,
-                      color: AppColors.danger,
-                    ),
+                    Icon(Icons.history_rounded, size: 18),
                     SizedBox(width: 7),
-                    Text(
-                      'حذف پیش‌فاکتور',
-                      style: TextStyle(color: AppColors.danger),
-                    ),
+                    Text('تاریخچه نسخه‌ها'),
                   ],
                 ),
               ),
+              // Only unsent drafts may be deleted; issued documents stay in
+              // the audit trail and are corrected via a new revision.
+              if (!_invoice.isLocked)
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete_outline_rounded,
+                        size: 18,
+                        color: AppColors.danger,
+                      ),
+                      SizedBox(width: 7),
+                      Text(
+                        'حذف پیش‌فاکتور',
+                        style: TextStyle(color: AppColors.danger),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ],
@@ -829,8 +982,10 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
                     key: const Key('preview-edit'),
                     label: _invoice.status == 'draft'
                         ? 'تکمیل و صدور'
-                        : 'ویرایش پیش‌فاکتور',
-                    icon: Icons.edit_outlined,
+                        : 'ایجاد نسخه اصلاحی',
+                    icon: _invoice.status == 'draft'
+                        ? Icons.edit_outlined
+                        : Icons.difference_outlined,
                     onPressed: _edit,
                     height: 46,
                   ),
