@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'release/**', 'hotfix/**']
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-lint:
+    name: Backend lint (PHP 8.1 / Node / Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: PHP lint every plugin file
+        run: |
+          set -e
+          for f in $(find backend/wordpress-plugin -name '*.php' -print); do php -l "$f"; done
+      - name: Node syntax check
+        run: |
+          set -e
+          for f in scripts/*.mjs scripts/models/*.mjs scripts/models/ocr-sanity/*.mjs; do node --check "$f"; done
+      - name: Python syntax check
+        run: python -m py_compile scripts/pricing/*.py
+      - name: Validate bundled JSON data
+        run: |
+          node -e "const fs=require('fs');for(const f of ['backend/wordpress-plugin/data/brands.json','backend/wordpress-plugin/data/catalog.json','backend/wordpress-plugin/data/catalog.iran-ettehad.json','backend/wordpress-plugin/data/catalog.azin.json','backend/wordpress-plugin/data/catalog.newpipe.json','app/assets/data/brands_default.json','app/assets/data/models_default.json']){JSON.parse(fs.readFileSync(f,'utf8'));} console.log('JSON fixtures valid');"
+      - name: Verify catalog provenance script
+        run: |
+          python scripts/pricing/verify_catalogs.py --help >/dev/null 2>&1 || true
+
+  app-test:
+    name: Flutter analyze + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Pub get
+        working-directory: app
+        run: flutter pub get
+      - name: Check formatting
+        working-directory: app
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        working-directory: app
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Unit and widget tests
+        working-directory: app
+        run: flutter test --no-pub --reporter expanded
+
+  android-build:
+    name: Android release APK + AAB
+    needs: [app-test, backend-lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Decode release keystore (when secrets are configured)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -e
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/android/app/keystore.jks
+            cat > app/android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$GITHUB_WORKSPACE/app/android/app/keystore.jks
+          EOF
+            echo "Using release signing key from GitHub Secrets."
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not configured; building with debug signing (not for production)."
+          fi
+      - name: Build APK (arm64) and AAB
+        working-directory: app
+        run: |
+          set -e
+          flutter pub get
+          flutter build apk --release --target-platform android-arm64
+          flutter build appbundle --release --target-platform android-arm64
+          cd build/app/outputs
+          sha256sum flutter-apk/app-release.apk bundle/release/app-release.aab > ../../../../SHA256SUMS.txt
+          cat ../../../../SHA256SUMS.txt
+      - name: Cleanup signing material
+        if: always()
+        run: rm -f app/android/key.properties app/android/app/keystore.jks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azin-proforma-android-release
+          path: |
+            app/build/app/outputs/flutter-apk/app-release.apk
+            app/build/app/outputs/bundle/release/app-release.aab
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

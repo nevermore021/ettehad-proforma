@@ -12,7 +12,8 @@
 | API زنده | <https://mohsenfathiai.ir/wp-json/azin/v1/health> |
 | مخزن کد | <https://github.com/nevermore021/ettehad-proforma> |
 | انتشار نسخه‌ها | <https://github.com/nevermore021/ettehad-proforma/releases> |
-| دانلود APK (از سایت) | پس از انتشار: [بخش دانلود](#دانلود-و-نصب) |
+| **دانلود APK از سایت** | <https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/download/index.html> |
+| APK مستقیم (GitHub Release) | <https://github.com/nevermore021/ettehad-proforma/releases/download/v1.0.0/azin-proforma-1.0.0-arm64.apk> |
 
 ## امکانات
 
@@ -68,8 +69,10 @@ API با namespace `azin/v1` روی `https://mohsenfathiai.ir/wp-json/azin/v1` �
 
 ## دانلود و نصب
 
-- **APK ریلیز (arm64، امضاشده)**: پس از انتشار، لینک مستقیم از سایت در بالای همین صفحه/بخش انتشارات قرار می‌گیرد. فایل روی سرور سایت (`wp-content/uploads/azin-proforma/releases/…`) و در GitHub Release بارگذاری می‌شود.
-- **AAB** برای Google Play: در GitHub Release همان نسخه.
+- **صفحه دانلود روی سایت**: <https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/download/index.html> — دکمه دانلود APK امضاشده (۷۱٫۸۵ مگابایت) + راهنمای نصب و SHA-256.
+- **APK مستقیم**: <https://github.com/nevermore021/ettehad-proforma/releases/download/v1.0.0/azin-proforma-1.0.0-arm64.apk> — روی GitHub Release (عمومی).
+- **AAB** برای Google Play: <https://github.com/nevermore021/ettehad-proforma/releases/download/v1.0.0/azin-proforma-1.0.0-arm64.aab>.
+- **به‌روزرسانی درون‌برنامه‌ای**: APK بزرگ‌تر از سقف ۶۴ مگابایتی میزبان است؛ بنابراین نسخه سایت برای آپدیت درون‌برنامه‌ای به دو قطعه < ۶۰ مگابایت در `wp-content/uploads/azin-proforma/releases/1.0.0/` تقسیم شده و مانیفست با `apk_parts` اپ را راهنمایی می‌کند. کاربر نهایی فقط «به‌روزرسانی» را می‌زند؛ نیازی به دانلود دستی قطعات ندارد.
 - نصب: فایل APK را باز کنید؛ اگر اندروید اجازه نصب از این منبع را خواست، تأیید کنید. برای «به‌روزرسانی درون‌برنامه‌ای» این مجوز لازم است.
 - مانیفست به‌روزرسانی: `wp-content/uploads/azin-proforma/update.json` روی سرور؛ اپ از `GET /app/update?platform=android&version_code=…&abi=arm64-v8a` می‌خواند. جزئیات و فرمت در [docs/INSTALL.md](docs/INSTALL.md).
 
