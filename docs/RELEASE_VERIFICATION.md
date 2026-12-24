@@ -65,5 +65,16 @@
 ## اجرانشده
 
 - نصب APK روی گوشی/امولاتور و تست واقعی جریان «دانلود → بررسی SHA-256 → نصب‌کننده اندروید → حفظ داده‌ها».
-- به‌روزرسانی CI/Release روی GitHub Actions پس از اصلاح workflow تا لحظه نگارش (اولین اجرا شکست خورد؛ علت و اصلاح ثبت شد).
 - تست‌های instrumentation/دستگاه.
+
+## GitHub Actions (نتیجه واقعی)
+
+- اولین اجرای CI/Release (روی commit `b663007`) در job اندروید به‌دلیل ناسازگاری `android-actions/setup-android@v3` با runner فعلی (`Failed to find package 'tools'`) شکست خورد؛ علت در workflowها اصلاح شد (استفاده از `sdkmanager` از پیش نصب‌شده). PRهای خودکار Dependabot بسته و پیکربندی آن حذف شد.
+- **CI run `51583549855`** (push روی `develop`، commit `c4fd508`) با نتیجه **success** کامل شد:
+  - `Backend lint (PHP 8.1 / Node / Python)` ✅
+  - `Flutter analyze + tests` ✅ (روی Linux؛ همان ۱۲۹ تست)
+  - `Android release APK + AAB` ✅ (ساخت با keystore از GitHub Secrets)
+  - لینک: <https://github.com/nevermore021/ettehad-proforma/actions/runs/51583549855>
+- اجرای `51584014597` روی `main` (commit `a279a2d`) در لحظه نگارش: lint و analyze/tests سبز؛ job اندروید در حال ساخت بود (لینک: <https://github.com/nevermore021/ettehad-proforma/actions/runs/51584014597>).
+- Workflow انتشار (`release.yml`) پس از اصلاح، دیگر اجرا نشد؛ انتشار واقعی این نسخه با `scripts/publish-release.mjs` از محیط محلی انجام شد. اسرار CI (کلید WPCC، keystore امضا، توکن GitHub، بات تلگرام) فقط در GitHub Secrets هستند.
+- workflow اطلاع‌رسانی تلگرام (`notify.yml`) با موفقیت اجرا شد: ربات `@Trendyadminbot`، ارسال ۱ پیام، `message_id=4452` برای چت مدیر. (اجرای `51584020071` — success)

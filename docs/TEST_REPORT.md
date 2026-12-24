@@ -60,7 +60,7 @@
 - دو قطعه سایت (`57,671,680` و `17,664,515` بایت) دانلود، به هم چسبانده و با فایل محلی مقایسه شد: اندازه و SHA-256 دقیقاً یکسان.
 - صفحه دانلود روی سایت و APK عمومی GitHub هر دو ۲۰۰ برگرداندند؛ حجم APK در GitHub برابر `75,336,195` بایت و نوع `application/vnd.android.package-archive` بود. Release شامل APK/AAB/SHA256SUMS/update.json است.
 - این تست‌ها با اسکریپت `scripts/publish-release.mjs` انجام شد؛ نصب واقعی روی گوشی و جریان کامل «به‌روزرسانی درون‌برنامه‌ای روی دستگاه» همچنان اجرانشده است.
-- اجرای Actions: اولین اجرای CI/Release روی GitHub به‌دلیل ناسازگاری اکشن ثالث `android-actions/setup-android@v3` با runner جدید (خطای `Failed to find package 'tools'`) در مرحله نصب Android SDK شکست خورد. workflowها اصلاح شدند تا از SDK از پیش نصب‌شده runner و `sdkmanager` خودش استفاده کنند؛ وضعیت آخرین اجرا در صفحه Actions مخزن قابل مشاهده است. انتشار واقعی این نسخه با اسکریپت محلی انجام شد.
+- اجرای Actions: اجرای اول CI/Release روی GitHub به‌دلیل ناسازگاری اکشن ثالث `android-actions/setup-android@v3` با runner جدید (خطای `Failed to find package 'tools'`) در مرحله نصب Android SDK شکست خورد. workflowها اصلاح شدند تا از SDK از پیش نصب‌شده runner و `sdkmanager` خودش استفاده کنند. سپس **CI run `51583549855`** روی `develop` با نتیجه **success** کامل شد: lint بک‌اند، analyze و ۱۲۹ تست Flutter روی Linux، و ساخت APK/AAB ریلیز با کلید Secrets. جزئیات در `docs/RELEASE_VERIFICATION.md`. انتشار واقعی این نسخه با اسکریپت محلی انجام شد و workflow انتشار پس از اصلاح دوباره اجرا نشد.
 
 ## ۶. ارزیابی OCR (خلاصه واقعی)
 
