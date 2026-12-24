@@ -117,7 +117,7 @@ async function ensureDir(parent, name) {
   if (res.status !== 200) {
     const msg = typeof res.data === 'object' ? (res.data.message || JSON.stringify(res.data)) : String(res.data);
     // Existing directories are harmless.
-    if (!/exist|موجود/i.test(msg)) console.warn(`mkdir ${parent}/${name}: HTTP ${res.status} ${msg.slice(0, 200)}`);
+    if (!/exist|موجود|وجود دارد/i.test(msg)) console.warn(`mkdir ${parent}/${name}: HTTP ${res.status} ${msg.slice(0, 200)}`);
   }
 }
 async function uploadFile(destDir, name, data, type = 'application/octet-stream') {
@@ -142,6 +142,21 @@ async function saveFile(relPath, content) {
     fail(`file/save ${relPath} failed: HTTP ${res.status} ${res.text.slice(0, 400)}`);
   }
   console.log(`saved ${relPath} (${Buffer.byteLength(content, 'utf8')} bytes)`);
+}
+/// Overwrite text files deterministically. WPCC `file/save` edits an existing
+/// file in place; when the file does not exist yet we create it via upload.
+async function writeTextFile(destDir, name, content, type = 'text/plain') {
+  const rel = `${destDir}/${name}`;
+  const res = await wp('/wpcc/v1/file/save', { method: 'POST', json: { path: rel, content } });
+  if (res.status === 200 || res.status === 201) {
+    console.log(`saved ${rel} (${Buffer.byteLength(content, 'utf8')} bytes)`);
+    return { rel, url: `${SITE}/${rel.split('/').map(encodeURIComponent).join('/')}`, bytes: Buffer.byteLength(content, 'utf8') };
+  }
+  // New file: create through upload. WPCC deduplicates names by appending -1,
+  // which would be wrong for update.json, so fail loudly if that happens.
+  const up = await uploadFile(destDir, name, Buffer.from(content), type);
+  if (up.rel !== rel) fail(`Upload created ${up.rel} instead of ${rel}; refusing to publish an unreachable manifest.`);
+  return up;
 }
 async function downloadAndHash(url, expectedSize, expectedSha, attempts = 5) {
   let lastError = '';
@@ -182,7 +197,7 @@ function readChangelog() {
   ];
 }
 function releaseNotesMarkdown(manifest) {
-  const bullets = manifest.latest.changelog.map((b) => `- ${b}`).join('\n');
+  const bullets = manifest.changelog.map((b) => `- ${b}`).join('\n');
   return [
     `# پیش‌فاکتور ${VERSION} (build ${BUILD})`,
     '',
@@ -213,22 +228,20 @@ function releaseNotesMarkdown(manifest) {
 }
 
 async function main() {
+  // Flat manifest on disk: class-azin-update.php normalizes these fields and
+  // wraps them in `{update_available, current_version_code, latest}` itself.
   const manifest = {
-    update_available: true,
-    current_version_code: BUILD,
-    latest: {
-      version: VERSION,
-      build_number: BUILD,
-      published_at: new Date().toISOString(),
-      changelog: readChangelog(),
-      mandatory: false,
-      min_supported_build: 0,
-      size: apkBytes.length,
-      sha256: apkSha,
-      apk_url: '',
-      apk_parts: [],
-      release_url: `https://github.com/${REPO}/releases/tag/${TAG}`,
-    },
+    version: VERSION,
+    build_number: BUILD,
+    published_at: new Date().toISOString(),
+    changelog: readChangelog(),
+    mandatory: false,
+    min_supported_build: 0,
+    size: apkBytes.length,
+    sha256: apkSha,
+    apk_url: '',
+    apk_parts: [],
+    release_url: `https://github.com/${REPO}/releases/tag/${TAG}`,
   };
   let downloadPageUrl = '';
   let sitePartUrls = [];
@@ -240,22 +253,30 @@ async function main() {
 
     if (apkBytes.length <= MAX_UPLOAD) {
       const up = await uploadFile(base, `azin-proforma-${VERSION}-arm64.apk`, apkBytes, 'application/vnd.android.package-archive');
-      manifest.latest.apk_url = up.url;
+      manifest.apk_url = up.url;
     } else {
       const partCount = Math.ceil(apkBytes.length / PART_SIZE);
       console.log(`APK exceeds ${MAX_UPLOAD} bytes (host limit 64 MB): splitting into ${partCount} site parts.`);
       for (let i = 0; i < partCount; i++) {
         const chunk = apkBytes.subarray(i * PART_SIZE, Math.min((i + 1) * PART_SIZE, apkBytes.length));
-        const name = `azin-proforma-${VERSION}-arm64.apk.part${String(i + 1).padStart(2, '0')}`;
+        // Hash-prefixed names make each artifact self-describing and avoid
+        // mixing parts from different builds in the shared uploads folder.
+        const name = `azin-proforma-${VERSION}-arm64-${apkSha.slice(0, 10)}-part${String(i + 1).padStart(2, '0')}.bin`;
         const up = await uploadFile(base, name, chunk);
-        manifest.latest.apk_parts.push({ url: up.url, size: chunk.length });
+        manifest.apk_parts.push({ url: up.url, size: chunk.length });
         sitePartUrls.push(up.url);
       }
-      manifest.latest.apk_url = '';
+      manifest.apk_url = '';
     }
 
-    const updateRel = 'wp-content/uploads/azin-proforma/update.json';
-    await saveFile(updateRel, `${JSON.stringify(manifest, null, 2)}\n`);
+    // WPCC's file/save only edits existing files; upload works for new files.
+    const updateUpload = await writeTextFile(
+      'wp-content/uploads/azin-proforma',
+      'update.json',
+      `${JSON.stringify(manifest, null, 2)}\n`,
+      'application/json',
+    );
+    const updateRel = updateUpload.rel;
     const updateUrl = `${SITE}/${updateRel}`;
     const oldQuery = `${WP_API}/azin/v1/app/update?platform=android&version_code=${Math.max(1, BUILD - 1)}&abi=arm64-v8a`;
     const curQuery = `${WP_API}/azin/v1/app/update?platform=android&version_code=${BUILD}&abi=arm64-v8a`;
@@ -272,9 +293,9 @@ async function main() {
 
     // Download/verify what the app will actually receive.
     let totalBytes = 0;
-    if (manifest.latest.apk_parts.length) {
+    if (manifest.apk_parts.length) {
       const buffers = [];
-      for (const part of manifest.latest.apk_parts) {
+      for (const part of manifest.apk_parts) {
         const res = await fetch(part.url);
         if (!res.ok) fail(`part download failed ${part.url}: HTTP ${res.status}`);
         const buf = Buffer.from(await res.arrayBuffer());
@@ -288,7 +309,7 @@ async function main() {
       }
       console.log(`verified ${buffers.length} site parts: reconstructed APK ${all.length} bytes, sha256 ${apkSha}`);
     } else {
-      const result = await downloadAndHash(manifest.latest.apk_url, apkBytes.length, apkSha);
+      const result = await downloadAndHash(manifest.apk_url, apkBytes.length, apkSha);
       totalBytes = result.bytes;
       console.log(`verified site APK download: ${result.bytes} bytes, sha256 OK`);
     }
@@ -324,11 +345,11 @@ ${githubAabUrl ? `<a class="btn ghost" href="${githubAabUrl}">دانلود AAB �
 <b>به‌روزرسانی درون‌برنامه‌ای</b>
 <ul>
 <li>دراپ از منوی «بیشتر → به‌روزرسانی اپلیکیشن» یا بنر صفحه اصلی.</li>
-<li>فایل از سایت به‌صورت ${manifest.latest.apk_parts.length ? 'تکه‌های امن ' + manifest.latest.apk_parts.length : 'مستقیم'} دریافت می‌شود؛ اندازه و SHA-256 پیش از نصب بررسی می‌شود.</li>
+<li>فایل از سایت به‌صورت ${manifest.apk_parts.length ? 'تکه‌های امن ' + manifest.apk_parts.length : 'مستقیم'} دریافت می‌شود؛ اندازه و SHA-256 پیش از نصب بررسی می‌شود.</li>
 <li>اگر APK را دستی نصب می‌کنید، اجازه «نصب برنامه‌های ناشناس» را برای فایل‌منیجر/مرورگر فعال کنید.</li>
 </ul>
 <div class="meta">SHA-256 APK: <code>${apkSha}</code></div>
-${manifest.latest.apk_parts.length ? `<div class="meta">تکه‌های سایت برای آپدیت درون‌برنامه‌ای: ${manifest.latest.apk_parts.map((p, i) => `<a style="color:#8AC6FF" href="${p.url}">بخش ${i + 1}</a>`).join(' • ')}</div>` : ''}
+${manifest.apk_parts.length ? `<div class="meta">تکه‌های سایت برای آپدیت درون‌برنامه‌ای: ${manifest.apk_parts.map((p, i) => `<a style="color:#8AC6FF" href="${p.url}">بخش ${i + 1}</a>`).join(' • ')}</div>` : ''}
 </div>
 <div class="card warn">
 نکته صادقانه: اجرای این نسخه روی گوشی واقعی و دانلود/استنتاج مدل محلی هوش مصنوعی هنوز تأیید نشده است. OCR فارسی برای مبالغ با ارقام فارسی خطای زیادی دارد؛ همه اقلام را پیش از صدور بازبینی کنید. برای اسکن، مدل OCR فارسی (حدود ۳ مگابایت) را از بخش «مدل‌ها» نصب کنید.
@@ -336,7 +357,7 @@ ${manifest.latest.apk_parts.length ? `<div class="meta">تکه‌های سایت
 <div class="card"><div class="meta">گزارش تست و مستندات: در مخزن GitHub (<a style="color:#8AC6FF" href="https://github.com/${REPO}">${REPO}</a>) و پنل مدیریت سایت. سرویس‌های AI آنلاین و پیامک/واتساپ/بله در این نسخه پیکربندی نشده‌اند.</div></div>
 </main></body></html>
 `;
-    await saveFile(`${dlDir}/index.html`, page);
+    await writeTextFile(dlDir, 'index.html', page, 'text/html');
     downloadPageUrl = `${SITE}/${dlDir}/index.html`;
     console.log(`download page: ${downloadPageUrl}`);
     fs.writeFileSync(
@@ -394,12 +415,14 @@ ${manifest.latest.apk_parts.length ? `<div class="meta">تکه‌های سایت
       { name: 'update.json', data: Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`), type: 'application/json' },
     ];
     const existing = new Set((release.assets || []).map((a) => a.name));
+    // Release asset uploads use the dedicated uploads host, not api.github.com.
+    const uploadBase = `https://uploads.github.com/repos/${REPO}/releases/${release.id}/assets`;
     for (const asset of assets) {
       if (existing.has(asset.name)) {
         console.log(`GitHub asset already exists, skipping: ${asset.name}`);
         continue;
       }
-      const upRes = await fetch(`${api}/releases/${release.id}/assets?name=${encodeURIComponent(asset.name)}`, {
+      const upRes = await fetch(`${uploadBase}?name=${encodeURIComponent(asset.name)}`, {
         method: 'POST',
         headers: { ...ghHeaders, 'Content-Type': asset.type, 'Content-Length': String(asset.data.length) },
         body: asset.data,
@@ -421,9 +444,9 @@ ${manifest.latest.apk_parts.length ? `<div class="meta">تکه‌های سایت
     download_page: downloadPageUrl || null,
     release_page: `https://github.com/${REPO}/releases/tag/${TAG}`,
     github_apk: `https://github.com/${REPO}/releases/download/${TAG}/azin-proforma-${VERSION}-arm64.apk`,
-    site_apk_direct: manifest.latest.apk_url || null,
-    site_parts: manifest.latest.apk_parts.length,
-    changelog: manifest.latest.changelog.length,
+    site_apk_direct: manifest.apk_url || null,
+    site_parts: manifest.apk_parts.length,
+    changelog: manifest.changelog.length,
   }, null, 2));
 }
 

@@ -53,7 +53,14 @@
 
 ## ۵. تست‌های همگام‌سازی/انتشار (تکمیلی)
 
-پس از ساخت APK/AAB و انتشار روی سایت: `GET /app/update?platform=android&version_code=1&abi=arm64-v8a` باید مانیفست با `latest.build_number=2` را برگرداند و `version_code=2` باید «به‌روز» باشد؛ صحت SHA-256 و حجم فایل‌های بارگذاری‌شده باید با فایل محلی و مانیفست مقایسه شود. نتیجه دقیق در `docs/RELEASE_VERIFICATION.md` ثبت می‌شود.
+پس از ساخت APK/AAB و انتشار روی سایت، این موارد واقعاً بررسی شد (جزئیات در `docs/RELEASE_VERIFICATION.md`):
+
+- APK امضاشده `75,336,195` بایت با SHA-256 `d1348b43f1aff863039049755d8dfdf6fcd7bd4ca95a4cc71fe5b18e4e140d1b` و AAB `59,663,563` بایت ساخته شد.
+- `GET /app/update?...version_code=1` ← `update_available:true`، `latest.version:"1.0.0"`، `latest.build_number:2`؛ `version_code=2` ← `update_available:false` (به‌روز).
+- دو قطعه سایت (`57,671,680` و `17,664,515` بایت) دانلود، به هم چسبانده و با فایل محلی مقایسه شد: اندازه و SHA-256 دقیقاً یکسان.
+- صفحه دانلود روی سایت و APK عمومی GitHub هر دو ۲۰۰ برگرداندند؛ حجم APK در GitHub برابر `75,336,195` بایت و نوع `application/vnd.android.package-archive` بود. Release شامل APK/AAB/SHA256SUMS/update.json است.
+- این تست‌ها با اسکریپت `scripts/publish-release.mjs` انجام شد؛ نصب واقعی روی گوشی و جریان کامل «به‌روزرسانی درون‌برنامه‌ای روی دستگاه» همچنان اجرانشده است.
+- اجرای Actions: اولین اجرای CI/Release روی GitHub به‌دلیل ناسازگاری اکشن ثالث `android-actions/setup-android@v3` با runner جدید (خطای `Failed to find package 'tools'`) در مرحله نصب Android SDK شکست خورد. workflowها اصلاح شدند تا از SDK از پیش نصب‌شده runner و `sdkmanager` خودش استفاده کنند؛ وضعیت آخرین اجرا در صفحه Actions مخزن قابل مشاهده است. انتشار واقعی این نسخه با اسکریپت محلی انجام شد.
 
 ## ۶. ارزیابی OCR (خلاصه واقعی)
 

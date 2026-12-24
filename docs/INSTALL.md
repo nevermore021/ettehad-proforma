@@ -97,27 +97,28 @@ Workflow هنگام بیلد، keystore را فقط در مسیر موقت با�
 
 ## ۵. انتشار نسخه و به‌روزرسانی درون‌برنامه‌ای
 
-قالب مانیفست `wp-content/uploads/azin-proforma/update.json`:
+قالب فایل `wp-content/uploads/azin-proforma/update.json` (توجه: این فایل **مسطح** است؛ خود افزونه آن را در پاسخ `/app/update` داخل `{update_available, current_version_code, latest}` می‌پیچد):
 
 ```json
 {
-  "update_available": true,
-  "current_version_code": 2,
-  "latest": {
-    "version": "1.0.0",
-    "build_number": 2,
-    "published_at": "2026-12-24T12:00:00Z",
-    "changelog": ["..."],
-    "mandatory": false,
-    "min_supported_build": 0,
-    "size": 12345678,
-    "sha256": "<sha256 فایل APK>",
-    "apk_url": "https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/1.0.0/azin-proforma-1.0.0-arm64.apk",
-    "apk_parts": [],
-    "release_url": "https://github.com/nevermore021/ettehad-proforma/releases/tag/v1.0.0"
-  }
+  "version": "1.0.0",
+  "build_number": 2,
+  "published_at": "2026-12-24T12:00:00Z",
+  "changelog": ["..."],
+  "mandatory": false,
+  "min_supported_build": 0,
+  "size": 75336195,
+  "sha256": "<sha256 فایل APK>",
+  "apk_url": "",
+  "apk_parts": [
+    {"url": "https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/1.0.0/…-part01.bin", "size": 57671680},
+    {"url": "https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/1.0.0/…-part02.bin", "size": 17664515}
+  ],
+  "release_url": "https://github.com/nevermore021/ettehad-proforma/releases/tag/v1.0.0"
 }
 ```
+
+> APK فعلی ۷۱٫۸۵ مگابایت است و از سقف ۶۴ مگابایتی میزبان بیشتر است؛ بنابراین به دو قطعه تقسیم و در `apk_parts` معرفی می‌شود. اگر APK روزی کمتر از سقف شد، آن را مستقیم آپلود کنید، `apk_url` را پر و `apk_parts` را خالی بگذارید. اسکریپت `node scripts/publish-release.mjs --apk … --aab … --version 1.0.0 --build 2 --tag v1.0.0 --github` هر دو حالت و نوشتن مانیفست/صفحه دانلود/Release را خودکار انجام می‌دهد.
 
 اگر APK بزرگ‌تر از سقف آپلود میزبان باشد، آن را به قطعات < ۶۰ مگابایت بشکنید و در `apk_parts` با `{url,size}` به ترتیب بگذارید؛ `apk_url` را خالی بگذارید. اپ قطعات را پشت سر هم دانلود و فایل نهایی را با `sha256` و `size` بررسی می‌کند.
 
