@@ -20,6 +20,9 @@ if ( ! isset( $GLOBALS['azin_test_options'] ) ) {
 if ( ! isset( $GLOBALS['azin_test_filters'] ) ) {
 	$GLOBALS['azin_test_filters'] = array();
 }
+if ( ! isset( $GLOBALS['azin_test_option_autoload'] ) ) {
+	$GLOBALS['azin_test_option_autoload'] = array();
+}
 
 class WP_Error {
 	protected $code;
@@ -62,11 +65,15 @@ function add_option( $name, $value = '', $deprecated = '', $autoload = 'yes' ) {
 		return false;
 	}
 	$GLOBALS['azin_test_options'][ $name ] = $value;
+	$GLOBALS['azin_test_option_autoload'][ $name ] = $autoload;
 	return true;
 }
 
 function update_option( $name, $value, $autoload = null ) {
 	$GLOBALS['azin_test_options'][ $name ] = $value;
+	if ( null !== $autoload ) {
+		$GLOBALS['azin_test_option_autoload'][ $name ] = $autoload ? 'yes' : 'no';
+	}
 	return true;
 }
 

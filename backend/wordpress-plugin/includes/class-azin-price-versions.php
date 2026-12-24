@@ -287,9 +287,17 @@ class Azin_Price_Versions {
 			return null;
 		}
 		$value = Azin_Util::to_digits( $value );
-		$value = str_replace( array( ',', '٬', ' ', "\xc2\xa0", '_' ), '', $value );
+		$value = str_replace( array( ' ', "\xc2\xa0", '_' ), '', $value );
 		$value = preg_replace( '/^\+/', '', $value );
 		$value = is_string( $value ) ? $value : '';
+		// Thousands separators must be grouped correctly; `47000,5` (a decimal
+		// comma) or malformed grouping is rejected instead of becoming 470005.
+		if ( false !== strpos( $value, ',' ) || false !== strpos( $value, '٬' ) ) {
+			if ( ! preg_match( '/^\d{1,3}(?:[,٬]\d{3})+(?:\.0+)?$/u', $value ) ) {
+				return null;
+			}
+			$value = str_replace( array( ',', '٬' ), '', $value );
+		}
 		if ( preg_match( '/^\d+(?:\.0+)?$/', $value ) ) {
 			$digits = (string) preg_replace( '/\.0+$/', '', $value );
 			$digits = ltrim( $digits, '0' );
@@ -2156,7 +2164,11 @@ class Azin_Price_Versions {
 		$id = (int) $wpdb->insert_id;
 
 		$published = false;
-		if ( ! empty( $params['publish'] ) ) {
+		$publish_flag = false;
+		if ( isset( $params['publish'] ) ) {
+			$publish_flag = is_bool( $params['publish'] ) ? $params['publish'] : Azin_Util::to_bool( $params['publish'] );
+		}
+		if ( $publish_flag ) {
 			$result = self::publish_version( $id );
 			if ( is_wp_error( $result ) ) {
 				// Keep the draft and surface the publish failure with its id.
@@ -2193,9 +2205,17 @@ class Azin_Price_Versions {
 		}
 		$brand = (string) $row->brand_slug;
 		$now   = Azin_Util::now_mysql();
-		$prev  = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE brand_slug = %s AND status = %s AND id <> %d ORDER BY id DESC LIMIT 1", $brand, self::STATUS_PUBLISHED, (int) $id ) );
 
 		$wpdb->query( 'START TRANSACTION' );
+		// Lock every version row of this brand so two concurrent publishes
+		// serialize and can never leave two "published" rows behind (MySQL has
+		// no partial unique index for one-published-per-brand).
+		$locked = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE brand_slug = %s FOR UPDATE", $brand ) );
+		if ( false === $locked ) {
+			$wpdb->query( 'ROLLBACK' );
+			return self::err( 'azin_server_error', 'انتشار نسخهٔ لیست قیمت ناموفق بود؛ دوباره تلاش کنید.', 500 );
+		}
+		$prev = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE brand_slug = %s AND status = %s AND id <> %d ORDER BY id DESC LIMIT 1", $brand, self::STATUS_PUBLISHED, (int) $id ) );
 		$archived = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = %s WHERE brand_slug = %s AND status = %s AND id <> %d", self::STATUS_ARCHIVED, $brand, self::STATUS_PUBLISHED, (int) $id ) );
 		$activated = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = %s, published_at = %s WHERE id = %d", self::STATUS_PUBLISHED, $now, (int) $id ) );
 		if ( false === $archived || false === $activated || 1 !== (int) $activated ) {

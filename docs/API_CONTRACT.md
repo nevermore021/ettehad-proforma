@@ -391,3 +391,535 @@ Keep existing «پیش‌فاکتور آذین» page. Add functional sections/t
 
 No API keys may be printed unmasked. No outbound messaging is claimed without
 configured provider credentials.
+
+---
+
+# API v2 — price versions, orders, public verification, SMS provider
+
+**Plugin/DB version:** `2.0.0`; **`api_version`:** `2`; **namespace unchanged:** `azin/v1`.
+**Status:** implemented in `backend/wordpress-plugin` working tree on 2026-12-24;
+**not deployed and not live-tested** at the time of writing. Additive to v1
+except for the v2 invoice-integrity changes listed in §2 (already part of this
+plugin version). `docs/backend-v2-report.md` records what was/was not run.
+
+## 1. Conventions, auth and rate limits
+
+- **App auth:** `Authorization: Bearer <64-hex app token>` (unchanged).
+- **Admin routes:** `manage_options` (a WPCC key acting as administrator, or an
+  app token whose user has `manage_options`). Anonymous/customer callers get
+  `403 azin_forbidden`; missing/invalid app token on non-admin routes gets
+  `401 azin_unauthorized`. Admin routes under `/admin/...` are **never**
+  accessible with a customer token.
+- **Errors:** WordPress REST error shape
+  `{"code":"azin_...","message":"...","data":{"status":409, ...}}`.
+- **Money:** integer Tomans (`IRT`), no floats. Half-up rounding:
+  `discount_amount = half_up(subtotal * discount_percent / 100)`,
+  `tax_amount = half_up(taxable * tax_bps / 10000)` (integer-only, overflow-safe).
+  Vectors are covered by `scripts/php-unit/run.php`.
+- **Dates:** API timestamps are ISO-8601 UTC (`+00:00`). `effective_from` and
+  `price_valid_until` are calendar dates `YYYY-MM-DD` (Gregorian, as stored in
+  MySQL `DATE`); `source_date` is a free-form label (e.g. Jalali `1405/08/10`).
+- **Rate limits** (transient/fixed-window, IP from `REMOTE_ADDR`; `429`
+  `azin_rate_limited` + `Retry-After`): OTP request 3/mobile/10 min +
+  10/IP/hour; OTP verify 10/mobile/10 min + 60/IP/10 min (v2);
+  public verify `GET /verify/invoice/{id}` 120/IP/10 min (v2); other limits unchanged.
+- **Compatibility:** existing response fields are kept. New fields are additive
+  (e.g. `delivery.sms`, `meta.verify_*`, catalog source fields). OTP `delivery`
+  is an object since 1.2.0 (`email`, `telegram`, `admin_panel`; v2 adds `sms`).
+
+## 2. Invoice integrity, revisions and idempotency (v2)
+
+These changes are already implemented in `class-azin-invoices.php` and are
+documented here so the contract is complete.
+
+### Status model
+
+- `draft`: editable/deletable by the owner (or admin) via `PUT`/`PATCH`/`DELETE`.
+- `issued`: **immutable**. Rows have `issued_at`, `locked_at`, `revision`,
+  `root_invoice_id`, `supersedes_id`, `is_current`.
+- `PUT`/`PATCH`/`DELETE` on an issued revision → `409 azin_invoice_locked`.
+- `PUT`/`PATCH`/`DELETE` on a superseded revision → `409 azin_invoice_superseded`.
+- `number` is **server-owned** on create/revise: `AZ-YYYYMMDD-<zero-padded id>`
+  (revisions: `<root number>-R<revision>`). A client-supplied `number` is ignored.
+- `GET /invoices` lists current revisions only unless `include_history=1`.
+  Filters: `page`, `per_page` (≤100), `status=draft|issued`.
+
+### `POST /invoices/{id}/revise` (auth, owner or admin)
+
+Creates a new immutable revision from the current revision; omitted body fields
+are copied from the source. `number`, `revision`, `root_invoice_id`,
+`supersedes_id`, `is_current`, `issued_at`, `locked_at` are server-owned and
+ignored if sent. The source row is not edited (except `is_current` moving to the
+new row). The invoice owner (`user_id`) is preserved, including when an admin
+revises. `201 <invoice object>` with `Location` header.
+Errors: `404 azin_invoice_not_found` (also for other users),
+`409 azin_invoice_superseded` (source is not current),
+`400 azin_invalid_input` (validation), `500 azin_server_error`.
+
+### `GET /invoices/{id}/history` (auth, owner or admin)
+
+```json
+{"root_invoice_id":12,"current_id":14,
+ "items":[<revision 1 invoice>,<revision 2 invoice>]}
+```
+
+Items are ordered by `revision ASC`. New invoice fields are additive:
+`revision`, `root_invoice_id`, `supersedes_id`, `is_current` (bool), `issued_at`,
+`locked_at`. Issued current invoices also carry computed `meta.verify_url` /
+`meta.verify_token` (§4).
+
+### `Idempotency-Key` on `POST /invoices`
+
+- Optional header, 1–128 chars `[A-Za-z0-9_.:-]`. Scoped per user.
+- First request: normal `201`.
+- Replay with the **same body**: same invoice, `201` with header
+  `Idempotency-Replayed: true`.
+- Same key + **different body**: `409 azin_idempotency_conflict`.
+- Same key while the first request is still in flight: `409 azin_idempotency_in_progress`.
+- Invalid key: `400 azin_invalid_idempotency_key`.
+- Revisions are currently not idempotent (no key support); retrying `revise`
+  creates another revision only if the source is still current, otherwise
+  `409 azin_invoice_superseded`.
+
+## 3. Orders and status history
+
+### Data
+
+`{$prefix}azin_orders`: `id`, `order_no` (unique, `ORD-YYYYMMDD-NNNN`, server-owned),
+`invoice_id` (**unique**), `invoice_number`, `invoice_revision`,
+`root_invoice_id`, `user_id` (invoice owner), `brand_id`, `brand_name`, `status`,
+`total`, `currency`, `order_note`, `created_by`, `created_at`, `updated_at`.
+`{$prefix}azin_order_status_history`: `id`, `order_id`, `from_status`,
+`to_status`, `actor_type` (`user|admin|system`), `actor_id`, `note`, `created_at`
+(append-only; no update/delete API).
+
+One order exists per **invoice revision** (`invoice_id` unique), so ordering the
+same revision twice is idempotent. A new revision can get its own order.
+
+**Order object:**
+```json
+{
+  "id": 31, "order_no": "ORD-20261224-0031",
+  "invoice_id": 12, "invoice_number": "AZ-20261224-0012", "invoice_revision": 1,
+  "root_invoice_id": 12, "user_id": 42,
+  "brand_id": "iran-ettehad", "brand_name": "ایران اتصال",
+  "status": "pending", "total": 840000, "currency": "IRT", "note": "",
+  "created_by": 42,
+  "created_at": "2026-12-24T10:00:00+00:00", "updated_at": "2026-12-24T10:00:00+00:00",
+  "history": [
+    {"id":1,"from":"","to":"pending","actor_type":"user","actor_id":42,"note":"","created_at":"2026-12-24T10:00:00+00:00"}
+  ]
+}
+```
+`history` is included by `GET /orders/{id}`, `POST /invoices/{id}/order` and
+`POST /admin/orders/{id}/status`; it is omitted from list items in `GET /orders`.
+
+### Statuses and allowed transitions
+
+`pending → confirmed | cancelled` · `confirmed → processing | cancelled` ·
+`processing → shipped | cancelled` · `shipped → delivered` ·
+`delivered → completed` · `completed` and `cancelled` are terminal.
+Any other change (including same → same) → `409 azin_order_invalid_transition`
+with `data: {from, to, allowed[]}`.
+
+### Routes
+
+**`POST /invoices/{id}/order`** — auth; owner or admin.
+Body (optional): `{"note":"..."}` (≤1000 chars, stored on the order and the
+initial history row). Only a **current, issued** invoice can be ordered.
+- First call: `201 {"created":true,"order":<order>}` + `Location`.
+- Existing order for that invoice revision: `200 {"created":false,"order":<order>}`.
+- Other user's invoice / missing: `404 azin_invoice_not_found`.
+- Draft invoice: `409 azin_order_invoice_not_issued`.
+- Superseded revision (no existing order): `409 azin_invoice_superseded`.
+- Concurrent duplicate: `UNIQUE(invoice_id)` picks one winner; the loser returns
+  the existing order with `created:false`.
+
+**`GET /orders?page=&per_page=&status=`** — auth. Customers see only their own
+orders; admins see all. `200 {"items":[<order without history>],"total":n,"page":1,"per_page":20}`.
+Invalid `status` → `400 azin_invalid_input`.
+
+**`GET /orders/{id}`** — auth; owner or admin; includes `history`. Other users get
+`404 azin_order_not_found`.
+
+**`POST /admin/orders/{id}/status`** — admin only (`403` for customers/anonymous).
+Body: `{"status":"confirmed","note":"..."}` (`note` optional, ≤1000 chars).
+- `200 <order with history>`: transition validated, row updated with
+  `WHERE id=? AND status=<from>` (optimistic), history row appended in the same
+  transaction; `actor_type=admin`, `actor_id=current user id`.
+- `400 azin_invalid_input` (unknown status), `404 azin_order_not_found`,
+  `409 azin_order_invalid_transition` (not allowed), `409 azin_order_status_conflict`
+  (concurrent change; re-read and retry), `500 azin_server_error`.
+
+## 4. Public verification / QR target
+
+### Computed read fields (never persisted)
+
+Read responses (`GET /invoices`, `GET /invoices/{id}`, `PUT`/`PATCH`/`revise`
+responses, history items) add to `meta` **only when the invoice is `issued` and
+`is_current`**:
+
+```json
+"meta": {
+  "your_existing_meta": "unchanged",
+  "verify_url": "https://<site>/wp-json/azin/v1/verify/invoice/12?token=<64-hex>",
+  "verify_token": "<64-hex>"
+}
+```
+
+- `verify_token = hex(HMAC-SHA256(key = get_option('azin_verify_secret'),
+  message = "<invoice id>|<invoice number>"))` (lowercase hex).
+  The same `azin_verify_secret` is used for every invoice; a revision has its
+  own `id` and `number` (`...-R2`), so it gets a different token.
+- `verify_url` is the public endpoint URL with `?token=<verify_token>`; the app
+  can render a QR code from it client-side (no server QR image endpoint).
+- The secret is auto-generated lazily on first token use with
+  `bin2hex(random_bytes(32))` into option `azin_verify_secret` (autoload `no`).
+  It is never returned by any endpoint. Rotating it (delete the option) makes
+  every old QR/token invalid until the app re-reads invoices.
+- `verify_url`/`verify_token` are **not** written to `meta_json`: values sent
+  back by a client inside `meta` are stripped on create/update/revise. Only
+  computed on read.
+- Drafts and superseded revisions get no verify fields. An issued **old
+  revision** still verifies with its own previously issued token and reports
+  `is_current:false`.
+
+### `GET /verify/invoice/{id}?token=<token>` — **public**, IP rate-limited
+
+No auth header. Limit 120 requests / 10 min per `REMOTE_ADDR` → `429
+azin_rate_limited` + `Retry-After`.
+
+`200` (minimal document data only):
+```json
+{
+  "ok": true, "id": 12, "number": "AZ-20261224-0012", "revision": 1,
+  "is_current": true, "issued_at": "2026-12-24T10:00:00+00:00",
+  "total": 840000, "currency": "IRT", "status": "issued",
+  "brand_name": "ایران اتصال", "order_status": "pending"
+}
+```
+`order_status` is the status of the latest order for that invoice revision
+(`null` when none). **Never returned:** customer name/phone/address, items,
+notes, user id, meta, PDF URL, tokens. Unknown invoice, draft, missing/invalid
+token and token-for-another-invoice all return the same
+`404 azin_verify_not_found` (no existence oracle). Tokens are compared with
+`hash_equals`.
+
+## 5. Versioned price lists (admin import, preview, publish, rollback)
+
+### Precedence and additive catalog fields
+
+`GET /catalog?brand=<slug>` serves the brand's **published DB version** when one
+exists, otherwise the bundled `data/catalog.<brand>.json` (or `empty_catalog`
+for a known brand without a file). Bundled files are **never written** by
+imports. `GET /brands` and `/app/config` compute summaries from the same active
+catalog. After rollback, the brand falls back to the bundled file (or `404` for a
+brand that exists only in the DB).
+
+Additive fields on `/catalog` and on each `/brands` item's `catalog` summary
+(and `/app/config.catalog`):
+`price_version_id` (`int|null`), `active_source` (`"db"|"bundled"`),
+`effective_from` (`"YYYY-MM-DD"|null`), `price_valid_until`,
+`published_at` (`ISO|null`). Existing fields/shape are unchanged.
+All existing brand/catalog tests still pass (verified by unit harness for
+helpers; live tests not run).
+
+### Table `{$prefix}azin_price_versions`
+
+`id`, `brand_slug`, `version`, `list_no`, `source_date`, `effective_from DATE
+NULL`, `price_valid_until DATE NULL`, `status draft|published|archived`,
+`payload LONGTEXT` (JSON: `rows`, `catalog`, `detected`, `warnings`, `summary`,
+`context`), `source_name`, `source_sha256` (SHA-256 of the raw source bytes or
+text), `parent_version` (published version at creation time, or `""`),
+`created_by`, `created_at`, `published_at`; `UNIQUE(brand_slug, version)`,
+indexes `(brand_slug,status)`, `created_at`. A version's content is immutable
+after creation; a new upload creates a new version. Delete drafts/archived only.
+
+### Version object (`GET /admin/price-versions`, create/publish/rollback responses)
+```json
+{
+  "id": 5, "brand_slug": "iran-ettehad", "version": "PL1405-08",
+  "list_no": "PL1405-08", "source_date": "1405/08/10",
+  "effective_from": "2026-12-24", "price_valid_until": "2027-01-24",
+  "status": "draft", "is_active": false,
+  "source_name": "list.xlsx", "source_sha256": "<64-hex>",
+  "parent_version": "PL1405-02",
+  "created_by": 1, "created_at": "2026-12-24T10:00:00+00:00", "published_at": null,
+  "summary": {"rows": 167, "categories": 11, "variants": 167, "changed": 0, "added": 0, "removed": 0}
+}
+```
+The list payload is not returned; use `/catalog?brand=` for the active catalog.
+
+### Routes (all admin-only: `403 azin_forbidden` for customers/anonymous)
+
+| Route | Purpose |
+|---|---|
+| `POST /admin/price-versions/preview` | Dry-run. JSON body or multipart. Returns `200 {ok, brand, errors[], warnings[], detected, summary, changed_prices[], first_rows[]}`. Never writes. |
+| `POST /admin/price-versions` | Create draft (or `publish:true`). JSON or multipart. `201 {ok, version, published}`. |
+| `GET /admin/price-versions?brand=` | List newest first: `{items:[<version>], total, brand, active:<version>|null}` (≤100). |
+| `POST /admin/price-versions/{id}/publish` | Archive previous published version of the brand and publish this one. `200 {ok, version, archived_version_id}` (idempotent if already published). |
+| `POST /admin/price-versions/{id}/rollback` | Only a published version; archives it → brand falls back to bundled. `200 {ok, version, published_version:null, active_source:"bundled"}`. Not published → `409 azin_price_version_not_published`. |
+| `DELETE /admin/price-versions/{id}` | Draft/archived only → `200 {success:true}`. Published → `409 azin_price_version_active`. |
+
+Create body (JSON) / multipart fields: `brand` (required; `[a-z0-9_-]{1,40}`
+after sanitising; unknown slugs are allowed, e.g. test brand `zz-test`),
+`version` (required for create, ≤64, unique per brand), `list_no`, `source_date`,
+`effective_from`, `price_valid_until` (`YYYY-MM-DD`, both optional; start must
+not be after end), `title` (optional catalog title for a new brand), `brand_name`,
+`source_name` (provenance label; defaults to the file name or `pasted-text.csv`),
+`publish` (bool), `text_payload` (CSV text; wins over a file), and/or a file in
+multipart field `file` or `price_file` (max **5 MB**, max **5000** data rows,
+**80** columns, **500** categories). `source_sha256` is always computed
+server-side from the raw bytes/text.
+
+Errors: `400 azin_invalid_input` (missing brand/version, bad dates),
+`400 azin_import_empty|azin_import_missing|azin_import_too_large|
+azin_import_too_many_rows|azin_import_too_many_columns|azin_import_file_unsupported|
+azin_xlsx_invalid|azin_xlsx_unsupported|azin_import_parse_failed`,
+`400 azin_pdf_import_unsupported` (raw PDF binary; see below),
+`400 azin_price_version_invalid` with `data.errors[]`,
+`409 azin_price_version_exists`, `404 azin_price_version_not_found`,
+`409 azin_price_version_active|azin_price_version_not_published`,
+`500 azin_server_error`.
+
+**Preview response example:**
+```json
+{
+  "ok": true, "brand": "iran-ettehad",
+  "errors": [], "warnings": [],
+  "detected": {"format":"xlsx","source_name":"list.xlsx","bytes":20431,
+    "sheet":"Sheet1","mode":"wide","row_count":167,
+    "headers":["category_id","..."],"columns":{"category_id":0,"variant_id":1,"size":2,"price":3,"price_light":4},
+    "price_columns":[{"header":"price_light","label":"light","generic":false}],
+    "unknown_columns":[]},
+  "summary": {"rows":167,"categories":11,"variants":167,"changed":4,"added":0,"removed":0,"changed_prices":6},
+  "changed_prices": [
+    {"category_id":"cap","variant_id":"cap-2","size":"2","price_key":"light","old":45000,"new":47000}
+  ],
+  "first_rows": [
+    {"row":2,"category_id":"cap","variant_id":"cap-2","title":"","size":"2","spec":"","description":"","unit":"عدد","bag_count":1500,"prices":{"light":47000,"heavy":120000}}
+  ]
+}
+```
+- `summary.rows` = accepted/normalized source rows; `categories`, `variants` =
+  resulting catalog; `changed` = existing variants whose price map changed;
+  `added`/`removed` = variants vs the diff base (active DB catalog, else bundled);
+  `changed_prices` = price-level diff count (list is capped at 500 entries; includes
+  `old:null` for added prices and `new:null` for removed prices/variants).
+- `warnings`: `{row,column,code,message}` (`unknown_column`,
+  `category_title_defaulted`, `unit_defaulted`); `errors`: same shape with codes
+  listed below. A preview with errors is still HTTP 200 with `ok:false`;
+  `POST /admin/price-versions` with errors is `400 azin_price_version_invalid`.
+
+### Accepted import format
+
+**CSV/text:** UTF-8 (BOM stripped), UTF-16 BOM converted, Windows-1256 fallback;
+delimiter auto-detected among `,` `;` Tab `|`; quoted fields and embedded
+newlines supported; first non-empty record is the header. **XLSX:** first
+worksheet of the workbook (shared strings, inline strings, cached formula
+values, sparse cells); no macros/formulas are evaluated; ZIP/XML sizes, rows,
+columns and shared-string count are capped; XML with DOCTYPE/ENTITY is rejected.
+Only text/integers are read; dates are not interpreted. **PDF:** raw PDF binary
+upload is rejected with `400 azin_pdf_import_unsupported`; copy the PDF table
+and paste it as CSV text into `text_payload` (or save as CSV/XLSX). There is no
+PDF table extraction server-side.
+
+**Wide format (one row = one variant, price columns inline):**
+```csv
+category_id,category_title,variant_id,title,size,spec,description,unit,bag_count,price_light,price_heavy
+cap,کپ (CAP),cap-2,کپ ۲ اینچ,2,SCH40,توضیح,عدد,1500,"۴۷٬۰۰۰",120000
+```
+**Long format (one row = one variant+price; columns `price_key`, optional
+`price_label`, `price`):**
+```csv
+category_id,variant_id,size,price_key,price_label,price
+cap,cap-2,2,light,سبک,47000
+cap,cap-2,2,heavy,سنگین,120000
+```
+Do not mix `price_key` with `price_*` columns (`mixed_price_format`).
+
+| Canonical | Required | Accepted header aliases (case/ZWNJ/punctuation-insensitive) |
+|---|---|---|
+| `category_id` | yes | `category_id`, `category`, `cat_id`, `کد دسته`, `شناسه دسته`, `کد گروه`, `گروه`, `دسته بندی` |
+| `category_title` | no | `category_title`, `category_name`, `نام دسته`, `عنوان دسته`, `نام گروه` |
+| `variant_id` | yes | `variant_id`, `variant`, `product_code`, `sku`, `code`, `id`, `کد کالا`, `کد محصول`, `کد واریانت`, `کد` |
+| `size` | yes | `size`, `اندازه`, `سایز`, `قطر`, `قطر اسمی` |
+| `title` | no | `title`, `product_name`, `name`, `نام کالا`, `نام محصول`, `عنوان کالا` |
+| `spec` | no | `spec`, `specification`, `مشخصات`, `مشخصات فنی`, `استاندارد`, `رده`, `نوع` |
+| `description` | no | `description`, `توضیحات`, `توضیح`, `شرح`, `شرح کالا` |
+| `unit` | no | `unit`, `واحد`, `واحد فروش` (defaults to `عدد`, or the base category unit) |
+| `bag_count` | no | `bag_count`, `تعداد در بسته`, `تعداد بسته`, `تعداد در کارتن` |
+| `price` | price* | `price`, `unit_price`, `قیمت`, `قیمت واحد`, `قیمت فروش`, `مبلغ` |
+| `price_key`/`price_label` | long only | `price_key`, `کلید قیمت`, `ستون قیمت` / `price_label`, `عنوان قیمت` |
+| price columns | price* | `price_<key>` (`price_light` → key `light`), or `قیمت <label>` (`قیمت سبک` → label `سبک`) |
+
+Header matching lowercases ASCII, converts Arabic ي/ك/ة, removes ZWNJ/diacritics/
+punctuation and collapses whitespace. Duplicate canonical headers →
+`duplicate_header`. Unknown headers are ignored with an `unknown_column` warning.
+
+**Price-column key resolution** (for a category):
+- `price_light`/`price heavy` with an ASCII suffix: use an existing base column
+  key/hint if present, otherwise the suffix itself.
+- `قیمت سبک`: if the base category has a column with that label (`سبک`), reuse its
+  key (`light`); otherwise a generated key (`p1`, `p2`, ... in column order).
+- generic `price`/`قیمت`: if the base category has exactly one column and no
+  specific price columns were supplied, reuse that key (e.g. `unit_price`);
+  otherwise use `unit_price`. It replaces the variant's price map; old price
+  keys absent from the new map show as removed prices in the diff.
+- long format: `price_key` must match `[a-z][a-z0-9_]{0,39}`; labels come from
+  `price_label`, else the base column label, else the key.
+
+**Row rules / validation:**
+- `category_id`/`variant_id`: lowercased ASCII `[a-z0-9][a-z0-9._-]*` (≤64 chars
+  each; anything else is an error, not silently stripped).
+- `size` required, non-empty, ≤100 chars; kept verbatim (`2/5`, `2"`, `25 mm`).
+  `unit` optional, ≤50 chars; defaults to `عدد`; must be consistent within a
+  category (`inconsistent_unit`).
+- `title` ≤190, `spec` ≤500, `description` ≤1000, `category_title` ≤190,
+  `price_label` ≤100 (`field_too_long`). `bag_count` must be a non-negative
+  integer (`invalid_bag_count`).
+- **Prices must be plain non-negative integers in Tomans**: Persian/Arabic digits
+  and correctly grouped thousands separators (`,` or `٬`) are accepted; `47000.0`
+  and Excel `4.7E+4` are accepted; negatives, fractions, decimal commas
+  (`47000,5`), currency words, empty cells and values > 9,000,000,000,000,000
+  are rejected. Row errors: `invalid_price`, `missing_price`.
+- Wide duplicate `(category_id, variant_id)` → `duplicate_variant`
+  (row points at the second occurrence). Long duplicate `(variant, price_key)` →
+  `duplicate_price`; long rows for one variant must agree on size/title
+  (`inconsistent_variant`).
+- Category title: first non-empty `category_title`; else base category title;
+  else `category_id` (+ `category_title_defaulted` warning). Existing base
+  category metadata (`title_en`, `group`, `description`, `pack_unit`), existing
+  variant attributes not supplied (e.g. `code`, `length`, `bag_count`) and base
+  columns are preserved for matching ids. A variant absent from the import is
+  **removed** from the resulting catalog (the import is a complete list for the
+  brand/category rows it contains).
+- Row-level errors do not abort parsing; they are all returned. If any exist the
+  resulting catalog is discarded (preview `ok:false`; create rejected).
+
+### Publish / rollback semantics
+
+- `publish`: inside a transaction, locks all version rows for the brand
+  (`SELECT ... FOR UPDATE`), archives the previous `published` row, sets the
+  target `published` and `published_at = now`. Guarantees at most one published
+  row per brand even under concurrent publishes. Publishing a draft/archived
+  version is allowed; re-publishing an already published version is a no-op
+  `200`.
+- **`rollback` means "deactivate this published version and fall back to the
+  bundled catalog"** — it does *not* automatically restore an older DB version.
+  (To roll back to an older DB list, publish that archived version again.)
+  The row becomes `archived` and may then be deleted.
+- For a brand that exists only in the DB (e.g. test brand `zz-test-...`),
+  rollback makes `/catalog?brand=` return `404 azin_brand_not_found` and removes
+  it from `/brands`; for bundled brands the bundled JSON is served again.
+- Deleting a published row is refused; rollback first.
+- Parent chain: `parent_version` = published version string at creation time
+  (informational; no data mutation).
+
+### Admin UI (Settings → پیش‌فاکتور آذین → «نسخه‌های لیست قیمت»)
+
+The section (rendered by `Azin_Price_Versions::render_admin_section()`, called
+from `class-azin-admin.php`) has: brand (datalist of known + DB brands), version,
+list no, source date, effective dates, title/brand name, CSV/XLSX upload,
+CSV paste textarea, `publish` checkbox, **پیش‌نمایش (dry-run)** and **ایجاد نسخه**
+buttons. Preview/validation results are kept in a per-user transient for 15
+minutes and shown on the page (errors with row/column, warnings, summary,
+changed prices, first normalized rows), so a preview is not persisted. The
+versions table shows status, source/SHA-256 prefix, parent, counts, timestamps
+and per-row **انتشار / بازگشت (rollback) / حذف** buttons. All admin-post actions
+check `manage_options` + per-form/per-row-action nonces; all output is escaped;
+secrets are never printed. REST and admin UI share the same service methods.
+The section's HTML was not rendered in a live WordPress instance in this
+working session (no live calls); PHP lint + pure unit tests only.
+
+**Example (curl, placeholder host/key):**
+```bash
+curl -sS -X POST "https://<site>/wp-json/azin/v1/admin/price-versions/preview" \
+  -H "Authorization: Bearer $WPCC_KEY" -H "Content-Type: application/json" \
+  -d '{"brand":"iran-ettehad","version":"PL1405-08","text_payload":"category_id,variant_id,size,price\ncap,cap-2,2,47000"}'
+```
+```bash
+curl -sS -X POST "https://<site>/wp-json/azin/v1/admin/price-versions" \
+  -H "Authorization: Bearer $WPCC_KEY" -H "Content-Type: application/json" \
+  -d '{"brand":"iran-ettehad","version":"PL1405-08","list_no":"PL1405-08","source_date":"1405/08/10","text_payload":"..."}'
+curl -sS -X POST "https://<site>/wp-json/azin/v1/admin/price-versions/5/publish" \
+  -H "Authorization: Bearer $WPCC_KEY"
+curl -sS -X POST "https://<site>/wp-json/azin/v1/admin/price-versions/5/rollback" \
+  -H "Authorization: Bearer $WPCC_KEY"
+```
+
+## 6. Pluggable SMS provider
+
+No vendor HTTP call is built into the plugin. Settings (option `azin_settings`,
+defaults in `config.php`, admin under «کانال‌های ارسال کد»):
+
+| Key | Default | Notes |
+|---|---|---|
+| `otp_sms_enabled` | `false` | Opt-in. If false → `sms:"disabled"` and provider is not called. |
+| `otp_sms_provider` | `""` | Free label (sanitized slug ≤40) passed in context; not used for routing. |
+| `otp_sms_sender` | `""` | Line/number label (≤50) passed in context. |
+| `otp_sms_api_key` | `""` | Stored server-side; masked in admin (`mask_secret`), empty password input keeps existing value, `otp_sms_api_key_clear` removes it; never returned by API and redacted from stored provider errors. |
+
+**Attach a provider** via filter `azin_sms_provider` returning an object with
+`send($mobile, $text, $context)`:
+
+```php
+add_filter( 'azin_sms_provider', function ( $provider ) {
+    return new My_SMS_Provider(); // implements send( string $mobile, string $text, array $context )
+} );
+
+class My_SMS_Provider {
+    public function send( $mobile, $text, $context ) {
+        $settings = Azin_Config::get_settings();
+        // ... call your vendor with $settings['otp_sms_api_key'], $settings['otp_sms_sender'] ...
+        return array( 'ok' => true, 'detail' => 'message id 42' ); // or array('ok'=>false,'detail'=>'...') / WP_Error
+    }
+}
+```
+- `send()` must return `array{ok:bool, detail:string}` or `WP_Error`. It is
+  called synchronously inside the OTP request; the provider is responsible for
+  its own HTTP timeouts/retries and must not print or log the API key.
+- `$context = ['type'=>'otp','code'=>$code,'name'=>$name,'expires_at'=>UTC MySQL,
+  'sender'=>$sender,'provider'=>$provider_label]`. The API key is **not** in
+  `$context`; read it from `Azin_Config::get_settings()['otp_sms_api_key']`.
+  The provider receives the OTP code (required to send it) — keep logs clean.
+- Statuses: `sent` (provider returned `ok:true`), `failed` (WP_Error, exception
+  caught, `ok:false`, invalid return), `disabled` (`otp_sms_enabled` false **or**
+  no provider object attached — enabled-without-provider is reported as
+  `disabled`, not `failed`). A failure never blocks email/Telegram/admin panel.
+- `POST /auth/request-code` `delivery` object now has four keys:
+  `{"email":"sent|failed|disabled","telegram":"...","sms":"sent|failed|disabled","admin_panel":"available"}`.
+  `message` includes «پیامک» when the SMS channel was sent. Old clients that
+  ignore the extra `sms` key keep working.
+- `delivery_status` on the OTP row stores the full per-channel result including
+  SMS (detail is control-char-stripped, truncated, key-redacted); admin OTP
+  table shows an «پیامک» line. `/auth/request-code` never returns the code,
+  provider errors, recipient lists or the key.
+- Admin shows whether a provider object is currently attached. Nothing is sent
+  to any vendor by this repository.
+- Example test double: `scripts/php-unit/run.php` (`Azin_Test_SMS_Provider`).
+
+## 7. Migration / rollback
+
+Schema additions use `dbDelta` on activation/maybe_upgrade; DB version stays
+`2.0.0` (not deployed yet). No existing rows need backfilling. See
+`docs/MIGRATION_V2.md` for the ordered deploy/verification/rollback checklist
+and `docs/backend-v2-report.md` for the evidence/limitations of this change.
+
+## 8. Test scripts (status)
+
+- `scripts/php-unit/run.php` — pure-PHP harness (no WordPress) run locally:
+  **104 assertions pass** (rounding, price normalisation, size/unit, header
+  aliases, CSV/XLSX parsing, plan/diff/catalog, PDF rejection, long format,
+  SMS provider states, verify tokens/meta). See report for exact command.
+- `scripts/backend-test-v2.mjs` — live black-box test, **written but NOT run**
+  (requires deployed 2.0.0 and lead approval). It uses two throwaway OTP users,
+  one throwaway brand `zz-test-<runId>`, and cleans up via admin API + WPCC SQL
+  (if WPCC `db/query` accepts writes). Because issued invoices cannot be deleted
+  through the API, the issued-invoice group is skipped (exit code 2) when WPCC
+  is read-only; set `AZIN_V2_ALLOW_ISSUED_LEFTOVERS=1` to force it (leftovers
+  then reported). It does not modify settings or touch real catalogs.
+- `scripts/backend-test.mjs` — legacy v1 script; only the health version and
+  OTP `delivery` object assertions were refreshed. It still contains stale
+  pre-v2 expectations (mutable issued invoices, client numbers, PDF deletion,
+  etc.) and must not be treated as v2 evidence.

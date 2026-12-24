@@ -417,6 +417,7 @@ class CatalogVariant {
 
   final String id;
   final String size;
+
   /// Printed product code (Azin / Newpipe). Empty for Iran Ettehad, whose
   /// price list does not print per-row codes. Purely additive; old JSON
   /// without a `code` key still parses.

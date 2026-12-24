@@ -121,6 +121,8 @@ azin_eq( 'zero is a valid non-negative price', Azin_Price_Versions::normalize_pr
 azin_eq( 'negative price rejected', Azin_Price_Versions::normalize_price( '-5' ), null );
 azin_eq( 'fractional price rejected', Azin_Price_Versions::normalize_price( '47000.5' ), null );
 azin_eq( 'currency word rejected', Azin_Price_Versions::normalize_price( '47000 تومان' ), null );
+azin_eq( 'decimal comma rejected instead of becoming 470005', Azin_Price_Versions::normalize_price( '47000,5' ), null );
+azin_eq( 'malformed thousands grouping rejected', Azin_Price_Versions::normalize_price( '4,70,000' ), null );
 azin_eq( 'empty price rejected', Azin_Price_Versions::normalize_price( '  ' ), null );
 azin_eq( 'too-large price rejected', Azin_Price_Versions::normalize_price( '99999999999999999' ), null );
 
@@ -234,6 +236,19 @@ azin_check( 'invalid_price reported on rows 3 and 4', azin_has_error( $bad_plan[
 
 $missing_plan = Azin_Price_Versions::build_import_plan( 'unit-brand', array( 'category_id', 'variant_id' ), array(), null, array() );
 azin_check( 'missing size + price columns rejected', azin_has_error( $missing_plan['errors'], 'missing_required_column' ) && azin_has_error( $missing_plan['errors'], 'missing_price_column' ) );
+
+$generic_plan = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price' ),
+	array(
+		array( 'row' => 2, 'cells' => array( 'pipe', 'pipe-1', '2/5', '50000' ) ),
+		array( 'row' => 3, 'cells' => array( 'pipe', 'pipe-2', '3', '60000' ) ),
+	),
+	$base,
+	array( 'version' => 'generic' )
+);
+$generic_ok = true === $generic_plan['ok'] && 'unit_price' === $generic_plan['catalog']['categories'][0]['columns'][0]['key'] && 50000 === $generic_plan['catalog']['categories'][0]['variants'][0]['prices']['unit_price'] && 1 === $generic_plan['summary']['changed'] && 1 === $generic_plan['summary']['added'] && 1 === $generic_plan['summary']['removed'];
+azin_check( 'generic price column replaces multi-column prices with unit_price (add/change/remove counted)', $generic_ok, 'errors: ' . implode( ',', azin_error_codes( $generic_plan['errors'] ) ) );
 
 $unit_default = Azin_Price_Versions::build_import_plan(
 	'unit-brand',
@@ -419,7 +434,7 @@ unset( $GLOBALS['azin_test_options']['azin_verify_secret'] );
 $auto1 = Azin_Orders::verify_secret();
 $auto2 = Azin_Orders::verify_secret();
 azin_check( 'verify secret auto-generated (64 hex chars) and stable', 64 === strlen( $auto1 ) && $auto1 === $auto2 && preg_match( '/^[a-f0-9]{64}$/', $auto1 ) );
-azin_check( 'verify secret option is not autoloaded', false === get_option( 'azin_verify_secret_autoload_test', false ) );
+azin_check( 'verify secret option is created with autoload=no', 'no' === ( $GLOBALS['azin_test_option_autoload']['azin_verify_secret'] ?? '' ) );
 
 echo "\n== Result ==\n";
 $r = $GLOBALS['azin_test_results'];

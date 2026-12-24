@@ -1229,7 +1229,9 @@ class Azin_Invoices {
 		$number     = $root_num . '-R' . $revision;
 		$now        = Azin_Util::now_mysql();
 		$issued     = ( 'issued' === $data['status'] );
-		$user_id    = (int) get_current_user_id();
+		// Keep the document owner when an admin revises someone else's invoice;
+		// only a customer revising their own invoice would otherwise match.
+		$user_id    = isset( $row->user_id ) ? (int) $row->user_id : (int) get_current_user_id();
 
 		$record = array(
 			'user_id'            => $user_id,
