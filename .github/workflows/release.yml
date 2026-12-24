@@ -23,7 +23,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       WP_BASE_URL: ${{ secrets.WP_BASE_URL || 'https://mohsenfathiai.ir' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-java@v4
