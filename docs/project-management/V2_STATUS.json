@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-24",
+  "commit": "ac4d785",
+  "total": 73,
+  "counts": {
+    "VERIFIED": 5,
+    "COMPLETED_UNTESTED": 1,
+    "IN_PROGRESS": 4,
+    "PARTIAL": 20,
+    "NOT_STARTED": 43,
+    "BLOCKED": 0,
+    "FAILED": 0
+  },
+  "next": [
+    "T-002",
+    "T-006",
+    "T-012",
+    "T-014",
+    "T-015",
+    "T-019",
+    "T-021"
+  ]
+}
