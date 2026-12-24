@@ -1,0 +1,64 @@
+# Secrets & signing material — never commit
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+**/key.properties
+**/keystore.jks
+secrets.json
+
+# Local agent / research scratch (outside repo normally; keep belt & braces)
+_work/
+.dsh/
+
+# Flutter / Dart
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/build/
+app/.packages
+app/.pub-cache/
+app/android/.gradle/
+app/android/local.properties
+app/android/gradle.properties.bak
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+app/android/app/keystore.jks
+app/android/key.properties
+app/ios/Pods/
+app/ios/.symlinks/
+app/windows/flutter/ephemeral/
+app/linux/flutter/ephemeral/
+app/macos/Flutter/ephemeral/
+
+# Node / Python
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Test / tool output
+coverage/
+*.log
+*.tmp
+*.part
+
+# Large model files are downloaded at runtime and never committed
+*.traineddata
+*.litertlm
+*.tflite
+
+# Keep intentional release artifacts tracked only when explicitly added:
+#   backend/dist/azin-proforma-api.zip (small plugin bundle)
+#   GitHub Releases / WordPress uploads host APK/AAB binaries.

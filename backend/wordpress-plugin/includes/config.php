@@ -1,0 +1,299 @@
+<?php
+/**
+ * Configuration defaults for the Azin Proforma API plugin.
+ *
+ * Model metadata mirrors `assets/models/models.json` (on-device model
+ * manifest). Binary model files are hosted on the site; the optional local
+ * AI model is downloaded from Hugging Face by the app. The model manifest can
+ * be overridden from the admin settings (`models_json`).
+ *
+ * @package Azin_Proforma
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+if ( ! defined( 'AZIN_PROFORMA_VERSION' ) ) {
+	define( 'AZIN_PROFORMA_VERSION', '1.1.0' );
+}
+if ( ! defined( 'AZIN_PROFORMA_API_VERSION' ) ) {
+	define( 'AZIN_PROFORMA_API_VERSION', 1 );
+}
+if ( ! defined( 'AZIN_PROFORMA_DB_VERSION' ) ) {
+	define( 'AZIN_PROFORMA_DB_VERSION', '1.1.0' );
+}
+if ( ! defined( 'AZIN_PROFORMA_REST_NS' ) ) {
+	define( 'AZIN_PROFORMA_REST_NS', 'azin/v1' );
+}
+if ( ! defined( 'AZIN_PROFORMA_NAME' ) ) {
+	define( 'AZIN_PROFORMA_NAME', 'پیش‌فاکتور آذین' );
+}
+if ( ! defined( 'AZIN_PROFORMA_MIN_ANDROID_API' ) ) {
+	define( 'AZIN_PROFORMA_MIN_ANDROID_API', 24 );
+}
+
+/**
+ * Read-only configuration helpers.
+ */
+class Azin_Config {
+
+	/**
+	 * Default values for the `azin_settings` option.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function default_settings() {
+		return array(
+			'remote_ai_url'   => '',
+			'remote_ai_key'   => '',
+			'remote_ai_model' => '',
+			'models_json'     => '',
+		);
+	}
+
+	/**
+	 * Current settings merged over defaults.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function get_settings() {
+		$stored = get_option( 'azin_settings', array() );
+		if ( ! is_array( $stored ) ) {
+			$stored = array();
+		}
+		$settings = array_merge( self::default_settings(), $stored );
+		// Never allow a non-scalar value through for the remote AI fields.
+		foreach ( array( 'remote_ai_url', 'remote_ai_key', 'remote_ai_model' ) as $key ) {
+			$settings[ $key ] = is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
+		}
+		return $settings;
+	}
+
+	/**
+	 * Whether a usable OpenAI-compatible remote AI configuration exists.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings array.
+	 * @return bool
+	 */
+	public static function remote_ai_configured( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$url   = isset( $settings['remote_ai_url'] ) ? trim( (string) $settings['remote_ai_url'] ) : '';
+		$key   = isset( $settings['remote_ai_key'] ) ? trim( (string) $settings['remote_ai_key'] ) : '';
+		$model = isset( $settings['remote_ai_model'] ) ? trim( (string) $settings['remote_ai_model'] ) : '';
+		if ( '' === $url || '' === $key || '' === $model ) {
+			return false;
+		}
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return false;
+		}
+		return in_array( strtolower( (string) $parts['scheme'] ), array( 'http', 'https' ), true );
+	}
+
+	/**
+	 * Build the chat-completions endpoint from an admin supplied base URL.
+	 *
+	 * Accepts both `https://host/v1` and a full `.../chat/completions` URL.
+	 *
+	 * @param string $url Configured remote AI URL.
+	 * @return string
+	 */
+	public static function remote_ai_endpoint( $url ) {
+		$url = trim( (string) $url );
+		if ( '' === $url ) {
+			return '';
+		}
+		if ( preg_match( '#/chat/completions/?$#i', $url ) ) {
+			return rtrim( $url, '/' );
+		}
+		return rtrim( $url, '/' ) . '/chat/completions';
+	}
+
+	/**
+	 * Default on-device model metadata.
+	 *
+	 * Mirrors `assets/models/models.json`. Keep both in sync.
+	 *
+	 * @return array{ocr: array<int, array<string, mixed>>, local_ai: array<int, array<string, mixed>>}
+	 */
+	public static function default_models() {
+		return array(
+			'ocr'      => array(
+				array(
+					'id'             => 'fas',
+					'label'          => 'مدل OCR فارسی',
+					'language'       => 'fas',
+					'file'           => 'fas.traineddata',
+					'url'            => 'https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/models/fas.traineddata',
+					'size'           => 3325955,
+					'sha256'         => '99e420969b5ddd2cb135b416316a7ed417c59c4faf9e0d28941348f6448114df',
+					'source_url'     => 'https://github.com/tesseract-ocr/tessdata_best/raw/main/fas.traineddata',
+					'source_repo'    => 'https://github.com/tesseract-ocr/tessdata_best',
+					'source_variant' => 'tessdata_best',
+					'license'        => 'Apache-2.0',
+					'license_url'    => 'https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE',
+					'required'       => true,
+					'note'           => 'مدل با کیفیت tessdata_best برای متن فارسی. پس از دانلود در <app documents>/tessdata/fas.traineddata ذخیره شود.',
+				),
+				array(
+					'id'             => 'eng',
+					'label'          => 'مدل OCR انگلیسی',
+					'language'       => 'eng',
+					'file'           => 'eng.traineddata',
+					'url'            => 'https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/models/eng.traineddata',
+					'size'           => 15400601,
+					'sha256'         => '8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba',
+					'source_url'     => 'https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata',
+					'source_repo'    => 'https://github.com/tesseract-ocr/tessdata_best',
+					'source_variant' => 'tessdata_best',
+					'license'        => 'Apache-2.0',
+					'license_url'    => 'https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE',
+					'required'       => false,
+					'note'           => 'برای متن لاتین، نام کالاهای انگلیسی و اعداد لاتین. همراه fas برای زبان ترکیبی fas+eng استفاده شود.',
+				),
+			),
+			'local_ai' => array(
+				array(
+					'id'              => 'gemma-4-e2b',
+					'label'           => 'Gemma 4 E2B (محلی)',
+					'repo'            => 'litert-community/gemma-4-E2B-it-litert-lm',
+					'hf_revision'     => 'c6a1202a829ddd234650c1adaebfa7215c935c8b',
+					'file'            => 'gemma-4-E2B-it.litertlm',
+					'url'             => 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm',
+					'size'            => 2481831936,
+					'sha256'          => '3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415',
+					'sha256_source'   => 'Hugging Face LFS oid (GET /api/models/litert-community/gemma-4-E2B-it-litert-lm?blobs=true), revision c6a1202a829ddd234650c1adaebfa7215c935c8b; not verified by downloading the 2.48 GB file',
+					'license'         => 'Apache-2.0',
+					'license_url'     => 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/main/README.md',
+					'min_android_api' => 30,
+					'abi'             => 'arm64-v8a',
+					'required'        => false,
+					'optional'        => true,
+					'note'            => 'پردازش محلی اختیاری با litertlm_dart ^0.21.0 (Gemma 4 E2B). نیازمند Android 11+ (API 30) و arm64-v8a، حدود ۲٫۵ گیگابایت دانلود و چند گیگابایت RAM/فضای آزاد. روی API پایین‌تر یا دانلود ناموفق، فقط OCR فعال می‌ماند. دانلود از Hugging Face در ایران ممکن است مسدود/کند باشد؛ از آینه یا import فایل محلی استفاده شود.',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Effective model metadata, after optional `models_json` override.
+	 *
+	 * @return array{ocr: array<int, mixed>, local_ai: array<int, mixed>}
+	 */
+	public static function models() {
+		$models   = self::default_models();
+		$settings = self::get_settings();
+		$override = $settings['models_json'];
+
+		if ( is_string( $override ) && '' !== trim( $override ) ) {
+			$decoded = json_decode( $override, true );
+			if ( is_array( $decoded ) ) {
+				$override = $decoded;
+			}
+		}
+		if ( is_array( $override ) ) {
+			if ( isset( $override['ocr'] ) && is_array( $override['ocr'] ) ) {
+				$models['ocr'] = array_values( $override['ocr'] );
+			}
+			if ( isset( $override['local_ai'] ) && is_array( $override['local_ai'] ) ) {
+				$models['local_ai'] = array_values( $override['local_ai'] );
+			}
+		}
+		return $models;
+	}
+
+	/**
+	 * Absolute path of the default catalog file.
+	 *
+	 * @return string
+	 */
+	public static function catalog_path() {
+		return AZIN_PROFORMA_DIR . 'data/catalog.json';
+	}
+
+	/**
+	 * Load and cache the default catalog JSON.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	public static function catalog_data() {
+		static $cache = null;
+		static $loaded = false;
+		if ( $loaded ) {
+			return $cache;
+		}
+		$loaded = true;
+		$cache  = self::read_json_file( self::catalog_path() );
+		return $cache;
+	}
+
+	/**
+	 * Read a JSON object from a file.
+	 *
+	 * @param string $path Absolute file path.
+	 * @return array<string, mixed>|null
+	 */
+	public static function read_json_file( $path ) {
+		if ( ! is_readable( $path ) ) {
+			return null;
+		}
+		$raw = @file_get_contents( $path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( ! is_string( $raw ) || '' === trim( $raw ) ) {
+			return null;
+		}
+		$data = json_decode( $raw, true );
+		return is_array( $data ) ? $data : null;
+	}
+
+	/**
+	 * Count variants in a catalog structure.
+	 *
+	 * @param array<string, mixed>|null $catalog Catalog data.
+	 * @return int
+	 */
+	public static function catalog_variant_count( $catalog ) {
+		if ( ! is_array( $catalog ) || empty( $catalog['categories'] ) || ! is_array( $catalog['categories'] ) ) {
+			return 0;
+		}
+		$count = 0;
+		foreach ( $catalog['categories'] as $category ) {
+			if ( is_array( $category ) && isset( $category['variants'] ) && is_array( $category['variants'] ) ) {
+				$count += count( $category['variants'] );
+			}
+		}
+		return $count;
+	}
+
+	/**
+	 * Public summary of the default catalog used by `/app/config`.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function catalog_summary() {
+		// Prefer the computed iran-ettehad summary (same shape `/brands` exposes)
+		// so `/app/config.catalog` and the brand list always agree, including the
+		// verification status and counts from the actual catalog file.
+		if ( class_exists( 'Azin_Catalog' ) ) {
+			$summary = Azin_Catalog::brand_summary( 'iran-ettehad' );
+			if ( is_array( $summary ) ) {
+				$summary['url'] = rest_url( AZIN_PROFORMA_REST_NS . '/catalog' );
+				return $summary;
+			}
+		}
+		$catalog = self::catalog_data();
+		$categories = ( is_array( $catalog ) && isset( $catalog['categories'] ) && is_array( $catalog['categories'] ) ) ? $catalog['categories'] : array();
+		$status = ( is_array( $catalog ) && ! empty( $catalog['verification_status'] ) ) ? (string) $catalog['verification_status'] : 'verified';
+		return array(
+			'version'        => is_array( $catalog ) ? (string) ( isset( $catalog['version'] ) ? $catalog['version'] : '' ) : '',
+			'list_no'        => is_array( $catalog ) ? (string) ( isset( $catalog['list_no'] ) ? $catalog['list_no'] : '' ) : '',
+			'source_date'    => is_array( $catalog ) ? (string) ( isset( $catalog['source_date'] ) ? $catalog['source_date'] : '' ) : '',
+			'currency'       => is_array( $catalog ) ? (string) ( isset( $catalog['currency'] ) ? $catalog['currency'] : 'IRT' ) : 'IRT',
+			'variant_count'  => self::catalog_variant_count( $catalog ),
+			'category_count' => count( $categories ),
+			'status'         => $status,
+			'title'          => is_array( $catalog ) ? (string) ( isset( $catalog['title'] ) ? $catalog['title'] : '' ) : '',
+			'url'            => rest_url( AZIN_PROFORMA_REST_NS . '/catalog' ),
+		);
+	}
+}

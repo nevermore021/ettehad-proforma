@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deep-navy gradient layer (108 dp). Replace with @color/ic_launcher_background
+         if you prefer a flat #06142E background. -->
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <!-- Full lockup, badge 63 dp (58.3% of the 108 dp layer), transparent padding. -->
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

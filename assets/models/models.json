@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-24",
+  "notes": "Manifest for on-device models. Binary model files are NOT bundled in the APK: the app downloads OCR models from the WordPress URLs below and the optional local AI model from Hugging Face (or a mirror / user-imported file). Verify size and sha256 after every download.",
+  "ocr": [
+    {
+      "id": "fas",
+      "label": "مدل OCR فارسی",
+      "language": "fas",
+      "file": "fas.traineddata",
+      "url": "https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/models/fas.traineddata",
+      "size": 3325955,
+      "sha256": "99e420969b5ddd2cb135b416316a7ed417c59c4faf9e0d28941348f6448114df",
+      "source_url": "https://github.com/tesseract-ocr/tessdata_best/raw/main/fas.traineddata",
+      "source_repo": "https://github.com/tesseract-ocr/tessdata_best",
+      "source_variant": "tessdata_best",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE",
+      "required": true,
+      "note": "مدل با کیفیت tessdata_best برای متن فارسی. پس از دانلود در <app documents>/tessdata/fas.traineddata ذخیره شود."
+    },
+    {
+      "id": "eng",
+      "label": "مدل OCR انگلیسی",
+      "language": "eng",
+      "file": "eng.traineddata",
+      "url": "https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/models/eng.traineddata",
+      "size": 15400601,
+      "sha256": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba",
+      "source_url": "https://github.com/tesseract-ocr/tessdata_best/raw/main/eng.traineddata",
+      "source_repo": "https://github.com/tesseract-ocr/tessdata_best",
+      "source_variant": "tessdata_best",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE",
+      "required": false,
+      "note": "برای متن لاتین، نام کالاهای انگلیسی و اعداد لاتین. همراه fas برای زبان ترکیبی fas+eng استفاده شود."
+    }
+  ],
+  "local_ai": [
+    {
+      "id": "gemma-4-e2b",
+      "label": "Gemma 4 E2B (محلی)",
+      "repo": "litert-community/gemma-4-E2B-it-litert-lm",
+      "hf_revision": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+      "file": "gemma-4-E2B-it.litertlm",
+      "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+      "size": 2481831936,
+      "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+      "sha256_source": "Hugging Face LFS oid (GET /api/models/litert-community/gemma-4-E2B-it-litert-lm?blobs=true), revision c6a1202a829ddd234650c1adaebfa7215c935c8b; not verified by downloading the 2.48 GB file",
+      "license": "Apache-2.0",
+      "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+      "model_card_url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/main/README.md",
+      "min_android_api": 30,
+      "abi": "arm64-v8a",
+      "required": false,
+      "optional": true,
+      "note": "پردازش محلی اختیاری با litertlm_dart ^0.21.0 (Gemma 4 E2B). نیازمند Android 11+ (API 30) و arm64-v8a، حدود ۲٫۵ گیگابایت دانلود و چند گیگابایت RAM/فضای آزاد. روی API پایین‌تر یا دانلود ناموفق، فقط OCR فعال می‌ماند. دانلود از Hugging Face در ایران ممکن است مسدود/کند باشد؛ از آینه یا import فایل محلی استفاده شود."
+    }
+  ]
+}

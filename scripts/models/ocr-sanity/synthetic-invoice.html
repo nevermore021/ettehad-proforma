@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>فاکتور آزمایشی</title>
+<style>
+  @page { margin: 0; }
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body { font-family: Tahoma, "B Nazanin", Arial, sans-serif; color: #111; padding: 40px 48px; width: 904px; box-sizing: content-box; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #111; padding-bottom: 14px; }
+  .brand { font-size: 26px; font-weight: bold; }
+  .brand small { display: block; font-size: 14px; font-weight: normal; margin-top: 4px; color: #333; }
+  .doc { font-size: 30px; font-weight: bold; }
+  .meta { display: flex; justify-content: space-between; margin-top: 18px; font-size: 17px; line-height: 1.9; }
+  .meta div { min-width: 44%; }
+  .party { margin-top: 14px; font-size: 17px; line-height: 1.9; border: 1px solid #999; border-radius: 6px; padding: 10px 14px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 17px; }
+  th, td { border: 1px solid #777; padding: 9px 8px; text-align: center; }
+  th { background: #e8e8e8; font-weight: bold; }
+  td.desc { text-align: right; }
+  td.num { direction: ltr; unicode-bidi: embed; font-family: Tahoma, Arial, sans-serif; }
+  .totals { width: 52%; margin-right: 0; margin-left: auto; margin-top: 16px; font-size: 17px; }
+  .totals td { border: none; padding: 6px 8px; }
+  .totals td:first-child { text-align: right; }
+  .totals tr.grand td { border-top: 2px solid #111; font-size: 20px; font-weight: bold; padding-top: 10px; }
+  .foot { margin-top: 26px; font-size: 16px; line-height: 1.9; border-top: 1px dashed #777; padding-top: 10px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">بازرگانی آذرین نیو پایپ ایران<small>پخش اتصالات جوشی فولادی و مانیسمان</small></div>
+    <div class="doc">صورتحساب فروش</div>
+  </div>
+
+  <div class="meta">
+    <div>شماره فاکتور: ۱۴۰۵-۰۲۳۱<br>تاریخ: ۱۴۰۵/۰۲/۲۲</div>
+    <div>صفحه: ۱ از ۱<br>کد اقتصادی: ۴۱۱۲۳۴۵۶۷۸</div>
+  </div>
+
+  <div class="party">
+    خریدار: شرکت تأسیسات مکانیکی پارس<br>
+    نشانی: تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲<br>
+    تلفن: ۰۲۱۸۸۷۷۶۶۵۵
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:7%">ردیف</th>
+        <th style="width:39%">شرح کالا</th>
+        <th style="width:8%">تعداد</th>
+        <th style="width:9%">واحد</th>
+        <th style="width:18%">قیمت واحد (ریال)</th>
+        <th style="width:19%">مبلغ کل (ریال)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>۱</td><td class="desc">زانویی ۹۰ درجه ۶ اینچ درزدار</td><td>۴</td><td>عدد</td><td class="num">۲٬۶۵۰٬۰۰۰</td><td class="num">۱۰٬۶۰۰٬۰۰۰</td></tr>
+      <tr><td>۲</td><td class="desc">سه راهی ۶ اینچ مانیسمان</td><td>۲</td><td>عدد</td><td class="num">۳٬۹۰۰٬۰۰۰</td><td class="num">۷٬۸۰۰٬۰۰۰</td></tr>
+      <tr><td>۳</td><td class="desc">سردنده ۴ اینچ</td><td>۶</td><td>عدد</td><td class="num">۴۸۰٬۰۰۰</td><td class="num">۲٬۸۸۰٬۰۰۰</td></tr>
+      <tr><td>۴</td><td class="desc">تبدیل ۶ اینچ به ۴ اینچ</td><td>۳</td><td>عدد</td><td class="num">۱٬۹۵۰٬۰۰۰</td><td class="num">۵٬۸۵۰٬۰۰۰</td></tr>
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>جمع کل:</td><td class="num">۲۷٬۱۳۰٬۰۰۰</td></tr>
+    <tr><td>تخفیف:</td><td class="num">۱٬۱۳۰٬۰۰۰</td></tr>
+    <tr><td>مالیات بر ارزش افزوده (۱۰٪):</td><td class="num">۲٬۶۰۰٬۰۰۰</td></tr>
+    <tr class="grand"><td>مبلغ قابل پرداخت:</td><td class="num">۲۸٬۶۰۰٬۰۰۰</td></tr>
+  </table>
+
+  <div class="foot">
+    فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا ۷ روز ضمانت سلامت دارند.<br>
+    این فاکتور به صورت سیستمی صادر شده است.
+  </div>
+</body>
+</html>

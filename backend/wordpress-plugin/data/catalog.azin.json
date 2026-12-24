@@ -1,0 +1,3845 @@
+{
+  "schema_version": 1,
+  "brand_id": "azin",
+  "version": "1405.09.21",
+  "title": "لیست قیمت لوله و اتصالات پلی‌پروپیلن آذین لوله",
+  "brand": "آذین لوله",
+  "supplier": "گیتی کالا ایرانیان (شبکه فروش گروه صنایع گیتی‌پسند)",
+  "list_no": null,
+  "source_date": "1405/09/21",
+  "source_date_gregorian": "2026-12-12",
+  "verification_status": "verified_official_list",
+  "currency": "IRT",
+  "currency_label": "تومان",
+  "source_currency": "IRR",
+  "source_currency_label": "ریال",
+  "vat_included_percent": 10,
+  "price_basis": "قیمت‌های سند اصلی به ریال و شامل ۱۰٪ مالیات بر ارزش افزوده است («قیمت‌های فوق با احتساب ۱۰٪ مالیات بر ارزش افزوده می‌باشد»). برای هماهنگی با قرارداد API که همه مبالغ را به تومان نگه می‌دارد، هر قیمت دقیقاً بر ۱۰ تقسیم شده و بدون گردکردن به تومان ثبت شده است؛ مبلغ خام ریالی در listed_price_rial هر ردیف حفظ شده است. قیمت لوله‌ها به ازای هر متر (ستون متراژ در بسته) و قیمت اتصالات، شیرها و ملزومات به ازای هر عدد است. ستون bag_count برای لوله‌ها متراژ هر بسته و برای سایر اقلام تعداد در کارتن است (pack_unit).",
+  "notes": [
+    "لیست رسمی «لوله و اتصالات پلی‌پروپیلن آذین لوله» از تاریخ ۱۴۰۵/۰۹/۲۱ تا اطلاع ثانوی؛ سند شماره لیست ندارد.",
+    "قیمت‌های فوق با احتساب ۱۰٪ مالیات بر ارزش افزوده است.",
+    "سند با سربرگ آذین لوله و گیتکالا (شبکه فروش گروه صنایع گیتی‌پسند) منتشر شده و روی پایگاه نمایندگی pipe-tehran.ir نیز منتشر شده است.",
+    "در سند اصلی چند ردیف با رنگ زرد/سبز و نشان «جدید» مشخص شده‌اند؛ این نشانه‌ها در داده‌ها منتقل نشده‌اند و قیمت‌ها عیناً از سند آمده‌اند.",
+    "دو ردیف «شیر فلکه کامل» سایز ۵۰ و ۶۳ به‌جای قیمت «بزودی» دارند و قیمت آن‌ها null ثبت شده است.",
+    "قیمت‌ها مربوط به تاریخ ۱۴۰۵/۰۹/۲۱ است؛ پیش از صدور پیش‌فاکتور نهایی به‌روزبودن لیست را بررسی کنید."
+  ],
+  "source": {
+    "site": "https://pipe-tehran.ir/",
+    "page_url": "https://pipe-tehran.ir/",
+    "pdf_url": "https://pipe-tehran.ir/wp-content/uploads/2026/12/%D9%84%DB%8C%D8%B3%D8%AA-%D9%82%DB%8C%D9%85%D8%AA-%D8%A2%D8%B0%DB%8C%D9%86-1405.09.21_.pdf",
+    "pdf_url_pretty": "https://pipe-tehran.ir/wp-content/uploads/2026/12/لیست-قیمت-آذین-1405.09.21_.pdf",
+    "file_name": "azin-1405.09.21.pdf",
+    "sha256": "68841d5978cbefe5f49127adc7f73cfacc3e7169ff5dc995f5aa511bf7370bb1",
+    "pages": 5,
+    "media_id": 27590,
+    "wp_uploaded": "2026-12-13T13:28:30",
+    "pdf_created": "2026-12-09T09:53:28+03:30",
+    "publisher": "گیتی کالا ایرانیان (Gitkala)",
+    "official_brand_site": "https://fa.sgpco.com/brand/azin-fa/",
+    "official_sales_portal": "https://www.gitikala.com/#/files/price",
+    "extracted_at": "2026-12-24T11:26:39+00:00",
+    "extraction_method": "PyMuPDF text spans mapped by table column bands (price / carton count / size / code); rows grouped into the printed category blocks; sizes normalised; cross-checked against rendered pages"
+  },
+  "categories": [
+    {
+      "id": "pipe-3layer",
+      "title": "لوله سه‌لایه PP-RCT",
+      "title_en": "PP-RCT Three-Layer Pipe",
+      "group": "لوله‌های پلیمری",
+      "description": "لوله پلی‌پروپیلن سه‌لایه PP-RCT؛ قیمت به ازای هر متر است و عدد ستون bag_count متراژ هر بسته (کارتن) را نشان می‌دهد.",
+      "unit": "متر",
+      "pack_unit": "متر در بسته",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "pipe-3layer-819121020",
+          "code": "819121020",
+          "size": "20",
+          "bag_count": 140,
+          "prices": {
+            "unit_price": 180356
+          },
+          "listed_price_rial": 1803560,
+          "note": "بسته‌بندی: 140 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121025",
+          "code": "819121025",
+          "size": "25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 279444
+          },
+          "listed_price_rial": 2794440,
+          "note": "بسته‌بندی: 100 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121032",
+          "code": "819121032",
+          "size": "32",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 511918
+          },
+          "listed_price_rial": 5119180,
+          "note": "بسته‌بندی: 80 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121040",
+          "code": "819121040",
+          "size": "40",
+          "bag_count": 52,
+          "prices": {
+            "unit_price": 892991
+          },
+          "listed_price_rial": 8929910,
+          "note": "بسته‌بندی: 52 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121050",
+          "code": "819121050",
+          "size": "50",
+          "bag_count": 32,
+          "prices": {
+            "unit_price": 1399585
+          },
+          "listed_price_rial": 13995850,
+          "note": "بسته‌بندی: 32 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121063",
+          "code": "819121063",
+          "size": "63",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 2220537
+          },
+          "listed_price_rial": 22205370,
+          "note": "بسته‌بندی: 24 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121075",
+          "code": "819121075",
+          "size": "75",
+          "bag_count": 16,
+          "prices": {
+            "unit_price": 3178967
+          },
+          "listed_price_rial": 31789670,
+          "note": "بسته‌بندی: 16 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121090",
+          "code": "819121090",
+          "size": "90",
+          "bag_count": 12,
+          "prices": {
+            "unit_price": 4590278
+          },
+          "listed_price_rial": 45902780,
+          "note": "بسته‌بندی: 12 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121110",
+          "code": "819121110",
+          "size": "110",
+          "bag_count": 8,
+          "prices": {
+            "unit_price": 6810848
+          },
+          "listed_price_rial": 68108480,
+          "note": "بسته‌بندی: 8 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-3layer-819121125",
+          "code": "819121125",
+          "size": "125",
+          "bag_count": 4,
+          "prices": {
+            "unit_price": 8813970
+          },
+          "listed_price_rial": 88139700,
+          "note": "بسته‌بندی: 4 متر در بسته؛ قیمت به ازای هر متر"
+        }
+      ]
+    },
+    {
+      "id": "pipe-single-layer",
+      "title": "لوله تک‌لایه PP-RCT",
+      "title_en": "PP-RCT Single-Layer Pipe",
+      "group": "لوله‌های پلیمری",
+      "description": "لوله پلی‌پروپیلن تک‌لایه PP-RCT؛ قیمت به ازای هر متر است و عدد ستون bag_count متراژ هر بسته (کارتن) را نشان می‌دهد.",
+      "unit": "متر",
+      "pack_unit": "متر در بسته",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "pipe-single-layer-819161020",
+          "code": "819161020",
+          "size": "20",
+          "bag_count": 140,
+          "prices": {
+            "unit_price": 146223
+          },
+          "listed_price_rial": 1462230,
+          "row_no": 43,
+          "note": "بسته‌بندی: 140 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161025",
+          "code": "819161025",
+          "size": "25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 230043
+          },
+          "listed_price_rial": 2300430,
+          "row_no": 44,
+          "note": "بسته‌بندی: 100 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161032",
+          "code": "819161032",
+          "size": "32",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 409563
+          },
+          "listed_price_rial": 4095630,
+          "row_no": 45,
+          "note": "بسته‌بندی: 80 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161040",
+          "code": "819161040",
+          "size": "40",
+          "bag_count": 52,
+          "prices": {
+            "unit_price": 725538
+          },
+          "listed_price_rial": 7255380,
+          "row_no": 46,
+          "note": "بسته‌بندی: 52 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161050",
+          "code": "819161050",
+          "size": "50",
+          "bag_count": 32,
+          "prices": {
+            "unit_price": 1129997
+          },
+          "listed_price_rial": 11299970,
+          "row_no": 47,
+          "note": "بسته‌بندی: 32 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161063",
+          "code": "819161063",
+          "size": "63",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 1739650
+          },
+          "listed_price_rial": 17396500,
+          "row_no": 48,
+          "note": "بسته‌بندی: 24 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161075",
+          "code": "819161075",
+          "size": "75",
+          "bag_count": 16,
+          "prices": {
+            "unit_price": 2497407
+          },
+          "listed_price_rial": 24974070,
+          "row_no": 49,
+          "note": "بسته‌بندی: 16 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161090",
+          "code": "819161090",
+          "size": "90",
+          "bag_count": 12,
+          "prices": {
+            "unit_price": 3511574
+          },
+          "listed_price_rial": 35115740,
+          "row_no": 50,
+          "note": "بسته‌بندی: 12 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161110",
+          "code": "819161110",
+          "size": "110",
+          "bag_count": 8,
+          "prices": {
+            "unit_price": 5177722
+          },
+          "listed_price_rial": 51777220,
+          "row_no": 51,
+          "note": "بسته‌بندی: 8 متر در بسته؛ قیمت به ازای هر متر"
+        },
+        {
+          "id": "pipe-single-layer-819161125",
+          "code": "819161125",
+          "size": "125",
+          "bag_count": 4,
+          "prices": {
+            "unit_price": 6866453
+          },
+          "listed_price_rial": 68664530,
+          "row_no": 52,
+          "note": "بسته‌بندی: 4 متر در بسته؛ قیمت به ازای هر متر"
+        }
+      ]
+    },
+    {
+      "id": "bushing-reducer",
+      "title": "بوشن تبدیل",
+      "title_en": "Reducing Coupling (Bushing)",
+      "group": "اتصالات پلیمری",
+      "description": "بوشن تبدیل پلی‌پروپیلن برای اتصال دو لوله با قطر متفاوت (اندازه به‌صورت قطر بزرگ*قطر کوچک).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bushing-reducer-855321245",
+          "code": "855321245",
+          "size": "32*63",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 100991
+          },
+          "listed_price_rial": 1009910
+        },
+        {
+          "id": "bushing-reducer-855321249",
+          "code": "855321249",
+          "size": "40*63",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 130361
+          },
+          "listed_price_rial": 1303610
+        },
+        {
+          "id": "bushing-reducer-855321253",
+          "code": "855321253",
+          "size": "50*63",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 150832
+          },
+          "listed_price_rial": 1508320
+        },
+        {
+          "id": "bushing-reducer-855321257",
+          "code": "855321257",
+          "size": "40*75",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 174856
+          },
+          "listed_price_rial": 1748560
+        },
+        {
+          "id": "bushing-reducer-855321261",
+          "code": "855321261",
+          "size": "50*75",
+          "bag_count": 32,
+          "prices": {
+            "unit_price": 196988
+          },
+          "listed_price_rial": 1969880
+        },
+        {
+          "id": "bushing-reducer-855321265",
+          "code": "855321265",
+          "size": "63*75",
+          "bag_count": 28,
+          "prices": {
+            "unit_price": 238733
+          },
+          "listed_price_rial": 2387330
+        },
+        {
+          "id": "bushing-reducer-855321269",
+          "code": "855321269",
+          "size": "50*90",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 278905
+          },
+          "listed_price_rial": 2789050
+        },
+        {
+          "id": "bushing-reducer-855321273",
+          "code": "855321273",
+          "size": "63*90",
+          "bag_count": 22,
+          "prices": {
+            "unit_price": 313214
+          },
+          "listed_price_rial": 3132140
+        },
+        {
+          "id": "bushing-reducer-855321277",
+          "code": "855321277",
+          "size": "75*90",
+          "bag_count": 18,
+          "prices": {
+            "unit_price": 381106
+          },
+          "listed_price_rial": 3811060
+        },
+        {
+          "id": "bushing-reducer-855321281",
+          "code": "855321281",
+          "size": "63*110",
+          "bag_count": 14,
+          "prices": {
+            "unit_price": 438240
+          },
+          "listed_price_rial": 4382400
+        },
+        {
+          "id": "bushing-reducer-855321285",
+          "code": "855321285",
+          "size": "75*110",
+          "bag_count": 14,
+          "prices": {
+            "unit_price": 464200
+          },
+          "listed_price_rial": 4642000
+        },
+        {
+          "id": "bushing-reducer-855321289",
+          "code": "855321289",
+          "size": "90*110",
+          "bag_count": 10,
+          "prices": {
+            "unit_price": 580503
+          },
+          "listed_price_rial": 5805030
+        },
+        {
+          "id": "bushing-reducer-855321293",
+          "code": "855321293",
+          "size": "125*110",
+          "bag_count": 3,
+          "prices": {
+            "unit_price": 1202333
+          },
+          "listed_price_rial": 12023330
+        },
+        {
+          "id": "bushing-reducer-855321201",
+          "code": "855321201",
+          "size": "20*25",
+          "bag_count": 370,
+          "prices": {
+            "unit_price": 17644
+          },
+          "listed_price_rial": 176440,
+          "row_no": 70
+        },
+        {
+          "id": "bushing-reducer-855321205",
+          "code": "855321205",
+          "size": "20*32",
+          "bag_count": 300,
+          "prices": {
+            "unit_price": 21186
+          },
+          "listed_price_rial": 211860,
+          "row_no": 71
+        },
+        {
+          "id": "bushing-reducer-855321209",
+          "code": "855321209",
+          "size": "25*32",
+          "bag_count": 250,
+          "prices": {
+            "unit_price": 26345
+          },
+          "listed_price_rial": 263450,
+          "row_no": 72
+        },
+        {
+          "id": "bushing-reducer-855321213",
+          "code": "855321213",
+          "size": "20*40",
+          "bag_count": 180,
+          "prices": {
+            "unit_price": 35332
+          },
+          "listed_price_rial": 353320,
+          "row_no": 73
+        },
+        {
+          "id": "bushing-reducer-855321217",
+          "code": "855321217",
+          "size": "25*40",
+          "bag_count": 160,
+          "prices": {
+            "unit_price": 44264
+          },
+          "listed_price_rial": 442640,
+          "row_no": 74
+        },
+        {
+          "id": "bushing-reducer-855321221",
+          "code": "855321221",
+          "size": "32*40",
+          "bag_count": 120,
+          "prices": {
+            "unit_price": 55539
+          },
+          "listed_price_rial": 555390,
+          "row_no": 75
+        },
+        {
+          "id": "bushing-reducer-855321225",
+          "code": "855321225",
+          "size": "20*50",
+          "bag_count": 160,
+          "prices": {
+            "unit_price": 59367
+          },
+          "listed_price_rial": 593670,
+          "row_no": 76
+        },
+        {
+          "id": "bushing-reducer-855321229",
+          "code": "855321229",
+          "size": "25*50",
+          "bag_count": 160,
+          "prices": {
+            "unit_price": 62656
+          },
+          "listed_price_rial": 626560,
+          "row_no": 77
+        },
+        {
+          "id": "bushing-reducer-855321233",
+          "code": "855321233",
+          "size": "32*50",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 65076
+          },
+          "listed_price_rial": 650760,
+          "row_no": 78
+        },
+        {
+          "id": "bushing-reducer-855321237",
+          "code": "855321237",
+          "size": "40*50",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 74360
+          },
+          "listed_price_rial": 743600,
+          "row_no": 79
+        },
+        {
+          "id": "bushing-reducer-855321241",
+          "code": "855321241",
+          "size": "25*63",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 96074
+          },
+          "listed_price_rial": 960740
+        }
+      ]
+    },
+    {
+      "id": "bushing",
+      "title": "بوشن",
+      "title_en": "Coupling (Bushing)",
+      "group": "اتصالات پلیمری",
+      "description": "بوشن (کوپلر) پلی‌پروپیلن هم‌قطر برای اتصال دو لوله.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bushing-855321101",
+          "code": "855321101",
+          "size": "20",
+          "bag_count": 360,
+          "prices": {
+            "unit_price": 19965
+          },
+          "listed_price_rial": 199650,
+          "row_no": 59
+        },
+        {
+          "id": "bushing-855321105",
+          "code": "855321105",
+          "size": "25",
+          "bag_count": 250,
+          "prices": {
+            "unit_price": 25168
+          },
+          "listed_price_rial": 251680,
+          "row_no": 60
+        },
+        {
+          "id": "bushing-855321109",
+          "code": "855321109",
+          "size": "32",
+          "bag_count": 140,
+          "prices": {
+            "unit_price": 42680
+          },
+          "listed_price_rial": 426800,
+          "row_no": 61
+        },
+        {
+          "id": "bushing-855321113",
+          "code": "855321113",
+          "size": "40",
+          "bag_count": 75,
+          "prices": {
+            "unit_price": 77539
+          },
+          "listed_price_rial": 775390,
+          "row_no": 62
+        },
+        {
+          "id": "bushing-855321117",
+          "code": "855321117",
+          "size": "50",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 134211
+          },
+          "listed_price_rial": 1342110,
+          "row_no": 63
+        },
+        {
+          "id": "bushing-855321121",
+          "code": "855321121",
+          "size": "63",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 232716
+          },
+          "listed_price_rial": 2327160,
+          "row_no": 64
+        },
+        {
+          "id": "bushing-855321125",
+          "code": "855321125",
+          "size": "75",
+          "bag_count": 20,
+          "prices": {
+            "unit_price": 328251
+          },
+          "listed_price_rial": 3282510,
+          "row_no": 65
+        },
+        {
+          "id": "bushing-855321129",
+          "code": "855321129",
+          "size": "90",
+          "bag_count": 10,
+          "prices": {
+            "unit_price": 569481
+          },
+          "listed_price_rial": 5694810,
+          "row_no": 66
+        },
+        {
+          "id": "bushing-855321133",
+          "code": "855321133",
+          "size": "110",
+          "bag_count": 4,
+          "prices": {
+            "unit_price": 906840
+          },
+          "listed_price_rial": 9068400,
+          "row_no": 67
+        },
+        {
+          "id": "bushing-855321137",
+          "code": "855321137",
+          "size": "125",
+          "bag_count": 4,
+          "prices": {
+            "unit_price": 1233859
+          },
+          "listed_price_rial": 12338590,
+          "row_no": 68
+        }
+      ]
+    },
+    {
+      "id": "tee-corner",
+      "title": "سه‌راهی سه‌کنج",
+      "title_en": "Corner Tee (3-Way)",
+      "group": "اتصالات پلیمری",
+      "description": "سه‌راهی سه‌کنج پلی‌پروپیلن.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-corner-855321551",
+          "code": "855321551",
+          "size": "20",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 47443
+          },
+          "listed_price_rial": 474430
+        },
+        {
+          "id": "tee-corner-855321555",
+          "code": "855321555",
+          "size": "25",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 62117
+          },
+          "listed_price_rial": 621170
+        }
+      ]
+    },
+    {
+      "id": "tee-reducer",
+      "title": "سه‌راهی تبدیل",
+      "title_en": "Reducing Tee",
+      "group": "اتصالات پلیمری",
+      "description": "سه‌راهی تبدیل پلی‌پروپیلن؛ اندازه به‌صورت سه قطر متصل‌شده درج شده است.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-reducer-855321601",
+          "code": "855321601",
+          "size": "20*20*25",
+          "bag_count": 140,
+          "prices": {
+            "unit_price": 46926
+          },
+          "listed_price_rial": 469260
+        },
+        {
+          "id": "tee-reducer-855321605",
+          "code": "855321605",
+          "size": "25*20*25",
+          "bag_count": 120,
+          "prices": {
+            "unit_price": 51579
+          },
+          "listed_price_rial": 515790
+        },
+        {
+          "id": "tee-reducer-855321609",
+          "code": "855321609",
+          "size": "20*25*25",
+          "bag_count": 110,
+          "prices": {
+            "unit_price": 60973
+          },
+          "listed_price_rial": 609730
+        },
+        {
+          "id": "tee-reducer-855321613",
+          "code": "855321613",
+          "size": "20*20*32",
+          "bag_count": 95,
+          "prices": {
+            "unit_price": 67045
+          },
+          "listed_price_rial": 670450
+        },
+        {
+          "id": "tee-reducer-855321617",
+          "code": "855321617",
+          "size": "32*20*32",
+          "bag_count": 75,
+          "prices": {
+            "unit_price": 69553
+          },
+          "listed_price_rial": 695530
+        },
+        {
+          "id": "tee-reducer-855321621",
+          "code": "855321621",
+          "size": "32*25*32",
+          "bag_count": 65,
+          "prices": {
+            "unit_price": 87956
+          },
+          "listed_price_rial": 879560
+        },
+        {
+          "id": "tee-reducer-855321625",
+          "code": "855321625",
+          "size": "40*20*40",
+          "bag_count": 50,
+          "prices": {
+            "unit_price": 117843
+          },
+          "listed_price_rial": 1178430
+        },
+        {
+          "id": "tee-reducer-855321629",
+          "code": "855321629",
+          "size": "40*25*40",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 131934
+          },
+          "listed_price_rial": 1319340
+        },
+        {
+          "id": "tee-reducer-855321633",
+          "code": "855321633",
+          "size": "40*32*40",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 144914
+          },
+          "listed_price_rial": 1449140
+        },
+        {
+          "id": "tee-reducer-855321637",
+          "code": "855321637",
+          "size": "50*25*50",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 229658
+          },
+          "listed_price_rial": 2296580
+        },
+        {
+          "id": "tee-reducer-855321641",
+          "code": "855321641",
+          "size": "50*32*50",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 229394
+          },
+          "listed_price_rial": 2293940
+        },
+        {
+          "id": "tee-reducer-855321645",
+          "code": "855321645",
+          "size": "63*25*63",
+          "bag_count": 13,
+          "prices": {
+            "unit_price": 526636
+          },
+          "listed_price_rial": 5266360
+        },
+        {
+          "id": "tee-reducer-855321649",
+          "code": "855321649",
+          "size": "63*32*63",
+          "bag_count": 13,
+          "prices": {
+            "unit_price": 543587
+          },
+          "listed_price_rial": 5435870
+        },
+        {
+          "id": "tee-reducer-855321653",
+          "code": "855321653",
+          "size": "63*40*63",
+          "bag_count": 13,
+          "prices": {
+            "unit_price": 543708
+          },
+          "listed_price_rial": 5437080
+        },
+        {
+          "id": "tee-reducer-855321657",
+          "code": "855321657",
+          "size": "63*50*63",
+          "bag_count": 13,
+          "prices": {
+            "unit_price": 560879
+          },
+          "listed_price_rial": 5608790
+        }
+      ]
+    },
+    {
+      "id": "end-cap",
+      "title": "درپوش",
+      "title_en": "End Cap",
+      "group": "اتصالات پلیمری",
+      "description": "درپوش انتهایی پلی‌پروپیلن برای مسدود کردن انتهای لوله.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "end-cap-855321701",
+          "code": "855321701",
+          "size": "20",
+          "bag_count": 650,
+          "prices": {
+            "unit_price": 17028
+          },
+          "listed_price_rial": 170280
+        },
+        {
+          "id": "end-cap-855321705",
+          "code": "855321705",
+          "size": "25",
+          "bag_count": 370,
+          "prices": {
+            "unit_price": 23089
+          },
+          "listed_price_rial": 230890
+        },
+        {
+          "id": "end-cap-855321709",
+          "code": "855321709",
+          "size": "32",
+          "bag_count": 250,
+          "prices": {
+            "unit_price": 31746
+          },
+          "listed_price_rial": 317460
+        },
+        {
+          "id": "end-cap-855321713",
+          "code": "855321713",
+          "size": "40",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 51139
+          },
+          "listed_price_rial": 511390
+        },
+        {
+          "id": "end-cap-855321717",
+          "code": "855321717",
+          "size": "50",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 94765
+          },
+          "listed_price_rial": 947650
+        },
+        {
+          "id": "end-cap-855321721",
+          "code": "855321721",
+          "size": "63",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 188408
+          },
+          "listed_price_rial": 1884080
+        },
+        {
+          "id": "end-cap-855321725",
+          "code": "855321725",
+          "size": "75",
+          "bag_count": 28,
+          "prices": {
+            "unit_price": 276936
+          },
+          "listed_price_rial": 2769360
+        },
+        {
+          "id": "end-cap-855321729",
+          "code": "855321729",
+          "size": "90",
+          "bag_count": 18,
+          "prices": {
+            "unit_price": 441694
+          },
+          "listed_price_rial": 4416940
+        },
+        {
+          "id": "end-cap-855321733",
+          "code": "855321733",
+          "size": "110",
+          "bag_count": 10,
+          "prices": {
+            "unit_price": 741972
+          },
+          "listed_price_rial": 7419720
+        }
+      ]
+    },
+    {
+      "id": "bend-pipe-single",
+      "title": "لوله خم‌دار تک‌لایه PP-RCT",
+      "title_en": "PP-RCT Single-Layer Bend Pipe",
+      "group": "اتصالات پلیمری",
+      "description": "لوله خم‌دار (زانودار) تک‌لایه PP-RCT؛ فروش به‌صورت عدد.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bend-pipe-single-855321736",
+          "code": "855321736",
+          "size": "20",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 116512
+          },
+          "listed_price_rial": 1165120
+        },
+        {
+          "id": "bend-pipe-single-855321737",
+          "code": "855321737",
+          "size": "25",
+          "bag_count": 50,
+          "prices": {
+            "unit_price": 180587
+          },
+          "listed_price_rial": 1805870
+        },
+        {
+          "id": "bend-pipe-single-855321738",
+          "code": "855321738",
+          "size": "32",
+          "bag_count": 30,
+          "prices": {
+            "unit_price": 290059
+          },
+          "listed_price_rial": 2900590
+        }
+      ]
+    },
+    {
+      "id": "bend-pipe-3layer",
+      "title": "لوله خم‌دار سه‌لایه PP-RCT",
+      "title_en": "PP-RCT Three-Layer Bend Pipe",
+      "group": "اتصالات پلیمری",
+      "description": "لوله خم‌دار (زانودار) سه‌لایه PP-RCT؛ فروش به‌صورت عدد.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bend-pipe-3layer-855321746",
+          "code": "855321746",
+          "size": "20",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 135982
+          },
+          "listed_price_rial": 1359820
+        },
+        {
+          "id": "bend-pipe-3layer-855321747",
+          "code": "855321747",
+          "size": "25",
+          "bag_count": 50,
+          "prices": {
+            "unit_price": 207691
+          },
+          "listed_price_rial": 2076910
+        },
+        {
+          "id": "bend-pipe-3layer-855321748",
+          "code": "855321748",
+          "size": "32",
+          "bag_count": 30,
+          "prices": {
+            "unit_price": 330913
+          },
+          "listed_price_rial": 3309130
+        }
+      ]
+    },
+    {
+      "id": "elbow-90",
+      "title": "زانو ۹۰ درجه",
+      "title_en": "90° Elbow",
+      "group": "اتصالات پلیمری",
+      "description": "زانوی ۹۰ درجه پلی‌پروپیلن.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-90-855321301",
+          "code": "855321301",
+          "size": "20",
+          "bag_count": 200,
+          "prices": {
+            "unit_price": 27093
+          },
+          "listed_price_rial": 270930,
+          "row_no": 123
+        },
+        {
+          "id": "elbow-90-855321305",
+          "code": "855321305",
+          "size": "25",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 43802
+          },
+          "listed_price_rial": 438020,
+          "row_no": 124
+        },
+        {
+          "id": "elbow-90-855321309",
+          "code": "855321309",
+          "size": "32",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 72028
+          },
+          "listed_price_rial": 720280,
+          "row_no": 125
+        },
+        {
+          "id": "elbow-90-855321313",
+          "code": "855321313",
+          "size": "40",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 141779
+          },
+          "listed_price_rial": 1417790,
+          "row_no": 126
+        },
+        {
+          "id": "elbow-90-855321317",
+          "code": "855321317",
+          "size": "50",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 249722
+          },
+          "listed_price_rial": 2497220,
+          "row_no": 127
+        },
+        {
+          "id": "elbow-90-855321321",
+          "code": "855321321",
+          "size": "63",
+          "bag_count": 16,
+          "prices": {
+            "unit_price": 394064
+          },
+          "listed_price_rial": 3940640,
+          "row_no": 128
+        },
+        {
+          "id": "elbow-90-855321325",
+          "code": "855321325",
+          "size": "75",
+          "bag_count": 8,
+          "prices": {
+            "unit_price": 635657
+          },
+          "listed_price_rial": 6356570,
+          "row_no": 129
+        },
+        {
+          "id": "elbow-90-855321329",
+          "code": "855321329",
+          "size": "90",
+          "bag_count": 3,
+          "prices": {
+            "unit_price": 1142702
+          },
+          "listed_price_rial": 11427020,
+          "row_no": 130
+        },
+        {
+          "id": "elbow-90-855321333",
+          "code": "855321333",
+          "size": "110",
+          "bag_count": 2,
+          "prices": {
+            "unit_price": 1825681
+          },
+          "listed_price_rial": 18256810,
+          "row_no": 131
+        },
+        {
+          "id": "elbow-90-855321337",
+          "code": "855321337",
+          "size": "125",
+          "bag_count": 2,
+          "prices": {
+            "unit_price": 2882715
+          },
+          "listed_price_rial": 28827150,
+          "row_no": 132
+        }
+      ]
+    },
+    {
+      "id": "elbow-chopaghi",
+      "title": "زانو چپقی",
+      "title_en": "45° Elbow (Chopaghi)",
+      "group": "اتصالات پلیمری",
+      "description": "زانو چپقی (۴۵ درجه) پلی‌پروپیلن؛ در لیست رسمی به‌صورت ردیفی جدا از «زانو ۴۵ درجه» آمده است.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-chopaghi-855321351",
+          "code": "855321351",
+          "size": "20",
+          "bag_count": 200,
+          "prices": {
+            "unit_price": 30888
+          },
+          "listed_price_rial": 308880,
+          "row_no": 135
+        },
+        {
+          "id": "elbow-chopaghi-855321355",
+          "code": "855321355",
+          "size": "25",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 40997
+          },
+          "listed_price_rial": 409970,
+          "row_no": 136
+        }
+      ]
+    },
+    {
+      "id": "elbow-90-reducer",
+      "title": "زانو تبدیل ۹۰ درجه",
+      "title_en": "90° Reducing Elbow",
+      "group": "اتصالات پلیمری",
+      "description": "زانوی تبدیل ۹۰ درجه پلی‌پروپیلن با دو قطر متفاوت.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-90-reducer-855321371",
+          "code": "855321371",
+          "size": "25*20",
+          "bag_count": 180,
+          "prices": {
+            "unit_price": 40689
+          },
+          "listed_price_rial": 406890,
+          "row_no": 140
+        },
+        {
+          "id": "elbow-90-reducer-855321375",
+          "code": "855321375",
+          "size": "32*25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 66220
+          },
+          "listed_price_rial": 662200,
+          "row_no": 141
+        }
+      ]
+    },
+    {
+      "id": "elbow-45",
+      "title": "زانو ۴۵ درجه",
+      "title_en": "45° Elbow",
+      "group": "اتصالات پلیمری",
+      "description": "زانوی ۴۵ درجه پلی‌پروپیلن.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-45-855321401",
+          "code": "855321401",
+          "size": "20",
+          "bag_count": 300,
+          "prices": {
+            "unit_price": 26004
+          },
+          "listed_price_rial": 260040,
+          "row_no": 144
+        },
+        {
+          "id": "elbow-45-855321405",
+          "code": "855321405",
+          "size": "25",
+          "bag_count": 180,
+          "prices": {
+            "unit_price": 38500
+          },
+          "listed_price_rial": 385000,
+          "row_no": 145
+        },
+        {
+          "id": "elbow-45-855321409",
+          "code": "855321409",
+          "size": "32",
+          "bag_count": 90,
+          "prices": {
+            "unit_price": 65747
+          },
+          "listed_price_rial": 657470,
+          "row_no": 146
+        },
+        {
+          "id": "elbow-45-855321413",
+          "code": "855321413",
+          "size": "40",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 113080
+          },
+          "listed_price_rial": 1130800,
+          "row_no": 147
+        },
+        {
+          "id": "elbow-45-855321417",
+          "code": "855321417",
+          "size": "50",
+          "bag_count": 30,
+          "prices": {
+            "unit_price": 195646
+          },
+          "listed_price_rial": 1956460,
+          "row_no": 148
+        },
+        {
+          "id": "elbow-45-855321421",
+          "code": "855321421",
+          "size": "63",
+          "bag_count": 16,
+          "prices": {
+            "unit_price": 268257
+          },
+          "listed_price_rial": 2682570,
+          "row_no": 149
+        }
+      ]
+    },
+    {
+      "id": "tee",
+      "title": "سه‌راهی",
+      "title_en": "Tee",
+      "group": "اتصالات پلیمری",
+      "description": "سه‌راهی هم‌قطر پلی‌پروپیلن.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-855321501",
+          "code": "855321501",
+          "size": "20",
+          "bag_count": 170,
+          "prices": {
+            "unit_price": 37334
+          },
+          "listed_price_rial": 373340,
+          "row_no": 151
+        },
+        {
+          "id": "tee-855321505",
+          "code": "855321505",
+          "size": "25",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 53999
+          },
+          "listed_price_rial": 539990,
+          "row_no": 152
+        },
+        {
+          "id": "tee-855321509",
+          "code": "855321509",
+          "size": "32",
+          "bag_count": 55,
+          "prices": {
+            "unit_price": 99363
+          },
+          "listed_price_rial": 993630,
+          "row_no": 153
+        },
+        {
+          "id": "tee-855321513",
+          "code": "855321513",
+          "size": "40",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 164824
+          },
+          "listed_price_rial": 1648240,
+          "row_no": 154
+        },
+        {
+          "id": "tee-855321517",
+          "code": "855321517",
+          "size": "50",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 285879
+          },
+          "listed_price_rial": 2858790,
+          "row_no": 155
+        },
+        {
+          "id": "tee-855321521",
+          "code": "855321521",
+          "size": "63",
+          "bag_count": 13,
+          "prices": {
+            "unit_price": 522280
+          },
+          "listed_price_rial": 5222800,
+          "row_no": 156
+        },
+        {
+          "id": "tee-855321525",
+          "code": "855321525",
+          "size": "75",
+          "bag_count": 5,
+          "prices": {
+            "unit_price": 869209
+          },
+          "listed_price_rial": 8692090,
+          "row_no": 157
+        },
+        {
+          "id": "tee-855321529",
+          "code": "855321529",
+          "size": "90",
+          "bag_count": 3,
+          "prices": {
+            "unit_price": 1473395
+          },
+          "listed_price_rial": 14733950,
+          "row_no": 158
+        },
+        {
+          "id": "tee-855321533",
+          "code": "855321533",
+          "size": "110",
+          "bag_count": 2,
+          "prices": {
+            "unit_price": 2203872
+          },
+          "listed_price_rial": 22038720,
+          "row_no": 159
+        },
+        {
+          "id": "tee-855321537",
+          "code": "855321537",
+          "size": "125",
+          "bag_count": 1,
+          "prices": {
+            "unit_price": 3468377
+          },
+          "listed_price_rial": 34683770
+        }
+      ]
+    },
+    {
+      "id": "bend-pipe-double-bushing",
+      "title": "لوله خم‌دار دوسربوشن",
+      "title_en": "Bend Pipe with Two Coupling Ends",
+      "group": "اتصالات پلیمری",
+      "description": "لوله خم‌دار (زانودار) با بوشن در دو سر؛ فروش به‌صورت عدد.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bend-pipe-double-bushing-855321751",
+          "code": "855321751",
+          "size": "20",
+          "bag_count": 85,
+          "prices": {
+            "unit_price": 132583
+          },
+          "listed_price_rial": 1325830,
+          "row_no": 203
+        },
+        {
+          "id": "bend-pipe-double-bushing-855321755",
+          "code": "855321755",
+          "size": "25",
+          "bag_count": 55,
+          "prices": {
+            "unit_price": 157850
+          },
+          "listed_price_rial": 1578500,
+          "row_no": 204
+        },
+        {
+          "id": "bend-pipe-double-bushing-855321759",
+          "code": "855321759",
+          "size": "32",
+          "bag_count": 28,
+          "prices": {
+            "unit_price": 221936
+          },
+          "listed_price_rial": 2219360,
+          "row_no": 205
+        }
+      ]
+    },
+    {
+      "id": "pipe-clamp",
+      "title": "پل بست‌دار",
+      "title_en": "Pipe Clamp with Bracket",
+      "group": "اتصالات پلیمری",
+      "description": "پل (بست نگه‌دارنده) لوله همراه با بست.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "pipe-clamp-855321761",
+          "code": "855321761",
+          "size": "20",
+          "bag_count": 110,
+          "prices": {
+            "unit_price": 49786
+          },
+          "listed_price_rial": 497860,
+          "row_no": 207
+        },
+        {
+          "id": "pipe-clamp-855321765",
+          "code": "855321765",
+          "size": "25",
+          "bag_count": 75,
+          "prices": {
+            "unit_price": 60753
+          },
+          "listed_price_rial": 607530,
+          "row_no": 208
+        }
+      ]
+    },
+    {
+      "id": "pipe-clamp-export",
+      "title": "پل (صادراتی)",
+      "title_en": "Pipe Clamp (Export)",
+      "group": "اتصالات پلیمری",
+      "description": "پل لوله نسخه صادراتی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "pipe-clamp-export-855321769",
+          "code": "855321769",
+          "size": "25",
+          "bag_count": 90,
+          "prices": {
+            "unit_price": 68849
+          },
+          "listed_price_rial": 688490,
+          "row_no": 210
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "title": "چهارراهی",
+      "title_en": "Cross",
+      "group": "اتصالات پلیمری",
+      "description": "چهارراهی پلی‌پروپیلن.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "cross-855321771",
+          "code": "855321771",
+          "size": "20",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 50017
+          },
+          "listed_price_rial": 500170,
+          "row_no": 214
+        },
+        {
+          "id": "cross-855321775",
+          "code": "855321775",
+          "size": "25",
+          "bag_count": 75,
+          "prices": {
+            "unit_price": 67903
+          },
+          "listed_price_rial": 679030,
+          "row_no": 215
+        }
+      ]
+    },
+    {
+      "id": "bushing-male-thread",
+      "title": "بوشن یک‌سر ماسوره فلزی",
+      "title_en": "Metal Coupling with Male Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "بوشن پلیمری با یک سر ماسوره فلزی (روپیچ) برای اتصال به سیستم رزوه‌ای.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bushing-male-thread-855341173",
+          "code": "855341173",
+          "size": "1/2\"*20",
+          "bag_count": 230,
+          "prices": {
+            "unit_price": 282370
+          },
+          "listed_price_rial": 2823700
+        },
+        {
+          "id": "bushing-male-thread-855341177",
+          "code": "855341177",
+          "size": "3/4\"*25",
+          "bag_count": 170,
+          "prices": {
+            "unit_price": 420717
+          },
+          "listed_price_rial": 4207170
+        }
+      ]
+    },
+    {
+      "id": "socket-female",
+      "title": "مغزی یک‌سر فلزی",
+      "title_en": "Metal Female Threaded Socket",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "مغزی (سوکت) با یک سر رزوه فلزی داخلی (توپیچ).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "socket-female-855341201",
+          "code": "855341201",
+          "size": "1/2\"*20",
+          "bag_count": 160,
+          "prices": {
+            "unit_price": 221419
+          },
+          "listed_price_rial": 2214190
+        },
+        {
+          "id": "socket-female-855341205",
+          "code": "855341205",
+          "size": "3/4\"*20",
+          "bag_count": 110,
+          "prices": {
+            "unit_price": 313533
+          },
+          "listed_price_rial": 3135330
+        },
+        {
+          "id": "socket-female-855341209",
+          "code": "855341209",
+          "size": "1/2\"*25",
+          "bag_count": 140,
+          "prices": {
+            "unit_price": 241318
+          },
+          "listed_price_rial": 2413180
+        },
+        {
+          "id": "socket-female-855341213",
+          "code": "855341213",
+          "size": "3/4\"*25",
+          "bag_count": 110,
+          "prices": {
+            "unit_price": 313544
+          },
+          "listed_price_rial": 3135440
+        },
+        {
+          "id": "socket-female-855341217",
+          "code": "855341217",
+          "size": "3/4\"*32",
+          "bag_count": 75,
+          "prices": {
+            "unit_price": 319671
+          },
+          "listed_price_rial": 3196710
+        },
+        {
+          "id": "socket-female-855341221",
+          "code": "855341221",
+          "size": "1\"*32",
+          "bag_count": 65,
+          "prices": {
+            "unit_price": 569558
+          },
+          "listed_price_rial": 5695580
+        },
+        {
+          "id": "socket-female-855341225",
+          "code": "855341225",
+          "size": "1 1/4\"*40",
+          "bag_count": 37,
+          "prices": {
+            "unit_price": 1386957
+          },
+          "listed_price_rial": 13869570
+        },
+        {
+          "id": "socket-female-855341229",
+          "code": "855341229",
+          "size": "1 1/2\"*50",
+          "bag_count": 27,
+          "prices": {
+            "unit_price": 1679018
+          },
+          "listed_price_rial": 16790180
+        },
+        {
+          "id": "socket-female-855341233",
+          "code": "855341233",
+          "size": "2\"*63",
+          "bag_count": 16,
+          "prices": {
+            "unit_price": 3374239
+          },
+          "listed_price_rial": 33742390
+        }
+      ]
+    },
+    {
+      "id": "elbow-bushing",
+      "title": "زانو یک‌سر بوشن فلزی",
+      "title_en": "Metal Elbow with One Coupling End",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانوی ۹۰ درجه با یک سر بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-bushing-855341325",
+          "code": "855341325",
+          "size": "1/2\"*20",
+          "bag_count": 175,
+          "prices": {
+            "unit_price": 156717
+          },
+          "listed_price_rial": 1567170
+        },
+        {
+          "id": "elbow-bushing-855341329",
+          "code": "855341329",
+          "size": "3/4\"*20",
+          "bag_count": 120,
+          "prices": {
+            "unit_price": 231726
+          },
+          "listed_price_rial": 2317260
+        },
+        {
+          "id": "elbow-bushing-855341333",
+          "code": "855341333",
+          "size": "1/2\"*25",
+          "bag_count": 135,
+          "prices": {
+            "unit_price": 166760
+          },
+          "listed_price_rial": 1667600
+        },
+        {
+          "id": "elbow-bushing-855341337",
+          "code": "855341337",
+          "size": "3/4\"*25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 248798
+          },
+          "listed_price_rial": 2487980
+        },
+        {
+          "id": "elbow-bushing-855341341",
+          "code": "855341341",
+          "size": "3/4\"*32",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 262262
+          },
+          "listed_price_rial": 2622620
+        },
+        {
+          "id": "elbow-bushing-855341345",
+          "code": "855341345",
+          "size": "1\"*32",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 368291
+          },
+          "listed_price_rial": 3682910
+        },
+        {
+          "id": "elbow-bushing-855341349",
+          "code": "855341349",
+          "size": "1 1/4\"*40",
+          "bag_count": 36,
+          "prices": {
+            "unit_price": 1110516
+          },
+          "listed_price_rial": 11105160
+        },
+        {
+          "id": "elbow-bushing-855341353",
+          "code": "855341353",
+          "size": "1 1/2\"*50",
+          "bag_count": 20,
+          "prices": {
+            "unit_price": 1341439
+          },
+          "listed_price_rial": 13414390
+        },
+        {
+          "id": "elbow-bushing-855341357",
+          "code": "855341357",
+          "size": "2\"*63",
+          "bag_count": 12,
+          "prices": {
+            "unit_price": 2643575
+          },
+          "listed_price_rial": 26435750
+        }
+      ]
+    },
+    {
+      "id": "elbow-bushing-double",
+      "title": "زانو بوشن فلزی زوج",
+      "title_en": "Metal Elbow with Two Coupling Ends",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانوی ۹۰ درجه با دو سر بوشن فلزی (زوج).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-bushing-double-855341401",
+          "code": "855341401",
+          "size": "20*1/2\"",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 359018
+          },
+          "listed_price_rial": 3590180
+        },
+        {
+          "id": "elbow-bushing-double-855341405",
+          "code": "855341405",
+          "size": "25*1/2\"",
+          "bag_count": 30,
+          "prices": {
+            "unit_price": 449218
+          },
+          "listed_price_rial": 4492180
+        }
+      ]
+    },
+    {
+      "id": "elbow-radiator-double",
+      "title": "زانو زوج رادیاتوری ۵۰۰ یک‌سر بوشن فلزی",
+      "title_en": "Radiator Elbow 500 mm with Coupling",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانوی زوج رادیاتوری با فاصله ۵۰۰ میلی‌متر و یک سر بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-radiator-double-855341409",
+          "code": "855341409",
+          "size": "20*1/2\"",
+          "bag_count": 17,
+          "prices": {
+            "unit_price": 581350
+          },
+          "listed_price_rial": 5813500
+        },
+        {
+          "id": "elbow-radiator-double-855341413",
+          "code": "855341413",
+          "size": "25*1/2\"",
+          "bag_count": 17,
+          "prices": {
+            "unit_price": 614581
+          },
+          "listed_price_rial": 6145810
+        }
+      ]
+    },
+    {
+      "id": "elbow-female",
+      "title": "زانو یک‌سر مغزی فلزی",
+      "title_en": "Metal Elbow with One Female Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانوی ۹۰ درجه با یک سر مغزی فلزی (رزوه داخلی).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-female-855341501",
+          "code": "855341501",
+          "size": "1/2\"*20",
+          "bag_count": 120,
+          "prices": {
+            "unit_price": 256564
+          },
+          "listed_price_rial": 2565640
+        },
+        {
+          "id": "elbow-female-855341505",
+          "code": "855341505",
+          "size": "3/4\"*20",
+          "bag_count": 90,
+          "prices": {
+            "unit_price": 297572
+          },
+          "listed_price_rial": 2975720
+        },
+        {
+          "id": "elbow-female-855341509",
+          "code": "855341509",
+          "size": "3/4\"*25",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 315524
+          },
+          "listed_price_rial": 3155240
+        },
+        {
+          "id": "elbow-female-855341513",
+          "code": "855341513",
+          "size": "1/2\"*25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 271986
+          },
+          "listed_price_rial": 2719860
+        }
+      ]
+    },
+    {
+      "id": "elbow-male-thread",
+      "title": "زانویی یک‌سر ماسوره فلزی",
+      "title_en": "Metal Elbow with One Male Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانویی ۹۰ درجه با یک سر ماسوره فلزی (رزوه خارجی).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-male-thread-855341533",
+          "code": "855341533",
+          "size": "1/2\"*20",
+          "bag_count": 170,
+          "prices": {
+            "unit_price": 313379
+          },
+          "listed_price_rial": 3133790
+        },
+        {
+          "id": "elbow-male-thread-855341537",
+          "code": "855341537",
+          "size": "3/4\"*25",
+          "bag_count": 110,
+          "prices": {
+            "unit_price": 464376
+          },
+          "listed_price_rial": 4643760
+        }
+      ]
+    },
+    {
+      "id": "elbow-bushing-wall",
+      "title": "زانو بوشن فلزی دیواری",
+      "title_en": "Wall-Mount Metal Elbow with Coupling",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانوی دیواری با بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-bushing-wall-855341301",
+          "code": "855341301",
+          "size": "1/2\"*20",
+          "bag_count": 130,
+          "prices": {
+            "unit_price": 165143
+          },
+          "listed_price_rial": 1651430,
+          "row_no": 221
+        },
+        {
+          "id": "elbow-bushing-wall-855341305",
+          "code": "855341305",
+          "size": "3/4\"*25",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 245839
+          },
+          "listed_price_rial": 2458390,
+          "row_no": 222
+        },
+        {
+          "id": "elbow-bushing-wall-855341309",
+          "code": "855341309",
+          "size": "1/2\"*25",
+          "bag_count": 95,
+          "prices": {
+            "unit_price": 202026
+          },
+          "listed_price_rial": 2020260,
+          "row_no": 223
+        }
+      ]
+    },
+    {
+      "id": "elbow-female-wall",
+      "title": "زانو مغزی فلزی دیواری",
+      "title_en": "Wall-Mount Metal Elbow with Female Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "زانوی دیواری با مغزی فلزی (رزوه داخلی).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "elbow-female-wall-855341313",
+          "code": "855341313",
+          "size": "1/2\"*20",
+          "bag_count": 95,
+          "prices": {
+            "unit_price": 243914
+          },
+          "listed_price_rial": 2439140,
+          "row_no": 225
+        },
+        {
+          "id": "elbow-female-wall-855341317",
+          "code": "855341317",
+          "size": "3/4\"*20",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 299530
+          },
+          "listed_price_rial": 2995300,
+          "row_no": 226
+        },
+        {
+          "id": "elbow-female-wall-855341321",
+          "code": "855341321",
+          "size": "3/4\"*25",
+          "bag_count": 70,
+          "prices": {
+            "unit_price": 337931
+          },
+          "listed_price_rial": 3379310,
+          "row_no": 227
+        }
+      ]
+    },
+    {
+      "id": "bushing-single",
+      "title": "بوشن یک‌سر فلزی",
+      "title_en": "Metal Coupling with One Threaded End",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "بوشن با یک سر فلزی رزوه‌شده (ماسوره/مغزی) برای اتصال به سیستم فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "bushing-single-855341101",
+          "code": "855341101",
+          "size": "1/2\"*20",
+          "bag_count": 190,
+          "prices": {
+            "unit_price": 153274
+          },
+          "listed_price_rial": 1532740,
+          "row_no": 229
+        },
+        {
+          "id": "bushing-single-855341105",
+          "code": "855341105",
+          "size": "3/4\"*20",
+          "bag_count": 140,
+          "prices": {
+            "unit_price": 232639
+          },
+          "listed_price_rial": 2326390,
+          "row_no": 230
+        },
+        {
+          "id": "bushing-single-855341109",
+          "code": "855341109",
+          "size": "1/2\"*25",
+          "bag_count": 180,
+          "prices": {
+            "unit_price": 159665
+          },
+          "listed_price_rial": 1596650,
+          "row_no": 231
+        },
+        {
+          "id": "bushing-single-855341113",
+          "code": "855341113",
+          "size": "3/4\"*25",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 247214
+          },
+          "listed_price_rial": 2472140,
+          "row_no": 232
+        },
+        {
+          "id": "bushing-single-855341117",
+          "code": "855341117",
+          "size": "3/4\"*32",
+          "bag_count": 90,
+          "prices": {
+            "unit_price": 265529
+          },
+          "listed_price_rial": 2655290,
+          "row_no": 233
+        },
+        {
+          "id": "bushing-single-855341121",
+          "code": "855341121",
+          "size": "1\"*32",
+          "bag_count": 75,
+          "prices": {
+            "unit_price": 352264
+          },
+          "listed_price_rial": 3522640,
+          "row_no": 234
+        },
+        {
+          "id": "bushing-single-855341125",
+          "code": "855341125",
+          "size": "1 1/4\"*40",
+          "bag_count": 50,
+          "prices": {
+            "unit_price": 1039522
+          },
+          "listed_price_rial": 10395220,
+          "row_no": 235
+        },
+        {
+          "id": "bushing-single-855341129",
+          "code": "855341129",
+          "size": "1 1/2\"*50",
+          "bag_count": 36,
+          "prices": {
+            "unit_price": 1133704
+          },
+          "listed_price_rial": 11337040,
+          "row_no": 236
+        },
+        {
+          "id": "bushing-single-855341133",
+          "code": "855341133",
+          "size": "2\"*63",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 2392852
+          },
+          "listed_price_rial": 23928520,
+          "row_no": 237
+        },
+        {
+          "id": "bushing-single-855341137",
+          "code": "855341137",
+          "size": "2 1/2\"*75",
+          "bag_count": 15,
+          "prices": {
+            "unit_price": 2903373
+          },
+          "listed_price_rial": 29033730,
+          "row_no": 238
+        },
+        {
+          "id": "bushing-single-855341141",
+          "code": "855341141",
+          "size": "3\"*90",
+          "bag_count": 5,
+          "prices": {
+            "unit_price": 7113920
+          },
+          "listed_price_rial": 71139200,
+          "row_no": 239
+        },
+        {
+          "id": "bushing-single-855341145",
+          "code": "855341145",
+          "size": "4*110",
+          "bag_count": 4,
+          "prices": {
+            "unit_price": 9654194
+          },
+          "listed_price_rial": 96541940
+        }
+      ]
+    },
+    {
+      "id": "union-bushing",
+      "title": "مهره ماسوره بوشن فلزی",
+      "title_en": "Metal Union with Coupling End",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "مهره ماسوره با یک سر بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "union-bushing-855341801",
+          "code": "855341801",
+          "size": "1/2\"*20",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 740949
+          },
+          "listed_price_rial": 7409490,
+          "row_no": 286
+        },
+        {
+          "id": "union-bushing-855341805",
+          "code": "855341805",
+          "size": "3/4\"*25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 988933
+          },
+          "listed_price_rial": 9889330,
+          "row_no": 287
+        },
+        {
+          "id": "union-bushing-855341809",
+          "code": "855341809",
+          "size": "1\"*32",
+          "bag_count": 70,
+          "prices": {
+            "unit_price": 1219086
+          },
+          "listed_price_rial": 12190860,
+          "row_no": 288
+        },
+        {
+          "id": "union-bushing-855341813",
+          "code": "855341813",
+          "size": "1 1/4\"*40",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 2442363
+          },
+          "listed_price_rial": 24423630,
+          "row_no": 289
+        },
+        {
+          "id": "union-bushing-855341817",
+          "code": "855341817",
+          "size": "1 1/2\"*50",
+          "bag_count": 28,
+          "prices": {
+            "unit_price": 3684340
+          },
+          "listed_price_rial": 36843400,
+          "row_no": 290
+        },
+        {
+          "id": "union-bushing-855341821",
+          "code": "855341821",
+          "size": "2\"*63",
+          "bag_count": 20,
+          "prices": {
+            "unit_price": 4916120
+          },
+          "listed_price_rial": 49161200,
+          "row_no": 291
+        }
+      ]
+    },
+    {
+      "id": "union-bushing-combined",
+      "title": "مهره ماسوره تلفیقی بوشن فلزی",
+      "title_en": "Combined Metal Union with Coupling End",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "مهره ماسوره تلفیقی با بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "union-bushing-combined-855341901",
+          "code": "855341901",
+          "size": "1/2\"*20",
+          "bag_count": 85,
+          "prices": {
+            "unit_price": 318560
+          },
+          "listed_price_rial": 3185600,
+          "row_no": 293
+        },
+        {
+          "id": "union-bushing-combined-855341909",
+          "code": "855341909",
+          "size": "3/4\"*25",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 413666
+          },
+          "listed_price_rial": 4136660,
+          "row_no": 294
+        },
+        {
+          "id": "union-bushing-combined-855341917",
+          "code": "855341917",
+          "size": "1\"*32",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 481294
+          },
+          "listed_price_rial": 4812940,
+          "row_no": 295
+        }
+      ]
+    },
+    {
+      "id": "union-female-combined",
+      "title": "مهره ماسوره تلفیقی مغزی فلزی",
+      "title_en": "Combined Metal Union with Female Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "مهره ماسوره تلفیقی با مغزی فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "union-female-combined-855341905",
+          "code": "855341905",
+          "size": "1/2\"*20",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 356653
+          },
+          "listed_price_rial": 3566530,
+          "row_no": 297
+        },
+        {
+          "id": "union-female-combined-855341913",
+          "code": "855341913",
+          "size": "3/4\"*25",
+          "bag_count": 55,
+          "prices": {
+            "unit_price": 475937
+          },
+          "listed_price_rial": 4759370,
+          "row_no": 298
+        },
+        {
+          "id": "union-female-combined-855341915",
+          "code": "855341915",
+          "size": "3/4\"*32",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 448910
+          },
+          "listed_price_rial": 4489100,
+          "row_no": 299
+        },
+        {
+          "id": "union-female-combined-855341921",
+          "code": "855341921",
+          "size": "1\"*32",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 656128
+          },
+          "listed_price_rial": 6561280,
+          "row_no": 300
+        }
+      ]
+    },
+    {
+      "id": "tee-bushing",
+      "title": "سه‌راهی بوشن فلزی",
+      "title_en": "Metal Tee with Coupling End",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "سه‌راهی با بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-bushing-855341601",
+          "code": "855341601",
+          "size": "1/2\"*20",
+          "bag_count": 120,
+          "prices": {
+            "unit_price": 178563
+          },
+          "listed_price_rial": 1785630,
+          "row_no": 302
+        },
+        {
+          "id": "tee-bushing-855341605",
+          "code": "855341605",
+          "size": "3/4\"*20",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 244035
+          },
+          "listed_price_rial": 2440350,
+          "row_no": 303
+        },
+        {
+          "id": "tee-bushing-855341609",
+          "code": "855341609",
+          "size": "1/2\"*25",
+          "bag_count": 90,
+          "prices": {
+            "unit_price": 198396
+          },
+          "listed_price_rial": 1983960,
+          "row_no": 304
+        },
+        {
+          "id": "tee-bushing-855341613",
+          "code": "855341613",
+          "size": "3/4\"*25",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 256740
+          },
+          "listed_price_rial": 2567400,
+          "row_no": 305
+        },
+        {
+          "id": "tee-bushing-855341617",
+          "code": "855341617",
+          "size": "1/2\"*32",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 280335
+          },
+          "listed_price_rial": 2803350,
+          "row_no": 306
+        },
+        {
+          "id": "tee-bushing-855341621",
+          "code": "855341621",
+          "size": "3/4\"*32",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 332728
+          },
+          "listed_price_rial": 3327280,
+          "row_no": 307
+        },
+        {
+          "id": "tee-bushing-855341625",
+          "code": "855341625",
+          "size": "1\"*32",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 411114
+          },
+          "listed_price_rial": 4111140,
+          "row_no": 308
+        },
+        {
+          "id": "tee-bushing-855341626",
+          "code": "855341626",
+          "size": "1\"*40",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 440242
+          },
+          "listed_price_rial": 4402420,
+          "row_no": 309
+        },
+        {
+          "id": "tee-bushing-855341627",
+          "code": "855341627",
+          "size": "1 1/2\"*50",
+          "bag_count": 15,
+          "prices": {
+            "unit_price": 1380434
+          },
+          "listed_price_rial": 13804340,
+          "row_no": 310
+        }
+      ]
+    },
+    {
+      "id": "tee-female",
+      "title": "سه‌راهی مغزی فلزی",
+      "title_en": "Metal Tee with Female Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "سه‌راهی با مغزی فلزی (رزوه داخلی).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-female-855341629",
+          "code": "855341629",
+          "size": "1/2\"*20",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 244739
+          },
+          "listed_price_rial": 2447390,
+          "row_no": 312
+        }
+      ]
+    },
+    {
+      "id": "tee-bushing-wall",
+      "title": "سه‌راهی بوشن فلزی دیواری",
+      "title_en": "Wall-Mount Metal Tee with Coupling",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "سه‌راهی دیواری با بوشن فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-bushing-wall-855341701",
+          "code": "855341701",
+          "size": "1/2\"*20",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 179399
+          },
+          "listed_price_rial": 1793990,
+          "row_no": 314
+        },
+        {
+          "id": "tee-bushing-wall-855341705",
+          "code": "855341705",
+          "size": "1/2\"*25",
+          "bag_count": 70,
+          "prices": {
+            "unit_price": 210507
+          },
+          "listed_price_rial": 2105070,
+          "row_no": 315
+        },
+        {
+          "id": "tee-bushing-wall-855341709",
+          "code": "855341709",
+          "size": "3/4\"*25",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 264484
+          },
+          "listed_price_rial": 2644840,
+          "row_no": 316
+        }
+      ]
+    },
+    {
+      "id": "tee-female-wall",
+      "title": "سه‌راهی مغزی فلزی دیواری",
+      "title_en": "Wall-Mount Metal Tee with Female Thread",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "سه‌راهی دیواری با مغزی فلزی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "tee-female-wall-855341713",
+          "code": "855341713",
+          "size": "1/2\"*20",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 248578
+          },
+          "listed_price_rial": 2485780,
+          "row_no": 318
+        },
+        {
+          "id": "tee-female-wall-855341717",
+          "code": "855341717",
+          "size": "3/4\"*25",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 319715
+          },
+          "listed_price_rial": 3197150,
+          "row_no": 319
+        }
+      ]
+    },
+    {
+      "id": "union-weld",
+      "title": "مهره ماسوره دوسر جوش",
+      "title_en": "Union, Both Ends Weldable",
+      "group": "اتصالات پلیمری — فلزی",
+      "description": "مهره ماسوره با دو سر جوشی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "union-weld-855321901",
+          "code": "855321901",
+          "size": "20",
+          "bag_count": 90,
+          "prices": {
+            "unit_price": 95590
+          },
+          "listed_price_rial": 955900,
+          "row_no": 321
+        },
+        {
+          "id": "union-weld-855321905",
+          "code": "855321905",
+          "size": "25",
+          "bag_count": 70,
+          "prices": {
+            "unit_price": 136345
+          },
+          "listed_price_rial": 1363450,
+          "row_no": 322
+        },
+        {
+          "id": "union-weld-855321909",
+          "code": "855321909",
+          "size": "32",
+          "bag_count": 50,
+          "prices": {
+            "unit_price": 215446
+          },
+          "listed_price_rial": 2154460,
+          "row_no": 323
+        },
+        {
+          "id": "union-weld-855321910",
+          "code": "855321910",
+          "size": "40",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 318692
+          },
+          "listed_price_rial": 3186920,
+          "row_no": 324
+        },
+        {
+          "id": "union-weld-855321911",
+          "code": "855321911",
+          "size": "50",
+          "bag_count": 16,
+          "prices": {
+            "unit_price": 495154
+          },
+          "listed_price_rial": 4951540,
+          "row_no": 325
+        },
+        {
+          "id": "union-weld-855321913",
+          "code": "855321913",
+          "size": "63",
+          "bag_count": 12,
+          "prices": {
+            "unit_price": 620961
+          },
+          "listed_price_rial": 6209610,
+          "row_no": 326
+        }
+      ]
+    },
+    {
+      "id": "valve-brass-female",
+      "title": "شیر مغزی برنجی",
+      "title_en": "Brass Female Valve",
+      "group": "شیرهای پلیمری",
+      "description": "شیر (شیرفلکه) با مغزی برنجی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-brass-female-861645201",
+          "code": "861645201",
+          "size": "20",
+          "bag_count": 65,
+          "prices": {
+            "unit_price": 686015
+          },
+          "listed_price_rial": 6860150
+        },
+        {
+          "id": "valve-brass-female-861645205",
+          "code": "861645205",
+          "size": "25",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 952567
+          },
+          "listed_price_rial": 9525670
+        },
+        {
+          "id": "valve-brass-female-861645209",
+          "code": "861645209",
+          "size": "32",
+          "bag_count": 28,
+          "prices": {
+            "unit_price": 1674090
+          },
+          "listed_price_rial": 16740900
+        },
+        {
+          "id": "valve-brass-female-861645213",
+          "code": "861645213",
+          "size": "40",
+          "bag_count": 15,
+          "prices": {
+            "unit_price": 2771549
+          },
+          "listed_price_rial": 27715490
+        },
+        {
+          "id": "valve-brass-female-861645217",
+          "code": "861645217",
+          "size": "50",
+          "bag_count": 8,
+          "prices": {
+            "unit_price": 3023471
+          },
+          "listed_price_rial": 30234710
+        },
+        {
+          "id": "valve-brass-female-861645221",
+          "code": "861645221",
+          "size": "63",
+          "bag_count": 8,
+          "prices": {
+            "unit_price": 3078526
+          },
+          "listed_price_rial": 30785260
+        }
+      ]
+    },
+    {
+      "id": "valve-weld-45",
+      "title": "شیرفلکه دوسر جوش ۴۵ درجه",
+      "title_en": "Valve, Both Ends Weldable, 45°",
+      "group": "شیرهای پلیمری",
+      "description": "شیرفلکه با دو سر جوشی و زاویه ۴۵ درجه.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-weld-45-861645181",
+          "code": "861645181",
+          "size": "25",
+          "bag_count": 25,
+          "prices": {
+            "unit_price": 1277452
+          },
+          "listed_price_rial": 12774520
+        }
+      ]
+    },
+    {
+      "id": "valve-complete",
+      "title": "شیر فلکه کامل",
+      "title_en": "Complete Valve",
+      "group": "شیرهای پلیمری",
+      "description": "شیرفلکه کامل. دو سایز ۵۰ و ۶۳ در لیست رسمی «بزودی» اعلام شده و قیمت ندارند.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-complete-861645151",
+          "code": "861645151",
+          "size": "20",
+          "bag_count": 55,
+          "prices": {
+            "unit_price": 675422
+          },
+          "listed_price_rial": 6754220
+        },
+        {
+          "id": "valve-complete-861645155",
+          "code": "861645155",
+          "size": "25",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 1003123
+          },
+          "listed_price_rial": 10031230
+        },
+        {
+          "id": "valve-complete-861645159",
+          "code": "861645159",
+          "size": "32",
+          "bag_count": 25,
+          "prices": {
+            "unit_price": 1412477
+          },
+          "listed_price_rial": 14124770
+        },
+        {
+          "id": "valve-complete-861645163",
+          "code": "861645163",
+          "size": "40",
+          "bag_count": 20,
+          "prices": {
+            "unit_price": 1458457
+          },
+          "listed_price_rial": 14584570
+        },
+        {
+          "id": "valve-complete-861645167",
+          "code": "861645167",
+          "size": "50",
+          "bag_count": null,
+          "prices": {
+            "unit_price": null
+          },
+          "listed_price_rial": null,
+          "price_note": "بزودی",
+          "note": "بزودی — قیمت در لیست رسمی اعلام نشده است"
+        },
+        {
+          "id": "valve-complete-861645171",
+          "code": "861645171",
+          "size": "63",
+          "bag_count": null,
+          "prices": {
+            "unit_price": null
+          },
+          "listed_price_rial": null,
+          "price_note": "بزودی",
+          "note": "بزودی — قیمت در لیست رسمی اعلام نشده است"
+        }
+      ]
+    },
+    {
+      "id": "valve-old-design",
+      "title": "شیر فلکه طرح قدیم",
+      "title_en": "Valve (Old Design)",
+      "group": "شیرهای پلیمری",
+      "description": "شیرفلکه طرح قدیم.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-old-design-861645101",
+          "code": "861645101",
+          "size": "20",
+          "bag_count": 55,
+          "prices": {
+            "unit_price": 713625
+          },
+          "listed_price_rial": 7136250
+        },
+        {
+          "id": "valve-old-design-861645105",
+          "code": "861645105",
+          "size": "25",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 1051479
+          },
+          "listed_price_rial": 10514790
+        },
+        {
+          "id": "valve-old-design-861645109",
+          "code": "861645109",
+          "size": "32",
+          "bag_count": 25,
+          "prices": {
+            "unit_price": 1650198
+          },
+          "listed_price_rial": 16501980
+        }
+      ]
+    },
+    {
+      "id": "valve-complete-clamp",
+      "title": "شیر فلکه کامل بست‌دار",
+      "title_en": "Complete Valve with Clamp",
+      "group": "شیرهای پلیمری",
+      "description": "شیرفلکه کامل همراه با بست.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-complete-clamp-861645175",
+          "code": "861645175",
+          "size": "20",
+          "bag_count": 50,
+          "prices": {
+            "unit_price": 662244
+          },
+          "listed_price_rial": 6622440
+        },
+        {
+          "id": "valve-complete-clamp-861645179",
+          "code": "861645179",
+          "size": "25",
+          "bag_count": 35,
+          "prices": {
+            "unit_price": 970233
+          },
+          "listed_price_rial": 9702330
+        }
+      ]
+    },
+    {
+      "id": "valve-body-upper",
+      "title": "بالا تنه شیرفلکه",
+      "title_en": "Valve Upper Body",
+      "group": "شیرهای پلیمری",
+      "description": "بدنه بالایی (بالا تنه) شیرفلکه.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-body-upper-855461131",
+          "code": "855461131",
+          "size": "20",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 403084
+          },
+          "listed_price_rial": 4030840
+        },
+        {
+          "id": "valve-body-upper-855461135",
+          "code": "855461135",
+          "size": "25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 685190
+          },
+          "listed_price_rial": 6851900
+        },
+        {
+          "id": "valve-body-upper-855461139",
+          "code": "855461139",
+          "size": "32",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 998338
+          },
+          "listed_price_rial": 9983380
+        }
+      ]
+    },
+    {
+      "id": "valve-body-upper-old",
+      "title": "بالا تنه شیر فلکه طرح قدیم",
+      "title_en": "Valve Upper Body (Old Design)",
+      "group": "شیرهای پلیمری",
+      "description": "بدنه بالایی شیرفلکه طرح قدیم.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-body-upper-old-855461121",
+          "code": "855461121",
+          "size": "20",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 463276
+          },
+          "listed_price_rial": 4632760
+        },
+        {
+          "id": "valve-body-upper-old-855461125",
+          "code": "855461125",
+          "size": "25",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 742720
+          },
+          "listed_price_rial": 7427200
+        },
+        {
+          "id": "valve-body-upper-old-855461129",
+          "code": "855461129",
+          "size": "32",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 1168772
+          },
+          "listed_price_rial": 11687720
+        }
+      ]
+    },
+    {
+      "id": "valve-body-lower",
+      "title": "پایین تنه شیر فلکه",
+      "title_en": "Valve Lower Body",
+      "group": "شیرهای پلیمری",
+      "description": "بدنه پایینی (پایین تنه) شیرفلکه.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-body-lower-855461151",
+          "code": "855461151",
+          "size": "20",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 235477
+          },
+          "listed_price_rial": 2354770
+        },
+        {
+          "id": "valve-body-lower-855461155",
+          "code": "855461155",
+          "size": "25",
+          "bag_count": 70,
+          "prices": {
+            "unit_price": 263780
+          },
+          "listed_price_rial": 2637800
+        },
+        {
+          "id": "valve-body-lower-855461159",
+          "code": "855461159",
+          "size": "32",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 409376
+          },
+          "listed_price_rial": 4093760
+        }
+      ]
+    },
+    {
+      "id": "valve-handle",
+      "title": "دسته شیرفلکه",
+      "title_en": "Valve Handle",
+      "group": "شیرهای پلیمری",
+      "description": "دسته شیرفلکه؛ تعداد در کارتن در لیست رسمی با «–» (بدون مقدار) درج شده است.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "valve-handle-855461101",
+          "code": "855461101",
+          "size": "20",
+          "bag_count": null,
+          "prices": {
+            "unit_price": 16379
+          },
+          "listed_price_rial": 163790
+        },
+        {
+          "id": "valve-handle-855461105",
+          "code": "855461105",
+          "size": "25",
+          "bag_count": null,
+          "prices": {
+            "unit_price": 19349
+          },
+          "listed_price_rial": 193490
+        },
+        {
+          "id": "valve-handle-855461109",
+          "code": "855461109",
+          "size": "32",
+          "bag_count": null,
+          "prices": {
+            "unit_price": 19349
+          },
+          "listed_price_rial": 193490
+        }
+      ]
+    },
+    {
+      "id": "flange",
+      "title": "فلنج پلیمری",
+      "title_en": "Polymer Flange",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "فلنج پلیمری.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "flange-855321801",
+          "code": "855321801",
+          "size": "63",
+          "bag_count": 24,
+          "prices": {
+            "unit_price": 492756
+          },
+          "listed_price_rial": 4927560
+        },
+        {
+          "id": "flange-855321805",
+          "code": "855321805",
+          "size": "75",
+          "bag_count": 14,
+          "prices": {
+            "unit_price": 514437
+          },
+          "listed_price_rial": 5144370
+        },
+        {
+          "id": "flange-855321809",
+          "code": "855321809",
+          "size": "90",
+          "bag_count": 14,
+          "prices": {
+            "unit_price": 751608
+          },
+          "listed_price_rial": 7516080
+        },
+        {
+          "id": "flange-855321813",
+          "code": "855321813",
+          "size": "110",
+          "bag_count": 12,
+          "prices": {
+            "unit_price": 844250
+          },
+          "listed_price_rial": 8442500
+        }
+      ]
+    },
+    {
+      "id": "flange-adapter",
+      "title": "آداپتور فلنج پلیمری",
+      "title_en": "Polymer Flange Adapter",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "آداپتور فلنج پلیمری.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "flange-adapter-855321831",
+          "code": "855321831",
+          "size": "63",
+          "bag_count": 45,
+          "prices": {
+            "unit_price": 118074
+          },
+          "listed_price_rial": 1180740
+        },
+        {
+          "id": "flange-adapter-855321835",
+          "code": "855321835",
+          "size": "75",
+          "bag_count": 36,
+          "prices": {
+            "unit_price": 172502
+          },
+          "listed_price_rial": 1725020
+        },
+        {
+          "id": "flange-adapter-855321839",
+          "code": "855321839",
+          "size": "90",
+          "bag_count": 15,
+          "prices": {
+            "unit_price": 336105
+          },
+          "listed_price_rial": 3361050
+        },
+        {
+          "id": "flange-adapter-855321843",
+          "code": "855321843",
+          "size": "110",
+          "bag_count": 10,
+          "prices": {
+            "unit_price": 434764
+          },
+          "listed_price_rial": 4347640
+        }
+      ]
+    },
+    {
+      "id": "pipe-clip",
+      "title": "بست لوله",
+      "title_en": "Pipe Clip",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "بست نگه‌دارنده لوله.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "pipe-clip-807211105",
+          "code": "807211105",
+          "size": "20",
+          "bag_count": 850,
+          "prices": {
+            "unit_price": 5346
+          },
+          "listed_price_rial": 53460,
+          "row_no": 367
+        },
+        {
+          "id": "pipe-clip-807211109",
+          "code": "807211109",
+          "size": "25",
+          "bag_count": 600,
+          "prices": {
+            "unit_price": 6611
+          },
+          "listed_price_rial": 66110,
+          "row_no": 368
+        },
+        {
+          "id": "pipe-clip-807211113",
+          "code": "807211113",
+          "size": "32",
+          "bag_count": 350,
+          "prices": {
+            "unit_price": 11407
+          },
+          "listed_price_rial": 114070,
+          "row_no": 369
+        },
+        {
+          "id": "pipe-clip-807211117",
+          "code": "807211117",
+          "size": "40",
+          "bag_count": 220,
+          "prices": {
+            "unit_price": 16093
+          },
+          "listed_price_rial": 160930,
+          "row_no": 370
+        }
+      ]
+    },
+    {
+      "id": "pipe-clip-double",
+      "title": "بست زوج لوله",
+      "title_en": "Double Pipe Clip",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "بست زوج (دو لوله در کنار هم).",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "pipe-clip-double-807211125",
+          "code": "807211125",
+          "size": "20",
+          "bag_count": 400,
+          "prices": {
+            "unit_price": 8899
+          },
+          "listed_price_rial": 88990,
+          "row_no": 372
+        },
+        {
+          "id": "pipe-clip-double-807211129",
+          "code": "807211129",
+          "size": "25",
+          "bag_count": 300,
+          "prices": {
+            "unit_price": 10736
+          },
+          "listed_price_rial": 107360,
+          "row_no": 373
+        }
+      ]
+    },
+    {
+      "id": "plug-tall-new",
+      "title": "درپوش پایه بلند پلاستیکی طرح جدید",
+      "title_en": "Tall Plastic Plug (New Design)",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "درپوش پایه بلند پلاستیکی طرح جدید؛ در دو رنگ آبی و قرمز.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plug-tall-new-807261301",
+          "code": "807261301",
+          "size": "1/2\"",
+          "color": "آبی",
+          "bag_count": 230,
+          "prices": {
+            "unit_price": 13695
+          },
+          "listed_price_rial": 136950,
+          "row_no": 377
+        },
+        {
+          "id": "plug-tall-new-807261305",
+          "code": "807261305",
+          "size": "1/2\"",
+          "color": "قرمز",
+          "bag_count": 230,
+          "prices": {
+            "unit_price": 13695
+          },
+          "listed_price_rial": 136950,
+          "row_no": 378
+        }
+      ]
+    },
+    {
+      "id": "plug-tall",
+      "title": "درپوش پایه بلند پلاستیکی",
+      "title_en": "Tall Plastic Plug",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "درپوش پایه بلند پلاستیکی؛ در دو رنگ آبی و قرمز.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plug-tall-807261401",
+          "code": "807261401",
+          "size": "1/2\"",
+          "color": "آبی",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 20614
+          },
+          "listed_price_rial": 206140,
+          "row_no": 380
+        },
+        {
+          "id": "plug-tall-807261405",
+          "code": "807261405",
+          "size": "3/4\"",
+          "color": "آبی",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 32505
+          },
+          "listed_price_rial": 325050,
+          "row_no": 381
+        },
+        {
+          "id": "plug-tall-807261409",
+          "code": "807261409",
+          "size": "1\"",
+          "color": "آبی",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 52173
+          },
+          "listed_price_rial": 521730,
+          "row_no": 382
+        },
+        {
+          "id": "plug-tall-807261501",
+          "code": "807261501",
+          "size": "1/2\"",
+          "color": "قرمز",
+          "bag_count": 150,
+          "prices": {
+            "unit_price": 20614
+          },
+          "listed_price_rial": 206140,
+          "row_no": 383
+        },
+        {
+          "id": "plug-tall-807261505",
+          "code": "807261505",
+          "size": "3/4\"",
+          "color": "قرمز",
+          "bag_count": 100,
+          "prices": {
+            "unit_price": 32505
+          },
+          "listed_price_rial": 325050,
+          "row_no": 384
+        },
+        {
+          "id": "plug-tall-807261509",
+          "code": "807261509",
+          "size": "1\"",
+          "color": "قرمز",
+          "bag_count": 60,
+          "prices": {
+            "unit_price": 52173
+          },
+          "listed_price_rial": 521730,
+          "row_no": 385
+        }
+      ]
+    },
+    {
+      "id": "plug-short",
+      "title": "درپوش پایه کوتاه پلاستیکی",
+      "title_en": "Short Plastic Plug",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "درپوش پایه کوتاه پلاستیکی.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plug-short-807261101",
+          "code": "807261101",
+          "size": "1/2\"",
+          "bag_count": 800,
+          "prices": {
+            "unit_price": 7986
+          },
+          "listed_price_rial": 79860,
+          "row_no": 387
+        },
+        {
+          "id": "plug-short-807261105",
+          "code": "807261105",
+          "size": "3/4\"",
+          "bag_count": 500,
+          "prices": {
+            "unit_price": 12551
+          },
+          "listed_price_rial": 125510,
+          "row_no": 388
+        },
+        {
+          "id": "plug-short-807261109",
+          "code": "807261109",
+          "size": "1\"",
+          "bag_count": 300,
+          "prices": {
+            "unit_price": 20284
+          },
+          "listed_price_rial": 202840,
+          "row_no": 389
+        },
+        {
+          "id": "plug-short-807261113",
+          "code": "807261113",
+          "size": "1 1/4\"",
+          "bag_count": 205,
+          "prices": {
+            "unit_price": 41404
+          },
+          "listed_price_rial": 414040,
+          "row_no": 390
+        },
+        {
+          "id": "plug-short-807261117",
+          "code": "807261117",
+          "size": "1 1/2\"",
+          "bag_count": 145,
+          "prices": {
+            "unit_price": 56133
+          },
+          "listed_price_rial": 561330,
+          "row_no": 391
+        },
+        {
+          "id": "plug-short-807261121",
+          "code": "807261121",
+          "size": "2\"",
+          "bag_count": 80,
+          "prices": {
+            "unit_price": 81631
+          },
+          "listed_price_rial": 816310,
+          "row_no": 392
+        }
+      ]
+    },
+    {
+      "id": "plug-short-oring",
+      "title": "درپوش پایه کوتاه پلاستیکی اُرینگ‌دار",
+      "title_en": "Short Plastic Plug with O-Ring",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "درپوش پایه کوتاه پلاستیکی دارای اورینگ.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "plug-short-oring-807261201",
+          "code": "807261201",
+          "size": "1/2\"",
+          "bag_count": 800,
+          "prices": {
+            "unit_price": 11495
+          },
+          "listed_price_rial": 114950,
+          "row_no": 394
+        },
+        {
+          "id": "plug-short-oring-807261205",
+          "code": "807261205",
+          "size": "3/4\"",
+          "bag_count": 500,
+          "prices": {
+            "unit_price": 15807
+          },
+          "listed_price_rial": 158070,
+          "row_no": 395
+        }
+      ]
+    },
+    {
+      "id": "installation-template",
+      "title": "شابلون نصب کوتاه",
+      "title_en": "Short Installation Template",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "شابلون نصب کوتاه.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "installation-template-807311101",
+          "code": "807311101",
+          "size": "1/2\"",
+          "bag_count": 320,
+          "prices": {
+            "unit_price": 25047
+          },
+          "listed_price_rial": 250470,
+          "row_no": 397
+        },
+        {
+          "id": "installation-template-807311104",
+          "code": "807311104",
+          "size": "3/4\"",
+          "bag_count": 320,
+          "prices": {
+            "unit_price": 21714
+          },
+          "listed_price_rial": 217140,
+          "row_no": 398
+        }
+      ]
+    },
+    {
+      "id": "radiator-mount-plate",
+      "title": "صفحه نصب رادیاتوری پلیمری",
+      "title_en": "Polymer Radiator Mounting Plate",
+      "group": "ملزومات لوله‌کشی پلیمری",
+      "description": "صفحه نصب رادیاتور پلیمری.",
+      "unit": "عدد",
+      "pack_unit": "عدد در کارتن",
+      "columns": [
+        {
+          "key": "unit_price",
+          "label": "قیمت واحد (تومان)"
+        }
+      ],
+      "variants": [
+        {
+          "id": "radiator-mount-plate-807311107",
+          "code": "807311107",
+          "size": "500 mm",
+          "bag_count": 40,
+          "prices": {
+            "unit_price": 96987
+          },
+          "listed_price_rial": 969870,
+          "row_no": 401
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1002 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart' show StateNotifier;
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api/api_client.dart';
+import '../models/models.dart';
+import '../storage/token_store.dart';
+import '../utils/formatters.dart';
+import 'app_state.dart';
+
+class _Bundled {
+  const _Bundled({
+    required this.config,
+    required this.brands,
+    required this.catalogs,
+    required this.selectedBrand,
+  });
+  final AppConfig config;
+  final List<Brand> brands;
+  final Map<String, Catalog> catalogs;
+  final String selectedBrand;
+}
+
+Map<String, dynamic> _asMap(dynamic value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+List<dynamic> _asList(dynamic value) => value is List ? value : const [];
+
+int _asInt(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.round();
+  return int.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
+/// Owns the app session, remote sync and offline caches.
+///
+/// All money arithmetic lives in [InvoiceTotals]; this class only persists
+/// server-validated invoices and never recalculates a server total silently.
+class AppController extends StateNotifier<AppState> {
+  AppController({
+    required AzinApi api,
+    required SharedPreferences prefs,
+    required TokenStore tokenStore,
+  }) : _api = api,
+       _prefs = prefs,
+       _tokenStore = tokenStore,
+       super(const AppState());
+
+  final AzinApi _api;
+  final SharedPreferences _prefs;
+  final TokenStore _tokenStore;
+
+  String? _token;
+  AppConfig _fallbackConfig = const AppConfig();
+  List<Brand> _fallbackBrands = const [];
+  Map<String, Catalog> _fallbackCatalogs = const {};
+  bool _started = false;
+  bool _refreshing = false;
+  bool _disposed = false;
+
+  // Cache keys are namespaced to avoid collisions with model/download state.
+  static const _kConfig = 'azin.cache.config.v1';
+  static const _kBrands = 'azin.cache.brands.v1';
+  static const _kCatalogs = 'azin.cache.catalogs.v1';
+  static const _kCatalogPrefix = 'azin.cache.catalog.v1.';
+  static const _kUser = 'azin.cache.user.v1';
+  static const _kInvoicesPrefix = 'azin.cache.invoices.v1.';
+  static const _kNotificationsPrefix = 'azin.cache.notifications.v1.';
+  static const _kSelectedBrand = 'azin.selected_brand.v1';
+  static const _kLastSync = 'azin.last_sync.v1';
+
+  String? get token => _token;
+  bool get isAuthenticated => _token != null && state.user != null;
+
+  void _set(AppState next) {
+    if (!_disposed) state = next;
+  }
+
+  // -------------------------------------------------------------------------
+  // Startup and sync
+  // -------------------------------------------------------------------------
+
+  Future<void> init() async {
+    if (_started) return;
+    _started = true;
+    _set(state.copyWith(booting: true, clearError: true));
+    final defaults = await _loadBundled();
+    _fallbackConfig = defaults.config;
+    _fallbackBrands = defaults.brands;
+    _fallbackCatalogs = defaults.catalogs;
+
+    var config = _mergeFallbackConfig(
+      _readConfig(_kConfig) ?? const AppConfig(),
+    );
+    var brands = _readBrands(_kBrands);
+    if (brands.isEmpty) brands = defaults.brands;
+    var catalogs = <String, Catalog>{...defaults.catalogs};
+    for (final slug in catalogs.keys.toList()) {
+      final cached = _readCatalog(slug);
+      if (cached != null) catalogs[slug] = cached;
+    }
+    // Bundled catalog is always a valid offline fallback for the verified list.
+    for (final entry in defaults.catalogs.entries) {
+      catalogs.putIfAbsent(entry.key, () => entry.value);
+    }
+    var selected = _prefs.getString(_kSelectedBrand) ?? defaults.selectedBrand;
+    if (!brands.any((brand) => brand.slug == selected)) {
+      selected = brands.first.slug;
+    }
+    final lastSyncMillis = _prefs.getInt(_kLastSync);
+    _set(
+      state.copyWith(
+        config: config,
+        brands: brands,
+        catalogs: catalogs,
+        selectedBrand: selected,
+        lastSync: lastSyncMillis == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(lastSyncMillis),
+        booting: true,
+        clearError: true,
+      ),
+    );
+
+    _token = await _tokenStore.read();
+    if (_token != null) {
+      final cachedUser = _readUser();
+      if (cachedUser != null) {
+        _set(
+          state.copyWith(
+            user: cachedUser,
+            invoices: _readInvoices(cachedUser.id),
+            notifications: _readNotifications(cachedUser.id),
+          ),
+        );
+      }
+    }
+
+    try {
+      await _refreshFromServer(includeSession: _token != null);
+      _set(
+        state.copyWith(
+          booting: false,
+          offline: false,
+          clearError: true,
+          lastSync: DateTime.now(),
+        ),
+      );
+      await _prefs.setInt(_kLastSync, DateTime.now().millisecondsSinceEpoch);
+    } on ApiException catch (error) {
+      if (error.isUnauthorized && _token != null) {
+        await _clearSession(
+          message:
+              'نشست شما منقضی شده است؛ لطفاً دوباره با شماره موبایل وارد شوید.',
+        );
+        await _quietPublicRefresh();
+        _set(state.copyWith(booting: false));
+      } else {
+        _set(
+          state.copyWith(
+            booting: false,
+            offline: error.isNetwork ? true : state.offline,
+            errorMessage: error.message,
+          ),
+        );
+      }
+    } catch (_) {
+      _set(
+        state.copyWith(
+          booting: false,
+          offline: true,
+          errorMessage: 'اطلاعات ذخیره‌شده نمایش داده می‌شوند؛ همگام‌سازی بعداً انجام می‌شود.',
+        ),
+      );
+    }
+  }
+
+  Future<void> _quietPublicRefresh() async {
+    try {
+      final config = _mergeFallbackConfig(
+        AppConfig.fromJson(
+          await _api.get('app/config', timeout: const Duration(seconds: 8)),
+        ),
+      );
+      await _storeConfig(config);
+      _set(state.copyWith(config: config));
+    } catch (_) {
+      // Offline or server issue: the bundled/cached config remains usable.
+    }
+  }
+
+  Future<void> refreshAll() async {
+    if (_refreshing || state.booting) return;
+    _refreshing = true;
+    _set(state.copyWith(refreshing: true, clearError: true));
+    try {
+      await _refreshFromServer(includeSession: _token != null);
+      await _prefs.setInt(_kLastSync, DateTime.now().millisecondsSinceEpoch);
+      _set(
+        state.copyWith(
+          refreshing: false,
+          offline: false,
+          clearError: true,
+          lastSync: DateTime.now(),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (error.isUnauthorized && _token != null) {
+        await _clearSession(
+          message: 'نشست شما منقضی شده است؛ لطفاً دوباره وارد شوید.',
+        );
+      }
+      _set(
+        state.copyWith(
+          refreshing: false,
+          offline: error.isNetwork ? true : state.offline,
+          errorMessage: error.message,
+        ),
+      );
+    } catch (_) {
+      _set(
+        state.copyWith(
+          refreshing: false,
+          errorMessage:
+              'به‌روزرسانی اطلاعات انجام نشد؛ لطفاً دوباره تلاش کنید.',
+        ),
+      );
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  Future<void> _refreshFromServer({required bool includeSession}) async {
+    final rawConfig = await _api.get(
+      'app/config',
+      timeout: const Duration(seconds: 10),
+    );
+    final config = _mergeFallbackConfig(AppConfig.fromJson(rawConfig));
+    await _storeConfig(config);
+    _set(state.copyWith(config: config));
+
+    if (!includeSession || _token == null) return;
+
+    final meJson = await _api.get('auth/me', token: _token);
+    final user = AppUser.fromJson(_asMap(meJson['user'] ?? meJson));
+    await _cache(_kUser, user.toJson());
+    _set(state.copyWith(user: user));
+
+    List<Brand> brands = state.brands;
+    try {
+      final brandsJson = await _api.get('brands', token: _token);
+      final parsed = _parseBrands(brandsJson);
+      if (parsed.isNotEmpty) {
+        brands = parsed;
+        await _cache(_kBrands, brands.map((brand) => brand.toJson()).toList());
+      }
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) rethrow;
+      // Non-fatal: fall back to cached/bundled brand metadata.
+    }
+    var selected = state.selectedBrand;
+    if (!brands.any((brand) => brand.slug == selected)) {
+      selected = brands.isEmpty ? 'iran-ettehad' : brands.first.slug;
+    }
+    _set(state.copyWith(brands: brands, selectedBrand: selected));
+
+    await _ensureEmptyBrandCatalogs();
+    final active = brands.where((brand) => brand.slug == selected).firstOrNull;
+    if (active == null || active.hasPriceList) {
+      try {
+        await _fetchCatalog(selected, force: true, persist: true);
+      } on ApiException catch (error) {
+        if (error.isUnauthorized) rethrow;
+        // Keep the cached/bundled catalog when catalog sync fails.
+      }
+    }
+
+    try {
+      final invoicesJson = await _api.get(
+        'invoices',
+        token: _token,
+        query: {'page': '1', 'per_page': '50'},
+      );
+      final invoices = _parseInvoices(invoicesJson);
+      await _cacheInvoices(user.id, invoices);
+      _set(state.copyWith(invoices: invoices));
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) rethrow;
+      if (error.isNetwork) rethrow;
+    }
+
+    await _fetchNotificationsQuietly(user.id);
+  }
+
+  Future<void> _fetchNotificationsQuietly(int userId) async {
+    if (_token == null) return;
+    try {
+      final json = await _api.get(
+        'notifications',
+        token: _token,
+        timeout: const Duration(seconds: 12),
+      );
+      final items = _asList(
+        json['items'] ?? json['notifications'] ?? json['data'],
+      ).map((e) => AppNotification.fromJson(_asMap(e))).toList(growable: false);
+      await _cacheNotifications(userId, items);
+      _set(state.copyWith(notifications: items));
+    } catch (_) {
+      // Notifications are additive; cached ones stay visible if unavailable.
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Authentication (phone + admin-relayed one-time code)
+  // -------------------------------------------------------------------------
+
+  Future<OtpStart> requestCode(String mobile) async {
+    final normalized = normalizeMobile(mobile);
+    if (!isValidIranianMobile(normalized)) {
+      throw ApiException(
+        'invalid_mobile',
+        'شماره موبایل معتبر نیست؛ مثال: ۰۹۱۲۱۲۳۴۵۶۷',
+      );
+    }
+    final json = await _api.post(
+      'auth/request-code',
+      body: {'mobile': normalized},
+    );
+    return OtpStart(
+      requestId: _asInt(json['request_id']),
+      expiresIn: _asInt(json['expires_in'], 600),
+      message: (json['message'] ?? 'کد یک‌بارمصرف برای مدیر سایت ارسال شد.')
+          .toString(),
+    );
+  }
+
+  Future<AppUser> verifyCode(String mobile, String code) async {
+    final normalizedMobile = normalizeMobile(mobile);
+    final normalizedCode = normalizeDigits(code).replaceAll(RegExp(r'\D'), '');
+    final json = await _api.post(
+      'auth/verify-code',
+      body: {
+        'mobile': normalizedMobile,
+        'code': normalizedCode,
+        'device': 'android',
+      },
+    );
+    final newToken = (json['token'] ?? '').toString();
+    if (newToken.isEmpty) {
+      throw ApiException(
+        'invalid_response',
+        'پاسخ سرور کامل نبود؛ دوباره تلاش کنید.',
+      );
+    }
+    final user = AppUser.fromJson(_asMap(json['user']));
+    _token = newToken;
+    await _tokenStore.write(newToken);
+    await _cache(_kUser, user.toJson());
+    _set(state.copyWith(user: user, clearError: true));
+
+    try {
+      await _refreshFromServer(includeSession: true);
+      _set(
+        state.copyWith(
+          offline: false,
+          clearError: true,
+          lastSync: DateTime.now(),
+        ),
+      );
+      await _prefs.setInt(_kLastSync, DateTime.now().millisecondsSinceEpoch);
+    } on ApiException catch (error) {
+      if (error.isUnauthorized) {
+        await _clearSession(message: 'ورود ناموفق بود؛ دوباره تلاش کنید.');
+        throw ApiException(
+          'auth_failed',
+          'نشست صادرشده معتبر نبود؛ دوباره درخواست کد کنید.',
+          statusCode: 401,
+        );
+      }
+      _set(
+        state.copyWith(
+          offline: error.isNetwork ? true : state.offline,
+          errorMessage: error.message,
+        ),
+      );
+    } catch (_) {
+      _set(
+        state.copyWith(
+          offline: true,
+          errorMessage: 'ورود انجام شد، اما دریافت اطلاعات با خطا مواجه شد؛ بعداً همگام‌سازی می‌شود.',
+        ),
+      );
+    }
+    return user;
+  }
+
+  Future<void> logout() async {
+    final currentToken = _token;
+    if (currentToken != null) {
+      try {
+        await _api.post('auth/logout', token: currentToken, body: const {});
+      } catch (_) {
+        // Local logout must always succeed, even offline.
+      }
+    }
+    await _clearSession();
+  }
+
+  Future<void> _clearSession({String? message}) async {
+    _token = null;
+    await _tokenStore.clear();
+    await _prefs.remove(_kUser);
+    final selected = state.selectedBrand;
+    _set(
+      state.copyWith(
+        clearUser: true,
+        invoices: const [],
+        notifications: const [],
+        selectedBrand: selected,
+        offline: false,
+        errorMessage: message,
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Brands and catalog
+  // -------------------------------------------------------------------------
+
+  Future<void> _ensureEmptyBrandCatalogs() async {
+    final updated = <String, Catalog>{...state.catalogs};
+    for (final brand in state.brands) {
+      if (!brand.hasPriceList && updated[brand.slug] == null) {
+        updated[brand.slug] = Catalog(
+          brandId: brand.slug,
+          brand: brand.name,
+          title: 'لیست قیمت رسمی ${brand.name}',
+          verificationStatus: brand.verificationStatus.isEmpty
+              ? 'pending_official_price_list'
+              : brand.verificationStatus,
+          notes: const [
+            'برای این برند هنوز لیست قیمت رسمی و تأییدشده‌ای منتشر نشده است؛ هیچ قیمتی به‌صورت حدسی نمایش داده نمی‌شود.',
+          ],
+        );
+      }
+    }
+    _set(state.copyWith(catalogs: updated));
+  }
+
+  Future<void> selectBrand(String slug) async {
+    if (state.selectedBrand == slug) return;
+    _set(state.copyWith(selectedBrand: slug, clearError: true));
+    await _prefs.setString(_kSelectedBrand, slug);
+    final brand = state.brands.where((b) => b.slug == slug).firstOrNull;
+    if (brand == null) return;
+    if (brand.hasPriceList && state.catalogs[slug] == null) {
+      try {
+        await _fetchCatalog(slug, force: true, persist: true);
+      } on ApiException catch (error) {
+        _set(
+          state.copyWith(
+            offline: error.isNetwork ? true : state.offline,
+            errorMessage: error.isNetwork
+                ? 'لیست قیمت این برند ذخیره نشده است؛ برای دریافت آن به اینترنت نیاز دارید.'
+                : error.message,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<Catalog?> ensureCatalog(String slug, {bool force = false}) async {
+    if (!force && state.catalogs[slug] != null) return state.catalogs[slug];
+    final brand = state.brands.where((b) => b.slug == slug).firstOrNull;
+    if (brand == null) return null;
+    if (!brand.hasPriceList) {
+      await _ensureEmptyBrandCatalogs();
+      return state.catalogs[slug];
+    }
+    return _fetchCatalog(slug, force: force, persist: true);
+  }
+
+  Future<Catalog> _fetchCatalog(
+    String slug, {
+    required bool force,
+    required bool persist,
+  }) async {
+    final existing = state.catalogs[slug];
+    if (!force && existing != null && !existing.isEmpty) return existing;
+    final json = await _api.get(
+      'catalog',
+      token: _token,
+      query: {'brand': slug},
+    );
+    final payload = json['catalog'] is Map ? _asMap(json['catalog']) : json;
+    final catalog = Catalog.fromJson(payload);
+    final merged = <String, Catalog>{...state.catalogs, slug: catalog};
+    _set(state.copyWith(catalogs: merged));
+    if (persist) {
+      await _cache(_kCatalogPrefix + slug, catalog.toJson());
+      await _cache(
+        _kCatalogs,
+        merged.map((key, value) => MapEntry(key, value.toJson())),
+      );
+    }
+    return catalog;
+  }
+
+  Future<void> loadCatalogsForComparison() async {
+    for (final brand in state.brandsWithPrices) {
+      try {
+        await _fetchCatalog(
+          brand.slug,
+          force: state.catalogs[brand.slug] == null,
+          persist: true,
+        );
+      } catch (_) {
+        // Compare view shows only loaded catalogs and an honest empty state.
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Invoices
+  // -------------------------------------------------------------------------
+
+  Future<Invoice> saveInvoice(InvoiceDraft draft) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای ثبت پیش‌فاکتور ابتدا وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    final payload = draft.toPayload();
+    Map<String, dynamic> json;
+    if (draft.id == null) {
+      json = await _api.post('invoices', token: _token, body: payload);
+    } else {
+      json = await _api.put(
+        'invoices/${draft.id}',
+        token: _token,
+        body: payload,
+      );
+    }
+    final invoice = Invoice.fromJson(
+      json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
+    );
+    final updated = [
+      invoice,
+      ...state.invoices.where((item) => item.id != invoice.id),
+    ]..sort(_invoiceSort);
+    _set(state.copyWith(invoices: updated, clearError: true));
+    if (state.user != null) await _cacheInvoices(state.user!.id, updated);
+    return invoice;
+  }
+
+  Future<Invoice> loadInvoice(int id) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای مشاهده پیش‌فاکتور وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    try {
+      final json = await _api.get('invoices/$id', token: _token);
+      final invoice = Invoice.fromJson(
+        json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
+      );
+      _replaceInvoice(invoice);
+      return invoice;
+    } on ApiException catch (error) {
+      if (error.isNetwork) {
+        final cached = state.invoices
+            .where((item) => item.id == id)
+            .firstOrNull;
+        if (cached != null) return cached;
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> deleteInvoice(int id) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای حذف پیش‌فاکتور وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    await _api.delete('invoices/$id', token: _token);
+    final updated = state.invoices.where((item) => item.id != id).toList();
+    _set(state.copyWith(invoices: updated));
+    if (state.user != null) await _cacheInvoices(state.user!.id, updated);
+  }
+
+  Future<Invoice> uploadInvoicePdf(int id, List<int> bytes) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای بارگذاری فایل ابتدا وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    final json = await _api.postBytes(
+      'invoices/$id/pdf',
+      bytes: bytes,
+      filename: 'azin-proforma-$id.pdf',
+      token: _token,
+    );
+    final invoiceMap = json['invoice'] is Map ? _asMap(json['invoice']) : null;
+    final pdfUrl = (json['pdf_url'] ?? invoiceMap?['pdf_url'] ?? '').toString();
+    final existing = state.invoices.where((item) => item.id == id).firstOrNull;
+    final Invoice invoice;
+    if (invoiceMap != null) {
+      invoice = Invoice.fromJson(invoiceMap);
+    } else if (existing != null) {
+      invoice = existing.copyWith(pdfUrl: pdfUrl);
+    } else {
+      invoice = await loadInvoice(id);
+      if (pdfUrl.isNotEmpty && invoice.pdfUrl.isEmpty) {
+        _replaceInvoice(invoice.copyWith(pdfUrl: pdfUrl));
+      }
+      return state.invoices.where((item) => item.id == id).firstOrNull ??
+          invoice;
+    }
+    _replaceInvoice(invoice);
+    return invoice;
+  }
+
+  void _replaceInvoice(Invoice invoice) {
+    final updated = [
+      invoice,
+      ...state.invoices.where((item) => item.id != invoice.id),
+    ]..sort(_invoiceSort);
+    _set(state.copyWith(invoices: updated));
+    if (state.user != null) {
+      unawaited(_cacheInvoices(state.user!.id, updated));
+    }
+  }
+
+  int _invoiceSort(Invoice a, Invoice b) {
+    final da =
+        a.updatedAt ?? a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final db =
+        b.updatedAt ?? b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final cmp = db.compareTo(da);
+    return cmp != 0 ? cmp : b.id.compareTo(a.id);
+  }
+
+  Future<void> refreshInvoices() async {
+    if (_token == null) return;
+    final json = await _api.get(
+      'invoices',
+      token: _token,
+      query: {'page': '1', 'per_page': '50'},
+    );
+    final invoices = _parseInvoices(json);
+    _set(state.copyWith(invoices: invoices));
+    if (state.user != null) await _cacheInvoices(state.user!.id, invoices);
+  }
+
+  // -------------------------------------------------------------------------
+  // Leads, notifications, OCR telemetry
+  // -------------------------------------------------------------------------
+
+  Future<LeadResult> submitLead(LeadDraft draft) async {
+    final mobile = normalizeMobile(draft.mobile);
+    if (!isValidIranianMobile(mobile)) {
+      throw ApiException(
+        'invalid_mobile',
+        'شماره تماس معتبر نیست؛ لطفاً شماره موبایل ۱۱ رقمی وارد کنید.',
+      );
+    }
+    final payload = {...draft.toJson(), 'mobile': mobile};
+    final json = await _api.post(
+      'contact-requests',
+      token: _token,
+      body: payload,
+    );
+    return LeadResult(
+      id: _asInt(json['id']),
+      status: (json['status'] ?? 'pending').toString(),
+      message:
+          (json['message'] ??
+                  'درخواست شما ثبت شد؛ همکاران ما پس از بررسی ارتباط می‌گیرند.')
+              .toString(),
+    );
+  }
+
+  Future<void> refreshNotifications() async {
+    if (state.user == null) return;
+    await _fetchNotificationsQuietly(state.user!.id);
+  }
+
+  Future<void> markNotificationRead(int id) async {
+    final index = state.notifications.indexWhere((item) => item.id == id);
+    if (index < 0 || state.notifications[index].isRead) return;
+    final updated = [...state.notifications];
+    final current = updated[index];
+    updated[index] = AppNotification(
+      id: current.id,
+      title: current.title,
+      body: current.body,
+      type: current.type,
+      readAt: DateTime.now(),
+      createdAt: current.createdAt,
+    );
+    _set(state.copyWith(notifications: updated));
+    if (state.user != null) {
+      await _cacheNotifications(state.user!.id, updated);
+    }
+    if (_token == null) return;
+    try {
+      await _api.post('notifications/$id/read', token: _token, body: const {});
+    } catch (_) {
+      // Local read state is kept; server sync is best-effort.
+    }
+  }
+
+  Future<void> logOcrJob({
+    required String sourceType,
+    required String engine,
+    required String status,
+    required double confidence,
+    required int durationMs,
+    int? itemsCount,
+    String? textExcerpt,
+    String? error,
+  }) async {
+    if (_token == null) return;
+    try {
+      await _api.post(
+        'ocr/jobs',
+        token: _token,
+        body: {
+          'source_type': sourceType,
+          'engine': engine,
+          'status': status,
+          'confidence': confidence,
+          'duration_ms': durationMs,
+          if (itemsCount != null) 'items_count': itemsCount,
+          if (textExcerpt != null && textExcerpt.isNotEmpty)
+            'text_excerpt': textExcerpt.length > 400
+                ? textExcerpt.substring(0, 400)
+                : textExcerpt,
+          if (error != null && error.isNotEmpty) 'error': error,
+        },
+        timeout: const Duration(seconds: 8),
+      );
+    } catch (_) {
+      // Telemetry must never block invoice extraction.
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Cached data helpers
+  // -------------------------------------------------------------------------
+
+  Future<_Bundled> _loadBundled() async {
+    var config = const AppConfig();
+    var brands = <Brand>[];
+    final catalogs = <String, Catalog>{};
+    var selected = 'iran-ettehad';
+    try {
+      final modelsRaw = jsonDecode(
+        await rootBundle.loadString('assets/data/models_default.json'),
+      );
+      if (modelsRaw is Map) {
+        config = AppConfig(
+          models: ModelsConfig.fromJson(Map<String, dynamic>.from(modelsRaw)),
+        );
+      }
+    } catch (_) {}
+    try {
+      final brandsRaw = jsonDecode(
+        await rootBundle.loadString('assets/data/brands_default.json'),
+      );
+      if (brandsRaw is List) {
+        brands = brandsRaw
+            .map((item) => Brand.fromJson(_asMap(item)))
+            .toList(growable: false);
+        if (brands.isNotEmpty) selected = brands.first.slug;
+      }
+    } catch (_) {}
+    for (final brand in brands) {
+      try {
+        final raw = await rootBundle.loadString(
+          'assets/data/catalog.${brand.slug}.json',
+        );
+        final catalog = Catalog.fromJson(_asMap(jsonDecode(raw)));
+        catalogs[brand.slug] = catalog;
+      } catch (_) {
+        // A brand without an extracted official list simply has no asset.
+      }
+    }
+    if (brands.isEmpty) {
+      try {
+        final raw = await rootBundle.loadString(
+          'assets/data/catalog.iran-ettehad.json',
+        );
+        final catalog = Catalog.fromJson(_asMap(jsonDecode(raw)));
+        catalogs['iran-ettehad'] = catalog;
+        brands = [
+          Brand(
+            id: 'iran-ettehad',
+            slug: 'iran-ettehad',
+            name: 'ایران اتصال',
+            nameEn: 'Iran Ettehad',
+            catalog: catalog.summary,
+          ),
+        ];
+        selected = 'iran-ettehad';
+      } catch (_) {}
+    }
+    return _Bundled(
+      config: config,
+      brands: brands,
+      catalogs: catalogs,
+      selectedBrand: selected,
+    );
+  }
+
+  AppConfig _mergeFallbackConfig(AppConfig incoming) {
+    final fallback = _fallbackConfig.models;
+    final models = incoming.models;
+    return AppConfig(
+      appName: incoming.appName.trim().isEmpty
+          ? 'پیش‌فاکتور'
+          : incoming.appName,
+      brandName: incoming.brandName,
+      minAndroidApi: incoming.minAndroidApi,
+      defaultCatalog: incoming.defaultCatalog.variantCount > 0
+          ? incoming.defaultCatalog
+          : _fallbackCatalogs['iran-ettehad']?.summary ??
+                incoming.defaultCatalog,
+      models: models.copyWith(
+        ocr: models.ocr.isEmpty ? fallback.ocr : models.ocr,
+        localAi: models.localAi.isEmpty ? fallback.localAi : models.localAi,
+        remoteAi: models.remoteAi.enabled
+            ? models.remoteAi
+            : RemoteAiInfo(
+                enabled: false,
+                provider: models.remoteAi.provider,
+                model: models.remoteAi.model,
+              ),
+      ),
+      endpoints: {...incoming.endpoints},
+    );
+  }
+
+  Future<void> _storeConfig(AppConfig config) =>
+      _cache(_kConfig, config.toJson());
+
+  AppConfig? _readConfig(String key) {
+    final map = _readMap(key);
+    if (map == null) return null;
+    return _mergeFallbackConfig(AppConfig.fromJson(map));
+  }
+
+  List<Brand> _readBrands(String key) {
+    final list = _readList(key);
+    if (list == null) return const [];
+    return list
+        .map((item) => Brand.fromJson(_asMap(item)))
+        .toList(growable: false);
+  }
+
+  Catalog? _readCatalog(String slug) {
+    final map = _readMap(_kCatalogPrefix + slug);
+    return map == null ? null : Catalog.fromJson(map);
+  }
+
+  AppUser? _readUser() {
+    final map = _readMap(_kUser);
+    return map == null ? null : AppUser.fromJson(map);
+  }
+
+  List<Invoice> _readInvoices(int userId) {
+    final list = _readList('$_kInvoicesPrefix$userId');
+    if (list == null) return const [];
+    return list
+        .map((item) => Invoice.fromJson(_asMap(item)))
+        .toList(growable: false)
+      ..sort(_invoiceSort);
+  }
+
+  List<AppNotification> _readNotifications(int userId) {
+    final list = _readList('$_kNotificationsPrefix$userId');
+    if (list == null) return const [];
+    return list
+        .map((item) => AppNotification.fromJson(_asMap(item)))
+        .toList(growable: false);
+  }
+
+  Future<void> _cacheInvoices(int userId, List<Invoice> invoices) => _cache(
+    '$_kInvoicesPrefix$userId',
+    invoices.map(_invoiceToCacheJson).toList(),
+  );
+
+  Map<String, dynamic> _invoiceToCacheJson(Invoice invoice) => {
+    'id': invoice.id,
+    'number': invoice.number,
+    'user_id': invoice.userId,
+    'status': invoice.status,
+    'currency': invoice.currency,
+    'brand_id': invoice.brandId,
+    'brand_name': invoice.brandName,
+    'price_list_version': invoice.priceListVersion,
+    'customer': invoice.customer.toJson(),
+    'items': invoice.items.map((item) => item.toJson()).toList(),
+    'subtotal': invoice.subtotal,
+    'discount_value': invoice.discountValue,
+    'discount_type': invoice.discountType,
+    'discount_amount': invoice.discountAmount,
+    'tax_percent': invoice.taxPercent,
+    'tax_amount': invoice.taxAmount,
+    'shipping': invoice.shipping,
+    'total': invoice.total,
+    'notes': invoice.notes,
+    'valid_until': invoice.validUntil?.toIso8601String(),
+    'source': invoice.source,
+    'pdf_url': invoice.pdfUrl,
+    'meta': invoice.meta,
+    'created_at': invoice.createdAt?.toIso8601String(),
+    'updated_at': invoice.updatedAt?.toIso8601String(),
+  };
+
+  Future<void> _cacheNotifications(int userId, List<AppNotification> items) =>
+      _cache(
+        '$_kNotificationsPrefix$userId',
+        items
+            .map(
+              (item) => {
+                'id': item.id,
+                'title': item.title,
+                'body': item.body,
+                'type': item.type,
+                'read_at': item.readAt?.toIso8601String(),
+                'created_at': item.createdAt?.toIso8601String(),
+              },
+            )
+            .toList(),
+      );
+
+  Future<void> _cache(String key, Object value) async {
+    try {
+      await _prefs.setString(key, jsonEncode(value));
+    } catch (_) {
+      // Cache failures are non-fatal; the UI just loses offline history.
+    }
+  }
+
+  Map<String, dynamic>? _readMap(String key) {
+    final raw = _prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<dynamic>? _readList(String key) {
+    final raw = _prefs.getString(key);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is List ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<Brand> _parseBrands(Map<String, dynamic> json) {
+    final raw = json['items'] ?? json['brands'] ?? json['data'] ?? json;
+    if (raw is! List) return const [];
+    return raw
+        .map((item) => Brand.fromJson(_asMap(item)))
+        .toList(growable: false);
+  }
+
+  List<Invoice> _parseInvoices(Map<String, dynamic> json) {
+    final raw = json['items'] ?? json['invoices'] ?? json['data'] ?? const [];
+    if (raw is! List) return const [];
+    final invoices = raw
+        .map((item) => Invoice.fromJson(_asMap(item)))
+        .toList(growable: false);
+    return invoices..sort(_invoiceSort);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

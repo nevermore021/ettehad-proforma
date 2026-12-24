@@ -1,0 +1,1277 @@
+import 'dart:math' as math;
+
+import '../models/models.dart';
+import '../utils/formatters.dart';
+
+/// Result of turning OCR/PDF text (or an AI JSON response) into an editable
+/// invoice draft. `needsAi` is true when deterministic extraction is too weak.
+class ExtractionResult {
+  const ExtractionResult({
+    required this.customer,
+    required this.items,
+    this.invoiceNumber = '',
+    this.documentDate,
+    this.validUntil,
+    this.discountValue = 0,
+    this.discountType = 'amount',
+    this.taxPercent = 0,
+    this.shipping = 0,
+    this.extractedTotal,
+    this.notes = '',
+    this.confidence = 0,
+    this.needsAi = false,
+    this.engine = 'ocr',
+    this.rawText = '',
+    this.warnings = const [],
+    this.brandId,
+    this.brandName,
+  });
+
+  final CustomerInfo customer;
+  final List<InvoiceItem> items;
+  final String invoiceNumber;
+  final String? documentDate;
+  final DateTime? validUntil;
+  final int discountValue;
+  final String discountType;
+  final double taxPercent;
+  final int shipping;
+  final int? extractedTotal;
+  final String notes;
+  final double confidence;
+  final bool needsAi;
+  final String engine;
+  final String rawText;
+  final List<String> warnings;
+  final String? brandId;
+  final String? brandName;
+
+  int get reviewCount => items.where((item) => item.needsReview).length;
+  bool get hasItems => items.isNotEmpty;
+  bool get hasMeaningfulContent =>
+      items.isNotEmpty ||
+      customer.name.trim().isNotEmpty ||
+      customer.phone.trim().isNotEmpty ||
+      invoiceNumber.trim().isNotEmpty;
+
+  ExtractionResult copyWith({
+    bool? needsAi,
+    String? engine,
+    List<InvoiceItem>? items,
+    List<String>? warnings,
+    double? confidence,
+    CustomerInfo? customer,
+    String? invoiceNumber,
+    String? brandId,
+    String? brandName,
+    int? discountValue,
+    String? discountType,
+    double? taxPercent,
+    int? shipping,
+    int? extractedTotal,
+  }) => ExtractionResult(
+    customer: customer ?? this.customer,
+    items: items ?? this.items,
+    invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+    documentDate: documentDate,
+    validUntil: validUntil,
+    discountValue: discountValue ?? this.discountValue,
+    discountType: discountType ?? this.discountType,
+    taxPercent: taxPercent ?? this.taxPercent,
+    shipping: shipping ?? this.shipping,
+    extractedTotal: extractedTotal ?? this.extractedTotal,
+    notes: notes,
+    confidence: confidence ?? this.confidence,
+    needsAi: needsAi ?? this.needsAi,
+    engine: engine ?? this.engine,
+    rawText: rawText,
+    warnings: warnings ?? this.warnings,
+    brandId: brandId ?? this.brandId,
+    brandName: brandName ?? this.brandName,
+  );
+
+  /// Builds the editable draft while preserving every extracted price as a
+  /// snapshot. Brand resolution falls back to the selected catalog brand.
+  InvoiceDraft toDraft({
+    Brand? fallbackBrand,
+    String priceListVersion = '',
+    String source = 'manual',
+  }) {
+    final resolvedBrand = brandId ?? fallbackBrand?.slug ?? '';
+    final resolvedName = brandName ?? fallbackBrand?.name ?? '';
+    return InvoiceDraft(
+      number: invoiceNumber.trim(),
+      status: 'issued',
+      brandId: resolvedBrand,
+      brandName: resolvedName,
+      priceListVersion: priceListVersion,
+      customer: customer,
+      items: List<InvoiceItem>.from(items),
+      discountValue: discountValue,
+      discountType: discountType,
+      taxPercent: taxPercent,
+      shipping: shipping,
+      notes: notes,
+      validUntil: validUntil,
+      source: source,
+      meta: {
+        if (extractedTotal != null) 'extracted_total': extractedTotal,
+        if (documentDate != null) 'document_date': documentDate,
+        'ai_fallback': needsAi,
+        'extraction_engine': engine,
+        'extraction_confidence': confidence,
+        if (warnings.isNotEmpty) 'extraction_warnings': warnings,
+      },
+    );
+  }
+}
+
+class _PriceToken {
+  _PriceToken(this.value, this.start, this.end);
+  final int value;
+  final int start;
+  final int end;
+}
+
+class _Dims {
+  _Dims(this.first, this.second);
+  final double first;
+  final double second;
+}
+
+class CatalogMatch {
+  const CatalogMatch({
+    required this.brandId,
+    required this.brandName,
+    required this.category,
+    required this.variant,
+    required this.priceKey,
+    required this.price,
+    required this.score,
+  });
+
+  final String brandId;
+  final String brandName;
+  final CatalogCategory category;
+  final CatalogVariant variant;
+  final String priceKey;
+  final int? price;
+  final double score;
+
+  String get specLabel {
+    for (final column in category.columns) {
+      if (column.key == priceKey) return column.label;
+    }
+    return priceKey;
+  }
+}
+
+/// Keyword + size + spec matcher over the real brand catalogs.
+class CatalogMatcher {
+  CatalogMatcher({
+    required List<Brand> brands,
+    required Map<String, Catalog> catalogs,
+  }) : _brands = brands,
+       _catalogs = catalogs;
+
+  final List<Brand> _brands;
+  final Map<String, Catalog> _catalogs;
+
+  static const _categoryKeywords = <String, List<String>>{
+    'springer': [
+      'آتش نشانی',
+      'اتش نشانی',
+      'اسپرینگر',
+      'اسپرينگر',
+      'springer',
+      'fire sprinkler',
+    ],
+    'double-nipple': [
+      'دو سردنده',
+      'دوسردنده',
+      'دبل نیپل',
+      'double nipple',
+      'double nippel',
+    ],
+    'elbow-45': [
+      'زانویی 45',
+      'زانو 45',
+      'زانویی ۴۵',
+      'زانو ۴۵',
+      'elbow 45',
+      'زانو چهل و پنج',
+      'زانو 45 درجه',
+    ],
+    'elbow-180': [
+      'زانویی 180',
+      'زانو 180',
+      'زانویی ۱۸۰',
+      'زانو ۱۸۰',
+      'elbow 180',
+      'زانو 180 درجه',
+    ],
+    'elbow-90': [
+      'زانویی 90',
+      'زانو 90',
+      'زانویی ۹۰',
+      'زانو ۹۰',
+      'elbow 90',
+      'زانو نود',
+    ],
+    'reducer-inch': ['تبدیل', 'reducer'],
+    'reducer-mm': ['تبدیل', 'reducer'],
+    'tee-inch': ['سه راهی', 'tee', 'سه راه'],
+    'tee-mm': ['سه راهی', 'tee', 'سه راه'],
+    'nipple': ['سردنده', 'سر دنده', 'نیپل', 'nipple', 'nippel'],
+    'cap': ['کپ', 'درپوش', 'cap'],
+  };
+
+  static const _genericElbow = ['زانویی', 'زانو', 'elbow'];
+
+  String _norm(String text) {
+    var value = normalizeSearch(text);
+    value = value
+        .replaceAll('×', 'x')
+        .replaceAll('✕', 'x')
+        .replaceAll('–', '-')
+        .replaceAll('—', '-')
+        .replaceAll('“', '"')
+        .replaceAll('”', '"');
+    return value;
+  }
+
+  double _categoryScore(CatalogCategory category, String text) {
+    final brandId = _brandIdFor(category);
+    final id = category.id;
+    var score = 0.0;
+    final direct = _categoryKeywords[id] ?? const <String>[];
+    for (final keyword in direct) {
+      final k = _norm(keyword);
+      if (text.contains(k)) {
+        score = math.max(score, k.length >= 7 ? 5.0 : 4.0);
+      }
+    }
+    if (score == 0 && (id.startsWith('elbow-'))) {
+      for (final keyword in _genericElbow) {
+        if (text.contains(_norm(keyword))) {
+          score = 1.8;
+          break;
+        }
+      }
+    }
+    if (id == 'reducer-inch' || id == 'reducer-mm') {
+      if (score == 0) score = 0;
+    }
+    // Categories with shared keywords (reducer-inch/mm, tee-inch/mm) are
+    // separated by their size format below.
+    if (!id.endsWith('-mm') &&
+        !id.endsWith('-inch') &&
+        id != 'cap' &&
+        id != 'nipple' &&
+        id != 'double-nipple' &&
+        id != 'springer' &&
+        id != 'elbow-45' &&
+        id != 'elbow-180' &&
+        id != 'elbow-90') {
+      return score;
+    }
+    return score;
+  }
+
+  String _brandIdFor(CatalogCategory category) {
+    for (final entry in _catalogs.entries) {
+      if (entry.value.categories.any(
+        (item) => identical(item, category) || item.id == category.id,
+      )) {
+        return entry.key;
+      }
+    }
+    return _brands.isEmpty ? '' : _brands.first.slug;
+  }
+
+  /// Normalized size strings/forms for a catalog variant.
+  List<String> _sizeForms(CatalogVariant variant) {
+    final raw = _norm(variant.size)
+        .replaceAll('تا', ' ')
+        .replaceAll('الی', ' ')
+        .replaceAll('"', '')
+        .replaceAll("'", '')
+        .replaceAll('اینچ', '')
+        .replaceAll('inch', '')
+        .replaceAll('in', '')
+        .replaceAll('میل', '')
+        .trim();
+    final forms = <String>{};
+    void add(String value) {
+      final normalized = value
+          .replaceAll(' ', '')
+          .replaceAll('×', 'x')
+          .replaceAll('*', 'x');
+      if (normalized.isNotEmpty) forms.add(normalized);
+    }
+
+    add(raw);
+    add(raw.replaceAll('/', '.'));
+    add(raw.replaceAll('/', '-'));
+    // 2/5 in the price list means 2.5 millimetres, not a fraction.
+    if (raw.contains('/')) add(raw.replaceAll('/', '.'));
+    if (raw.contains('x')) {
+      add(raw.replaceAll('x', '*'));
+    }
+    if (variant.isRange) {
+      for (final part in [variant.rangeFrom ?? '', variant.rangeTo ?? '']) {
+        final p = _norm(part).replaceAll('"', '').replaceAll(' ', '');
+        add(p);
+        add(p.replaceAll('*', 'x'));
+      }
+    }
+    return forms.toList(growable: false);
+  }
+
+  List<_Dims> _dimsIn(String text) {
+    final compact = text
+        .replaceAll('"', '')
+        .replaceAll('اینچ', '')
+        .replaceAll('inch', '');
+    final re = RegExp(
+      r'(?<![\d/.])(\d+(?:[./]\d+)?)\s*(?:[*x]|در)\s*(\d+(?:[./]\d+)?)(?![\d/.])',
+    );
+    final result = <_Dims>[];
+    for (final match in re.allMatches(compact)) {
+      double? parse(String s) => double.tryParse(s.replaceAll('/', '.'));
+      final a = parse(match.group(1)!);
+      final b = parse(match.group(2)!);
+      if (a != null && b != null) result.add(_Dims(a, b));
+    }
+    return result;
+  }
+
+  double _sizeScore(CatalogVariant variant, String normalizedText) {
+    final compactText = normalizedText
+        .replaceAll('"', '')
+        .replaceAll(' ', '')
+        .replaceAll('×', 'x')
+        .replaceAll('*', 'x');
+    var score = 0.0;
+    for (final form in _sizeForms(variant)) {
+      final f = form
+          .replaceAll('"', '')
+          .replaceAll(' ', '')
+          .replaceAll('*', 'x');
+      if (f.isEmpty || f == 'x') continue;
+      final isSimple = !f.contains('x') && !f.contains('/') && !f.contains('.');
+      if (isSimple && f.length <= 2) {
+        // A bare single-digit size should be a standalone token; never match
+        // the "2" inside "2/5" or the 2 in "2026".
+        final safe = RegExp('(?<![\\d/.x*×])${RegExp.escape(f)}(?![\\d/.x*×])');
+        if (safe.hasMatch(normalizedText)) {
+          score = math.max(score, 2.2);
+        }
+      } else if (f.contains('x')) {
+        if (compactText.contains(f)) {
+          score = math.max(score, 4.5);
+        }
+      } else {
+        final safe = RegExp('(?<![\\d/.])${RegExp.escape(f)}(?![\\d/.])');
+        if (safe.hasMatch(normalizedText)) score = math.max(score, 4.0);
+      }
+    }
+    if (variant.isRange) {
+      final from = _dimsFromRange(variant.rangeFrom);
+      final to = _dimsFromRange(variant.rangeTo);
+      if (from != null && to != null) {
+        for (final dims in _dimsIn(normalizedText)) {
+          if ((dims.first - from.$1).abs() < 0.01 &&
+              dims.second >= from.$2 - 0.01 &&
+              dims.second <= to.$2 + 0.01) {
+            score = math.max(score, 4.0);
+          }
+        }
+      }
+    }
+    return score;
+  }
+
+  (double, double)? _dimsFromRange(String? raw) {
+    final value = _norm(raw ?? '')
+        .replaceAll('"', '')
+        .replaceAll(' ', '')
+        .replaceAll('*', 'x');
+    final parts = value.split('x');
+    if (parts.length != 2) return null;
+    double? parse(String s) => double.tryParse(s.replaceAll('/', '.'));
+    final a = parse(parts[0]);
+    final b = parse(parts[1]);
+    if (a == null || b == null) return null;
+    return (a, b);
+  }
+
+  String? _priceKeyFor(CatalogCategory category, String text) {
+    final id = category.id;
+    final available = category.columns.map((c) => c.key).toSet();
+    String? firstExisting(List<String> candidates) {
+      for (final candidate in candidates) {
+        if (available.contains(candidate)) return candidate;
+      }
+      return null;
+    }
+
+    String? pick;
+    final has = (List<String> words) =>
+        words.any((word) => text.contains(_norm(word)));
+
+    switch (id) {
+      case 'cap':
+        if (has(['سنگین', 'heavy'])) pick = 'heavy';
+        if (has(['سبک', 'light'])) pick ??= 'light';
+        pick ??= 'light';
+      case 'nipple':
+      case 'double-nipple':
+        if (has(['درزدار', 'درز دار', 'welded'])) pick = 'welded_heavy';
+        if (has([
+          'مانیسمان',
+          'مانیسمان',
+          'رده 40',
+          'رده ۴۰',
+          'sch40',
+          'seamless',
+          'مانیسمان رده',
+        ])) {
+          pick ??= 'sch40';
+        }
+        pick ??= 'sch40';
+      case 'elbow-45':
+      case 'elbow-180':
+        if (has(['درزدار سبک', 'درزدار سبك', 'welded light']))
+          pick = 'welded_light';
+        if (has(['رده 40', 'رده ۴۰', 'رده چهل', 'sch40', 'sch 40']))
+          pick ??= 'sch40';
+        if (has(['مانیسمان', 'مانیسمان', 'seamless'])) pick ??= 'seamless';
+        pick ??= 'sch40';
+      case 'elbow-90':
+        if (has(['اس جی پی', 'اس‌جی‌پی', 'sgp', 'درز مخفی', 'درز مخفي']))
+          pick = 'sgp';
+        if (has(['sch40', 'sch 40', 'رده 80', 'رده ۸۰'])) pick ??= 'sch40';
+        if (has(['sch20', 'sch 20', 'رده 40', 'رده ۴۰'])) pick ??= 'sch20';
+        if (has(['درزدار سنگین', 'درزدار سنگين', 'welded heavy']))
+          pick ??= 'welded_heavy';
+        if (has(['درزدار سبک', 'درزدار سبك', 'welded light']))
+          pick ??= 'welded_light';
+        pick ??= 'sch40';
+      case 'reducer-inch':
+      case 'reducer-mm':
+      case 'tee-inch':
+      case 'tee-mm':
+        if (has(['درزدار', 'درز دار', 'welded'])) pick = 'welded_heavy';
+        if (has([
+          'مانیسمان',
+          'مانیسمان',
+          'رده 40',
+          'رده ۴۰',
+          'sch40',
+          'seamless',
+        ]))
+          pick ??= 'sch40';
+        pick ??= 'sch40';
+      case 'springer':
+        pick = 'unit_price';
+      default:
+        break;
+    }
+    pick ??= firstExisting(['sch40', 'unit_price']);
+    pick ??= category.columns.isEmpty ? '' : category.columns.first.key;
+    return available.contains(pick) ? pick : null;
+  }
+
+  /// Returns the best verified catalog match (or null when not confident).
+  CatalogMatch? match(String text, {String? preferredBrandId}) {
+    final normalized = _norm(text);
+    if (normalized.trim().isEmpty) return null;
+    CatalogMatch? best;
+    for (final brand in _brands) {
+      final catalog = _catalogs[brand.slug];
+      if (catalog == null || catalog.isEmpty) continue;
+      for (final category in catalog.categories) {
+        final catScore = _categoryScore(category, normalized);
+        if (catScore <= 0) continue;
+        for (final variant in category.variants) {
+          final sizeScore = _sizeScore(variant, normalized);
+          if (sizeScore <= 0) continue;
+          final priceKey = _priceKeyFor(category, normalized);
+          if (priceKey == null) continue;
+          var score = catScore + sizeScore;
+          if (preferredBrandId != null && preferredBrandId == brand.slug)
+            score += 1.2;
+          // `-mm` categories are recognized by metric sizes (2/5, 3, 4...)
+          // while `-inch` use explicit inch marks or inch→inch pairs.
+          if (category.id.endsWith('-mm') && !category.id.endsWith('-inch')) {
+            if (variant.size.contains('"')) score -= 2.0;
+          }
+          if (score >= 5.2 && (best == null || score > best.score)) {
+            best = CatalogMatch(
+              brandId: brand.slug,
+              brandName: brand.name,
+              category: category,
+              variant: variant,
+              priceKey: priceKey,
+              price: variant.prices[priceKey],
+              score: score,
+            );
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  CatalogMatch? byCatalogId(String catalogId) {
+    final separator = catalogId.indexOf(':');
+    if (separator <= 0) return null;
+    final categoryId = catalogId.substring(0, separator);
+    final variantId = catalogId.substring(separator + 1);
+    for (final brand in _brands) {
+      final catalog = _catalogs[brand.slug];
+      if (catalog == null) continue;
+      for (final category in catalog.categories) {
+        if (category.id != categoryId) continue;
+        for (final variant in category.variants) {
+          if (variant.id != variantId) continue;
+          final priceKey = _preferredKeyForCategory(category);
+          return CatalogMatch(
+            brandId: brand.slug,
+            brandName: brand.name,
+            category: category,
+            variant: variant,
+            priceKey: priceKey,
+            price: variant.prices[priceKey],
+            score: 10,
+          );
+        }
+      }
+    }
+    return null;
+  }
+
+  String _preferredKeyForCategory(CatalogCategory category) {
+    final keys = category.columns.map((c) => c.key).toList();
+    if (keys.contains('sch40')) return 'sch40';
+    if (keys.contains('unit_price')) return 'unit_price';
+    if (keys.isEmpty) return '';
+    return keys.first;
+  }
+}
+
+/// Deterministic extraction from OCR/PDF text. No network or model involved.
+class InvoiceTextParser {
+  InvoiceTextParser({required this.brands, required this.catalogs});
+  final List<Brand> brands;
+  final Map<String, Catalog> catalogs;
+
+  static final _priceWithSeparator = RegExp(
+    // OCR frequently concatenates unit price and line total next to each
+    // other (e.g. `2,650,00010,600,000`). The repeated ,ddd groups make the
+    // split unambiguous, so boundaries are intentionally omitted.
+    r'\d{1,3}(?:[,\u066C]\d{3})+',
+  );
+  static final _plainLargeNumber = RegExp(r'(?<![\d/])(\d{7,10})(?![\d/])');
+  static final _mobile = RegExp(r'(?<!\d)0?9\d{9}(?!\d)');
+
+  String _normalizeForParsing(String input) {
+    var value = normalizeDigits(input);
+    value = value
+        .replaceAll('\u200c', ' ')
+        .replaceAll('ي', 'ی')
+        .replaceAll('ك', 'ک')
+        .replaceAll('٫', '.')
+        .replaceAll('٬', ',');
+    return value;
+  }
+
+  List<_PriceToken> _prices(String line) {
+    final found = <_PriceToken>[];
+    for (final match in _priceWithSeparator.allMatches(line)) {
+      final value = int.tryParse(match.group(0)!.replaceAll(',', ''));
+      if (value != null && value >= 1000) {
+        found.add(_PriceToken(value, match.start, match.end));
+      }
+    }
+    for (final match in _plainLargeNumber.allMatches(line)) {
+      // Skip digits already covered by a separated price.
+      if (found.any((p) => match.start >= p.start && match.end <= p.end))
+        continue;
+      final value = int.tryParse(match.group(1)!);
+      if (value != null && value >= 100000) {
+        found.add(_PriceToken(value, match.start, match.end));
+      }
+    }
+    found.sort((a, b) => a.start.compareTo(b.start));
+    return found;
+  }
+
+  String _withoutPrices(String line) {
+    var value = line;
+    for (final price in _prices(line).reversed) {
+      value = value.replaceRange(price.start, price.end, ' ');
+    }
+    return value;
+  }
+
+  String? _detectBrand(String text) {
+    final normalized = normalizeSearch(text);
+    if (normalized.contains('آذین نیو پایپ ایران') ||
+        normalized.contains('اذین نیو پایپ ایران')) {
+      // The invoice letterhead here is the app's brand, not necessarily the
+      // catalog brand; keep it for display but do not let it mask a catalog
+      // brand explicitly written in the items.
+    }
+    if (normalized.contains('ایران اتصال') ||
+        normalized.contains('ايران اتصال') ||
+        normalized.contains('iran ettehad') ||
+        normalized.contains('اتصالات جوشی')) {
+      return 'iran-ettehad';
+    }
+    if (normalized.contains('نیوپایپ') ||
+        normalized.contains('نیو پایپ') ||
+        normalized.contains('newpipe') ||
+        normalized.contains('new pipe')) {
+      return 'newpipe';
+    }
+    if (normalized.contains('آذین لوله') ||
+        normalized.contains('اذین لوله') ||
+        normalized.contains('azin pipe') ||
+        normalized.contains('azinpipe')) {
+      return 'azin';
+    }
+    return null;
+  }
+
+  Brand? _brandById(String? id) {
+    if (id == null) return null;
+    for (final brand in brands) {
+      if (brand.slug == id || brand.id == id) return brand;
+    }
+    return null;
+  }
+
+  ExtractionResult parse(
+    String rawText, {
+    String? preferredBrandId,
+    required String engine,
+    double ocrQuality = 1.0,
+  }) {
+    final text = _normalizeForParsing(rawText);
+    final matcher = CatalogMatcher(brands: brands, catalogs: catalogs);
+    final warnings = <String>[];
+    final priceTokens = _prices(text);
+    final lines = text
+        .split(RegExp(r'[\r\n]+'))
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty)
+        .toList(growable: false);
+
+    // ---- customer / header fields ----------------------------------------
+    String customerName = '';
+    String customerPhone = '';
+    String customerAddress = '';
+    String invoiceNumber = '';
+    String? documentDate;
+    final dateRegex = RegExp(r'(\d{4}[/\-]\d{1,2}[/\-]\d{1,2})');
+    final dateMatch = dateRegex.firstMatch(text);
+    if (dateMatch != null) documentDate = dateMatch.group(1);
+
+    final nameLabel = RegExp(
+      r'(?:نام\s*)?(?:خریدار|مشتری)\s*[:\-]?\s*([^\r\n:]{2,60})',
+    );
+    final nameMatch = nameLabel.firstMatch(text);
+    if (nameMatch != null) {
+      customerName = _cleanLabelValue(nameMatch.group(1)!);
+    }
+    final compactText = text.replaceAll(' ', '').replaceAll('-', '');
+    final phoneMatch =
+        RegExp(r'(?<!\d)0\d{10}(?!\d)').firstMatch(compactText) ??
+        _mobile.firstMatch(compactText);
+    if (phoneMatch != null) {
+      customerPhone = normalizeDigits(phoneMatch.group(0)!);
+    }
+    final addressLabel = RegExp(
+      r'(?:آدرس|نشانی|ادرس)\s*[:\-]?\s*([^\r\n]{4,120})',
+    );
+    final addressMatch = addressLabel.firstMatch(text);
+    if (addressMatch != null) customerAddress = addressMatch.group(1)!.trim();
+
+    final invoiceLabel = RegExp(
+      r'(?:شماره\s*(?:پیش\s*)?فاکتور|پیش\s*فاکتور\s*شماره|فاکتور\s*شماره|شماره\s*سند|invoice\s*no\.?)\s*[:#\-]?\s*([A-Za-z0-9\-/]{2,32})',
+      caseSensitive: false,
+    );
+    final invoiceMatch = invoiceLabel.firstMatch(text);
+    if (invoiceMatch != null) {
+      final candidate = invoiceMatch.group(1)!;
+      if (!dateRegex.hasMatch(candidate)) invoiceNumber = candidate;
+    }
+
+    // ---- totals and adjustments -----------------------------------------
+    int? findLabeledAmount(String pattern) {
+      final re = RegExp(pattern);
+      for (final line in lines.reversed) {
+        if (re.hasMatch(line)) {
+          final prices = _prices(line);
+          if (prices.isNotEmpty) return prices.last.value;
+        }
+      }
+      return null;
+    }
+
+    final extractedTotal = findLabeledAmount(
+      r'جمع\s*(?:کل|نهایی|فاکتور)|مبلغ\s*(?:کل|نهایی|قابل\s*پرداخت)|قابل\s*پرداخت',
+    );
+    var discountValue = 0;
+    var discountType = 'amount';
+    final discountPercentMatch = RegExp(r'تخفیف[^\d]{0,18}(\d{1,2})\s*[%٪]')
+        .firstMatch(text);
+    if (discountPercentMatch != null) {
+      discountType = 'percent';
+      discountValue = int.tryParse(discountPercentMatch.group(1)!) ?? 0;
+    } else {
+      final discountAmount = findLabeledAmount(r'تخفیف');
+      if (discountAmount != null) discountValue = discountAmount;
+    }
+    double taxPercent = 0;
+    final taxPercentMatch = RegExp(
+      r'(?:مالیات|ارزش\s*افزوده)[^\d]{0,18}(\d{1,2}(?:\.\d+)?)\s*[%٪]',
+    ).firstMatch(text);
+    if (taxPercentMatch != null) {
+      taxPercent = double.tryParse(taxPercentMatch.group(1)!) ?? 0;
+    }
+    final shipping = findLabeledAmount(r'(?:هزینه\s*)?(?:حمل|ارسال|پست)') ?? 0;
+
+    // ---- items -----------------------------------------------------------
+    final items = <InvoiceItem>[];
+    final usedLines = <String>{};
+    final skipLine = RegExp(
+      r'^(?:جمع|تخفیف|مالیات|ارزش افزوده|هزینه حمل|شرایط|آدرس|نشانی|تلفن|شماره|تاریخ|پیش\s*فاکتور|لیست قیمت|فاکتور فروش|فروشنده|خریدار|مشتری|ایمیل|وبسایت|www\.|https?://)',
+    );
+    for (final line in lines) {
+      if (priceTokens.isEmpty && items.length > 80) break;
+      if (skipLine.hasMatch(line)) continue;
+      final prices = _prices(line);
+      final hasCatalogKeyword = _categoryKeywordsAll.any(
+        (keyword) => normalizeSearch(line).contains(keyword),
+      );
+      if (prices.isEmpty && !hasCatalogKeyword) continue;
+      final match = matcher.match(line, preferredBrandId: preferredBrandId);
+      if (prices.isEmpty && match == null) continue;
+      if (match == null && prices.isEmpty) continue;
+      if (match == null && prices.length > 1 && !_lineLooksLikeProduct(line))
+        continue;
+      if (usedLines.contains(line)) continue;
+      usedLines.add(line);
+      final qty = _extractQuantity(line, prices, match);
+      int? unitPrice;
+      int total = 0;
+      if (prices.isNotEmpty) {
+        if (prices.length >= 2) {
+          final pair = _unitAndTotal(prices);
+          unitPrice = pair.$1;
+          total = pair.$2;
+        } else {
+          unitPrice = prices.first.value;
+          total = unitPrice * qty;
+        }
+      }
+      String description;
+      String spec = '';
+      String size = '';
+      String catalogId = '';
+      String brandId = preferredBrandId ?? '';
+      String brandName = _brandById(preferredBrandId)?.name ?? '';
+      var needsReview = false;
+      var note = '';
+      if (match != null) {
+        description = match.category.title;
+        spec = match.specLabel;
+        size = match.variant.size;
+        catalogId = '${match.category.id}:${match.variant.id}';
+        brandId = match.brandId;
+        brandName = match.brandName;
+        if (unitPrice == null) {
+          unitPrice = match.price;
+          if (unitPrice != null) {
+            note = 'قیمت از لیست قیمت رسمی جایگزین شد؛ لطفاً تأیید کنید.';
+            needsReview = true;
+          } else {
+            unitPrice = 0;
+            needsReview = true;
+            note = 'قیمت این قلم در لیست رسمی ستاره‌دار است؛ لطفاً قیمت را دستی وارد کنید.';
+          }
+        } else {
+          final catalogPrice = match.price;
+          if (catalogPrice != null && (unitPrice - catalogPrice).abs() > 1) {
+            needsReview = true;
+            note =
+                'قیمت استخراج‌شده با قیمت لیست رسمی (${formatNumber(catalogPrice)} تومان) اختلاف دارد؛ لطفاً بازبینی کنید.';
+            warnings.add(
+              'قیمت «${match.category.title} ${match.variant.size}» با لیست رسمی اختلاف دارد.',
+            );
+          }
+        }
+        total = unitPrice * qty;
+      } else {
+        description = _descriptionFromLine(line, prices);
+        if (description.trim().isEmpty) continue;
+        needsReview = true;
+        unitPrice ??= 0;
+        if (unitPrice == 0) {
+          needsReview = true;
+          note = 'قیمت این قلم در سند خوانده نشد؛ لطفاً دستی وارد کنید.';
+        }
+        total = unitPrice * qty;
+        spec = '';
+      }
+      items.add(
+        InvoiceItem(
+          description: description,
+          size: size,
+          spec: spec,
+          quantity: qty,
+          unit: 'عدد',
+          unitPrice: unitPrice,
+          total: total,
+          catalogId: catalogId,
+          note: note,
+          brandId: brandId,
+          brandName: brandName,
+          needsReview: needsReview,
+        ),
+      );
+      if (items.length >= 80) break;
+    }
+
+    // Fallback: if OCR flattened the whole table into one line, segment by
+    // price tokens and look for a catalog match in each preceding chunk.
+    if (items.isEmpty && priceTokens.isNotEmpty) {
+      final combined = text.replaceAll('\n', ' ');
+      final tokens = _prices(combined);
+      var cursor = 0;
+      for (var i = 0; i < tokens.length && i < 40; i++) {
+        final token = tokens[i];
+        final segment = combined.substring(cursor, token.start).trim();
+        cursor = token.end;
+        if (segment.length < 3) continue;
+        final match = matcher.match(
+          segment,
+          preferredBrandId: preferredBrandId,
+        );
+        if (match == null) continue;
+        final price = match.price ?? token.value;
+        items.add(
+          InvoiceItem(
+            description: match.category.title,
+            size: match.variant.size,
+            spec: match.specLabel,
+            quantity: 1,
+            unit: 'عدد',
+            unitPrice: price,
+            total: price,
+            catalogId: '${match.category.id}:${match.variant.id}',
+            note: 'از متن پیوسته استخراج شد؛ تعداد و قیمت را بازبینی کنید.',
+            brandId: match.brandId,
+            brandName: match.brandName,
+            needsReview: true,
+          ),
+        );
+      }
+    }
+
+    final detectedBrand = _detectBrand(text);
+    final effectiveBrand = detectedBrand ?? preferredBrandId;
+    final brand = _brandById(effectiveBrand);
+
+    final computed = InvoiceTotals.calculate(
+      items: items,
+      discountValue: discountValue,
+      discountType: discountType,
+      taxPercent: taxPercent,
+      shipping: shipping,
+    );
+    if (extractedTotal != null && (extractedTotal - computed.total).abs() > 1) {
+      warnings.add(
+        'جمع کل سند (${formatNumber(extractedTotal)} تومان) با جمع محاسبه‌شده (${formatNumber(computed.total)} تومان) اختلاف دارد؛ لطفاً بازبینی کنید.',
+      );
+    }
+    final unresolved = items.where((item) => item.catalogId.isEmpty).length;
+    if (unresolved > 0) {
+      warnings.add(
+        '${faDigits(unresolved)} قلم به کاتالوگ تطبیق داده نشد و نیازمند بررسی دستی است.',
+      );
+    }
+    final reviewItems = items.where((item) => item.needsReview).length;
+    if (reviewItems > 0) {
+      warnings.add('${faDigits(reviewItems)} قلم نیازمند تأیید کاربر است.');
+    }
+
+    // Deterministic quality: content richness + match ratio + arithmetic
+    // agreement + OCR quality supplied by the engine.
+    var score = 0.0;
+    if (items.isNotEmpty) score += 0.24;
+    if (items.length >= 2) score += 0.08;
+    final matched = items.where((item) => item.catalogId.isNotEmpty).length;
+    if (matched > 0) score += 0.16 + 0.18 * (matched / items.length);
+    if (priceTokens.isNotEmpty) score += 0.10;
+    if (customerPhone.isNotEmpty) score += 0.08;
+    if (customerName.isNotEmpty) score += 0.06;
+    if (invoiceNumber.isNotEmpty) score += 0.05;
+    if (extractedTotal != null && (extractedTotal - computed.total).abs() <= 1)
+      score += 0.07;
+    if (reviewItems > 0)
+      score -= 0.06 + 0.16 * (reviewItems / math.max(1, items.length));
+    if (items.any((item) => item.unitPrice <= 0)) score -= 0.12;
+    score = (score * (0.72 + 0.28 * ocrQuality.clamp(0, 1)))
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final needsAi =
+        items.isEmpty ||
+        priceTokens.isEmpty ||
+        score < 0.50 ||
+        items.every((item) => item.needsReview) ||
+        (priceTokens.isEmpty && items.isEmpty && customerPhone.isEmpty);
+
+    return ExtractionResult(
+      customer: CustomerInfo(
+        name: customerName,
+        phone: customerPhone,
+        address: customerAddress,
+      ),
+      items: items,
+      invoiceNumber: invoiceNumber,
+      documentDate: documentDate,
+      discountValue: discountValue,
+      discountType: discountType,
+      taxPercent: taxPercent,
+      shipping: shipping,
+      extractedTotal: extractedTotal,
+      confidence: score,
+      needsAi: needsAi,
+      engine: engine,
+      rawText: rawText,
+      warnings: warnings,
+      brandId: brand?.slug ?? effectiveBrand,
+      brandName: brand?.name ?? brandNameFallback(effectiveBrand),
+    );
+  }
+
+  String? brandNameFallback(String? id) {
+    if (id == null) return null;
+    for (final brand in brands) {
+      if (brand.slug == id) return brand.name;
+    }
+    return null;
+  }
+
+  static String _cleanLabelValue(String value) {
+    return value
+        .replaceAll(RegExp(r'^(?:نام|آقای|خانم)\s+'), '')
+        .replaceAll(RegExp(r'[\-|:]+$'), '')
+        .trim();
+  }
+
+  static final _categoryKeywordsAll = const <String>{
+    'کپ',
+    'سردنده',
+    'نیپل',
+    'زانو',
+    'زانویی',
+    'تبدیل',
+    'سه راهی',
+    'سه‌راهی',
+    'مانیسمان',
+    'درزدار',
+    'اسپرینگر',
+    'اس جی پی',
+    'nipple',
+    'elbow',
+    'tee',
+    'reducer',
+    'cap',
+    'springer',
+  }.map(normalizeSearch).toSet();
+
+  bool _lineLooksLikeProduct(String line) {
+    final norm = normalizeSearch(line);
+    return _categoryKeywordsAll.any(norm.contains) ||
+        RegExp(r'\d+\s*(?:عدد|شاخه|حلقه|دست)').hasMatch(line);
+  }
+
+  int _extractQuantity(
+    String line,
+    List<_PriceToken> prices,
+    CatalogMatch? match,
+  ) {
+    var without = _withoutPrices(line);
+    if (match != null) {
+      // Remove the matched size so "90" or "45" is not mistaken for quantity.
+      final size = match.variant.size.replaceAll('"', '').trim();
+      if (size.isNotEmpty) {
+        without = without.replaceAll(size, ' ');
+        without = without.replaceAll(size.replaceAll('*', '×'), ' ');
+      }
+    }
+    without = without.replaceAll(RegExp(r'\d{4}[/\-]\d{1,2}[/\-]\d{1,2}'), ' ');
+    without = without.replaceAll(RegExp(r'0?9\d{9}'), ' ');
+    final ints = RegExp(r'(?<![\d])(\d{1,4})(?![\d])')
+        .allMatches(without)
+        .map((m) => int.tryParse(m.group(1)!))
+        .whereType<int>()
+        .where((n) => n > 0 && n <= 1000)
+        .toList();
+    if (prices.length >= 2) {
+      final pair = _unitAndTotal(prices);
+      if (pair.$1 > 0 && pair.$2 % pair.$1 == 0) {
+        final implied = pair.$2 ~/ pair.$1;
+        if (implied >= 1 && implied <= 1000) return implied;
+      }
+      for (final n in ints.reversed) {
+        if (prices.any((p) => p.value == n)) continue;
+        if (prices.last.value == prices[prices.length - 2].value * n) return n;
+      }
+    }
+    // Prefer an explicit "n عدد/شاخه" token.
+    final explicit = RegExp(r'(\d{1,4})\s*(?:عدد|شاخه|حلقه|دست|بسته|متر|کیلو)')
+        .firstMatch(without);
+    if (explicit != null) {
+      final n = int.tryParse(explicit.group(1)!);
+      if (n != null && n > 0) return n;
+    }
+    if (ints.isNotEmpty) {
+      // Choose the first small number that is not a known size-like number.
+      return ints.first;
+    }
+    return 1;
+  }
+
+  (int, int) _unitAndTotal(List<_PriceToken> prices) {
+    if (prices.length == 1) return (prices.first.value, prices.first.value);
+    final a = prices[prices.length - 2].value;
+    final b = prices.last.value;
+    if (a <= 0) return (b, b);
+    if (b % a == 0 && b ~/ a >= 1 && b ~/ a <= 1000) return (a, b);
+    if (a % b == 0 && a ~/ b >= 1 && a ~/ b <= 1000) return (b, a);
+    return (a, b);
+  }
+
+  String _descriptionFromLine(String line, List<_PriceToken> prices) {
+    var text = _withoutPrices(line);
+    text = text.replaceAll(RegExp(r'^\s*[\-\*•\d]+\s*[\.\)\-:]?\s*'), '');
+    text = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    // Drop a trailing bare quantity/unit.
+    text = text.replaceAll(
+      RegExp(r'\s+\d{1,4}\s*(?:عدد|شاخه|حلقه|دست|بسته)?\s*$'),
+      '',
+    );
+    return text.trim();
+  }
+
+  /// Maps an AI JSON object onto the same result shape and verifies every
+  /// price against the catalog. AI-provided prices are preserved, never
+  /// invented; missing prices become explicit review items or verified list
+  /// prices with a review flag.
+  ExtractionResult fromAiJson(
+    Map<String, dynamic> json, {
+    String engine = 'remote-ai',
+    String? preferredBrandId,
+    String rawText = '',
+  }) {
+    final matcher = CatalogMatcher(brands: brands, catalogs: catalogs);
+    final warnings = <String>[];
+    String text(dynamic v) => v?.toString().trim() ?? '';
+    int? toInt(dynamic v) {
+      if (v is num) return v.round();
+      final s = normalizeDigits(v?.toString() ?? '')
+          .replaceAll(RegExp(r'[^0-9]'), '');
+      return int.tryParse(s);
+    }
+
+    final rawItems = json['items'];
+    final items = <InvoiceItem>[];
+    if (rawItems is List) {
+      for (final raw in rawItems) {
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
+        final description = text(map['description']);
+        if (description.isEmpty) continue;
+        final size = text(map['size']);
+        final spec = text(map['spec']);
+        final combined = '$description $size $spec';
+        final match = matcher.match(
+          combined,
+          preferredBrandId: preferredBrandId,
+        );
+        final qty = math.max(1, toInt(map['quantity']) ?? 1);
+        var price = toInt(map['unit_price']) ?? toInt(map['price']);
+        var needsReview = map['needs_review'] == true;
+        var note = '';
+        if (match != null) {
+          if (price == null) {
+            price = match.price;
+            if (price != null) {
+              needsReview = true;
+              note = 'قیمت از لیست رسمی جایگزین شد؛ تأیید کنید.';
+            } else {
+              needsReview = true;
+              note = 'قیمت در لیست رسمی ستاره‌دار است؛ دستی وارد کنید.';
+            }
+          } else if (match.price != null && (price - match.price!).abs() > 1) {
+            needsReview = true;
+            note =
+                'قیمت مدل با قیمت لیست رسمی (${formatNumber(match.price)} تومان) اختلاف دارد.';
+          }
+          items.add(
+            InvoiceItem(
+              description: description,
+              size: size.isNotEmpty ? size : match.variant.size,
+              spec: spec.isNotEmpty ? spec : match.specLabel,
+              quantity: qty,
+              unit: text(map['unit']).isEmpty ? 'عدد' : text(map['unit']),
+              unitPrice: price ?? 0,
+              total: (price ?? 0) * qty,
+              catalogId: '${match.category.id}:${match.variant.id}',
+              note: note,
+              brandId: match.brandId,
+              brandName: match.brandName,
+              needsReview: needsReview || price == null || price == 0,
+            ),
+          );
+        } else {
+          if (price == null || price == 0) needsReview = true;
+          items.add(
+            InvoiceItem(
+              description: description,
+              size: size,
+              spec: spec,
+              quantity: qty,
+              unit: text(map['unit']).isEmpty ? 'عدد' : text(map['unit']),
+              unitPrice: price ?? 0,
+              total: (price ?? 0) * qty,
+              brandId: preferredBrandId ?? '',
+              brandName: _brandById(preferredBrandId)?.name ?? '',
+              note: price == null
+                  ? 'قیمت از تصویر خوانده نشد؛ دستی وارد کنید.'
+                  : 'به کاتالوگ تطبیق داده نشد؛ بررسی کنید.',
+              needsReview: true,
+            ),
+          );
+        }
+      }
+    }
+    if (items.isEmpty) {
+      warnings.add(
+        'مدل هوش مصنوعی قلم قابل‌اتکایی استخراج نکرد؛ لطفاً تصویر را واضح‌تر ثبت کنید یا اقلام را دستی وارد کنید.',
+      );
+    }
+    final discount = toInt(json['discount']) ?? 0;
+    final shipping = toInt(json['shipping']) ?? 0;
+    final taxPercent =
+        double.tryParse(
+          normalizeDigits(text(json['tax_percent']))
+              .replaceAll('%', '')
+              .replaceAll('٪', ''),
+        ) ??
+        0;
+    final computed = InvoiceTotals.calculate(
+      items: items,
+      discountValue: discount,
+      discountType: 'amount',
+      taxPercent: taxPercent,
+      shipping: shipping,
+    );
+    final extractedTotal = toInt(json['total']);
+    if (extractedTotal != null &&
+        items.isNotEmpty &&
+        (extractedTotal - computed.total).abs() > 1) {
+      warnings.add('جمع کل اعلامی مدل با جمع اقلام اختلاف دارد؛ بازبینی کنید.');
+    }
+    final phone = normalizeMobile(text(json['customer_phone']));
+    final brandId = preferredBrandId;
+    var confidence =
+        double.tryParse(normalizeDigits(text(json['confidence']))) ?? 0.78;
+    confidence = confidence.clamp(0.0, 1.0).toDouble();
+    final allReview =
+        items.isNotEmpty &&
+        items.every((item) => item.needsReview || item.unitPrice <= 0);
+    if (allReview) confidence = math.min(confidence, 0.45);
+    final needsAi = items.isEmpty || allReview;
+    return ExtractionResult(
+      customer: CustomerInfo(
+        name: text(json['customer_name']),
+        phone:
+            RegExp(r'^0\d{10}$')
+                .hasMatch(phone.replaceAll(RegExp(r'[^0-9]'), ''))
+            ? phone
+            : '',
+        address: text(json['customer_address']),
+      ),
+      items: items,
+      invoiceNumber: text(json['invoice_number']),
+      documentDate: text(json['date']).isEmpty ? null : text(json['date']),
+      discountValue: discount,
+      discountType: 'amount',
+      taxPercent: taxPercent,
+      shipping: shipping,
+      extractedTotal: extractedTotal,
+      notes: text(json['notes']),
+      confidence: confidence,
+      needsAi: needsAi,
+      engine: engine,
+      rawText: rawText,
+      warnings: warnings,
+      brandId: brandId,
+      brandName: _brandById(brandId)?.name,
+    );
+  }
+
+  String brandNameFor(String? id) => _brandById(id)?.name ?? '';
+
+  /// Exports the prompt shared by remote and local AI fallbacks.
+  static const aiSystemPrompt = '''
+You are an expert Persian proforma-invoice and price-list extraction engine.
+Read the provided image and/or OCR text. Return ONLY one valid JSON object,
+with no markdown, no extra text. Use Latin digits and integer Tomans.
+
+JSON schema:
+{
+  "customer_name": string|null,
+  "customer_phone": string|null,
+  "customer_address": string|null,
+  "invoice_number": string|null,
+  "date": string|null,
+  "items": [
+    {
+      "description": string,
+      "size": string|null,
+      "spec": string|null,
+      "quantity": integer,
+      "unit": string,
+      "unit_price": integer|null,
+      "total": integer|null,
+      "needs_review": boolean
+    }
+  ],
+  "discount": integer|null,
+  "shipping": integer|null,
+  "tax_percent": number|null,
+  "total": integer|null,
+  "notes": string|null,
+  "confidence": number
+}
+
+Rules:
+- NEVER invent a price or a product. If a number is unclear, set the price to
+  null and needs_review=true. Do not guess digits.
+- Each item must be one real row. Preserve the product names, sizes, specs,
+  quantities and currency exactly as shown.
+- If the document uses Persian digits, convert them accurately to Latin digits;
+  if a digit is ambiguous, mark the row needs_review.
+- Only set quantity=1 when the document does not show a quantity.
+- Confidence is 0..1 reflecting how legible the source is.
+- Ignore letterhead slogans, phone numbers of the seller, and marketing text.
+''';
+}

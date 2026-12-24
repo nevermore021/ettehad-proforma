@@ -1,0 +1,1468 @@
+import 'dart:convert';
+
+import 'package:characters/characters.dart';
+
+import '../utils/formatters.dart';
+
+Map<String, dynamic> _map(dynamic value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+List<dynamic> _list(dynamic value) => value is List ? value : const [];
+
+String _str(dynamic value, [String fallback = '']) =>
+    value == null ? fallback : value.toString();
+
+String? _strOrNull(dynamic value) {
+  if (value == null) return null;
+  final text = value.toString().trim();
+  return text.isEmpty ? null : text;
+}
+
+int _int(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.round();
+  if (value is String) {
+    final normalized = normalizeDigits(value)
+        .replaceAll(RegExp(r'[^0-9\-]'), '');
+    return int.tryParse(normalized) ?? fallback;
+  }
+  return fallback;
+}
+
+int? _intOrNull(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.round();
+  if (value is String) {
+    final normalized = normalizeDigits(value)
+        .replaceAll(RegExp(r'[^0-9\-]'), '');
+    if (normalized.isEmpty) return null;
+    return int.tryParse(normalized);
+  }
+  return null;
+}
+
+double _double(dynamic value, [double fallback = 0]) {
+  if (value is num) return value.toDouble();
+  if (value is String) {
+    final normalized = normalizeDigits(value)
+        .replaceAll('٬', '')
+        .replaceAll(',', '')
+        .replaceAll('٫', '.')
+        .trim();
+    return double.tryParse(normalized) ?? fallback;
+  }
+  return fallback;
+}
+
+DateTime? _date(dynamic value) {
+  final text = _strOrNull(value);
+  if (text == null) return null;
+  return DateTime.tryParse(text)?.toLocal();
+}
+
+String _dateOnly(DateTime? value) {
+  if (value == null) return '';
+  return '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+}
+
+// ---------------------------------------------------------------------------
+// Bootstrap / config
+// ---------------------------------------------------------------------------
+
+class OcrModelInfo {
+  const OcrModelInfo({
+    required this.id,
+    required this.label,
+    required this.file,
+    required this.url,
+    required this.size,
+    required this.sha256,
+    this.required = false,
+    this.language = '',
+    this.note = '',
+  });
+
+  final String id;
+  final String label;
+  final String file;
+  final String url;
+  final int size;
+  final String sha256;
+  final bool required;
+  final String language;
+  final String note;
+
+  factory OcrModelInfo.fromJson(Map<String, dynamic> json) => OcrModelInfo(
+    id: _str(json['id'], _str(json['language'])),
+    label: _str(json['label'], 'مدل OCR'),
+    file: _str(json['file'], '${_str(json['id'])}.traineddata'),
+    url: _str(json['url']),
+    size: _int(json['size']),
+    sha256: _str(json['sha256']).toLowerCase(),
+    required: json['required'] == true,
+    language: _str(json['language'], _str(json['id'])),
+    note: _str(json['note']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'label': label,
+    'file': file,
+    'url': url,
+    'size': size,
+    'sha256': sha256,
+    'required': required,
+    'language': language,
+    'note': note,
+  };
+}
+
+class LocalAiModelInfo {
+  const LocalAiModelInfo({
+    required this.id,
+    required this.label,
+    required this.url,
+    required this.size,
+    required this.sha256,
+    this.minAndroidApi = 30,
+    this.abi = 'arm64-v8a',
+    this.license = 'Apache-2.0',
+    this.note = '',
+    this.file = 'model.litertlm',
+    this.repo = '',
+  });
+
+  final String id;
+  final String label;
+  final String url;
+  final int size;
+  final String sha256;
+  final int minAndroidApi;
+  final String abi;
+  final String license;
+  final String note;
+  final String file;
+  final String repo;
+
+  factory LocalAiModelInfo.fromJson(Map<String, dynamic> json) =>
+      LocalAiModelInfo(
+        id: _str(json['id'], 'gemma-4-e2b'),
+        label: _str(json['label'], 'Gemma 4 E2B (محلی)'),
+        url: _str(json['url']),
+        size: _int(json['size']),
+        sha256: _str(json['sha256']).toLowerCase(),
+        minAndroidApi: _int(json['min_android_api'], 30),
+        abi: _str(json['abi'], 'arm64-v8a'),
+        license: _str(json['license'], 'Apache-2.0'),
+        note: _str(json['note']),
+        file: _str(json['file'], 'gemma-4-E2B-it.litertlm'),
+        repo: _str(json['repo']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'label': label,
+    'url': url,
+    'size': size,
+    'sha256': sha256,
+    'min_android_api': minAndroidApi,
+    'abi': abi,
+    'license': license,
+    'note': note,
+    'file': file,
+    'repo': repo,
+  };
+}
+
+class RemoteAiInfo {
+  const RemoteAiInfo({
+    this.enabled = false,
+    this.provider = '',
+    this.model = '',
+  });
+
+  final bool enabled;
+  final String provider;
+  final String model;
+
+  factory RemoteAiInfo.fromJson(Map<String, dynamic> json) => RemoteAiInfo(
+    enabled: json['enabled'] == true,
+    provider: _str(json['provider']),
+    model: _str(json['model']),
+  );
+}
+
+class ModelsConfig {
+  const ModelsConfig({
+    this.ocr = const [],
+    this.localAi = const [],
+    this.remoteAi = const RemoteAiInfo(),
+  });
+
+  final List<OcrModelInfo> ocr;
+  final List<LocalAiModelInfo> localAi;
+  final RemoteAiInfo remoteAi;
+
+  factory ModelsConfig.fromJson(Map<String, dynamic> json) => ModelsConfig(
+    ocr: _list(json['ocr'])
+        .map((e) => OcrModelInfo.fromJson(_map(e)))
+        .toList(growable: false),
+    localAi: _list(json['local_ai'])
+        .map((e) => LocalAiModelInfo.fromJson(_map(e)))
+        .toList(growable: false),
+    remoteAi: RemoteAiInfo.fromJson(_map(json['remote_ai'])),
+  );
+
+  ModelsConfig copyWith({
+    List<OcrModelInfo>? ocr,
+    List<LocalAiModelInfo>? localAi,
+    RemoteAiInfo? remoteAi,
+  }) => ModelsConfig(
+    ocr: ocr ?? this.ocr,
+    localAi: localAi ?? this.localAi,
+    remoteAi: remoteAi ?? this.remoteAi,
+  );
+}
+
+class CatalogSummary {
+  const CatalogSummary({
+    this.version = '',
+    this.listNo = '',
+    this.sourceDate = '',
+    this.currency = 'IRT',
+    this.variantCount = 0,
+    this.categoryCount = 0,
+    this.status = '',
+    this.title = '',
+  });
+
+  final String version;
+  final String listNo;
+  final String sourceDate;
+  final String currency;
+  final int variantCount;
+  final int categoryCount;
+  final String status;
+  final String title;
+
+  bool get hasPriceList => variantCount > 0;
+
+  factory CatalogSummary.fromJson(Map<String, dynamic> json) => CatalogSummary(
+    version: _str(json['version']),
+    listNo: _str(json['list_no']),
+    sourceDate: _str(json['source_date']),
+    currency: _str(json['currency'], 'IRT'),
+    variantCount: _int(json['variant_count']),
+    categoryCount: _int(json['category_count']),
+    status: _str(json['status'], _str(json['verification_status'])),
+    title: _str(json['title']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'version': version,
+    'list_no': listNo,
+    'source_date': sourceDate,
+    'currency': currency,
+    'variant_count': variantCount,
+    'category_count': categoryCount,
+    'status': status,
+    'title': title,
+  };
+}
+
+class AppConfig {
+  const AppConfig({
+    this.appName = 'پیش‌فاکتور',
+    this.brandName = 'آذین نیو پایپ ایران',
+    this.minAndroidApi = 24,
+    this.defaultCatalog = const CatalogSummary(),
+    this.models = const ModelsConfig(),
+    this.endpoints = const {},
+  });
+
+  final String appName;
+  final String brandName;
+  final int minAndroidApi;
+  final CatalogSummary defaultCatalog;
+  final ModelsConfig models;
+  final Map<String, String> endpoints;
+
+  factory AppConfig.fromJson(Map<String, dynamic> json) {
+    final app = _map(json['app']);
+    final models = _map(json['models']);
+    final endpoints = _map(json['endpoints'])
+        .map((key, value) => MapEntry(key, _str(value)));
+    final remote = _map(models['remote_ai']);
+    return AppConfig(
+      appName: _str(app['name'], 'پیش‌فاکتور'),
+      brandName: _str(app['brand'], 'آذین نیو پایپ ایران'),
+      minAndroidApi: _int(app['min_android_api'], 24),
+      defaultCatalog: CatalogSummary.fromJson(_map(json['catalog'])),
+      models: ModelsConfig.fromJson(models),
+      endpoints: endpoints,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'app': {
+      'name': appName,
+      'brand': brandName,
+      'min_android_api': minAndroidApi,
+    },
+    'catalog': defaultCatalog.toJson(),
+    'models': {
+      'ocr': models.ocr.map((e) => e.toJson()).toList(),
+      'local_ai': models.localAi.map((e) => e.toJson()).toList(),
+      'remote_ai': {
+        'enabled': models.remoteAi.enabled,
+        'provider': models.remoteAi.provider,
+        'model': models.remoteAi.model,
+      },
+    },
+    'endpoints': endpoints,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Brands & catalog
+// ---------------------------------------------------------------------------
+
+class Brand {
+  const Brand({
+    required this.id,
+    required this.slug,
+    required this.name,
+    this.nameEn = '',
+    this.tagline = '',
+    this.description = '',
+    this.website = '',
+    this.colorHex = '#2D8CFF',
+    this.verificationStatus = '',
+    this.catalog = const CatalogSummary(),
+    this.logoUrl = '',
+  });
+
+  final String id;
+  final String slug;
+  final String name;
+  final String nameEn;
+  final String tagline;
+  final String description;
+  final String website;
+  final String colorHex;
+  final String verificationStatus;
+  final CatalogSummary catalog;
+  final String logoUrl;
+
+  bool get hasPriceList => catalog.variantCount > 0;
+
+  factory Brand.fromJson(Map<String, dynamic> json) {
+    final summary = CatalogSummary.fromJson(_map(json['catalog']));
+    return Brand(
+      id: _str(json['id'], _str(json['slug'])),
+      slug: _str(json['slug'], _str(json['id'])),
+      name: _str(json['name'], 'برند'),
+      nameEn: _str(json['name_en']),
+      tagline: _str(json['tagline']),
+      description: _str(json['description']),
+      website: _str(json['website']),
+      colorHex: _str(json['color'], '#2D8CFF'),
+      verificationStatus: _str(json['verification_status'], summary.status),
+      catalog: summary,
+      logoUrl: _str(json['logo_url']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'slug': slug,
+    'name': name,
+    'name_en': nameEn,
+    'tagline': tagline,
+    'description': description,
+    'website': website,
+    'color': colorHex,
+    'verification_status': verificationStatus,
+    'catalog': catalog.toJson(),
+    'logo_url': logoUrl,
+  };
+}
+
+class PriceColumn {
+  const PriceColumn({required this.key, required this.label});
+  final String key;
+  final String label;
+
+  factory PriceColumn.fromJson(Map<String, dynamic> json) => PriceColumn(
+    key: _str(json['key']),
+    label: _str(json['label'], _str(json['key'])),
+  );
+
+  Map<String, dynamic> toJson() => {'key': key, 'label': label};
+}
+
+class CatalogVariant {
+  const CatalogVariant({
+    required this.id,
+    required this.size,
+    this.bagCount,
+    this.rangeFrom,
+    this.rangeTo,
+    this.prices = const {},
+    this.sourceSize,
+    this.length,
+    this.note = '',
+  });
+
+  final String id;
+  final String size;
+  final int? bagCount;
+  final String? rangeFrom;
+  final String? rangeTo;
+  final Map<String, int?> prices;
+  final String? sourceSize;
+  final String? length;
+  final String note;
+
+  bool get isRange => rangeFrom != null && rangeTo != null;
+
+  bool get hasAnyPrice => prices.values.any((value) => value != null);
+
+  int? get minPrice {
+    final values = prices.values.whereType<int>();
+    if (values.isEmpty) return null;
+    return values.reduce((a, b) => a < b ? a : b);
+  }
+
+  int? get maxPrice {
+    final values = prices.values.whereType<int>();
+    if (values.isEmpty) return null;
+    return values.reduce((a, b) => a > b ? a : b);
+  }
+
+  factory CatalogVariant.fromJson(Map<String, dynamic> json) {
+    final rawPrices = _map(json['prices']);
+    return CatalogVariant(
+      id: _str(json['id']),
+      size: _str(json['size'], _str(json['range_from'])),
+      bagCount: _intOrNull(json['bag_count']),
+      rangeFrom: _strOrNull(json['range_from']),
+      rangeTo: _strOrNull(json['range_to']),
+      prices: rawPrices.map((key, value) => MapEntry(key, _intOrNull(value))),
+      sourceSize: _strOrNull(json['source_size']),
+      length: _strOrNull(json['length']),
+      note: _str(json['note']),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'size': size,
+    if (bagCount != null) 'bag_count': bagCount,
+    if (rangeFrom != null) 'range_from': rangeFrom,
+    if (rangeTo != null) 'range_to': rangeTo,
+    'prices': prices,
+    if (sourceSize != null) 'source_size': sourceSize,
+    if (length != null) 'length': length,
+    if (note.isNotEmpty) 'note': note,
+  };
+}
+
+class CatalogCategory {
+  const CatalogCategory({
+    required this.id,
+    required this.title,
+    this.titleEn = '',
+    this.group = '',
+    this.description = '',
+    this.unit = 'عدد',
+    this.columns = const [],
+    this.variants = const [],
+  });
+
+  final String id;
+  final String title;
+  final String titleEn;
+  final String group;
+  final String description;
+  final String unit;
+  final List<PriceColumn> columns;
+  final List<CatalogVariant> variants;
+
+  bool get hasAnyPrice => variants.any((variant) => variant.hasAnyPrice);
+
+  factory CatalogCategory.fromJson(Map<String, dynamic> json) =>
+      CatalogCategory(
+        id: _str(json['id']),
+        title: _str(json['title'], _str(json['id'])),
+        titleEn: _str(json['title_en']),
+        group: _str(json['group']),
+        description: _str(json['description']),
+        unit: _str(json['unit'], 'عدد'),
+        columns: _list(json['columns'])
+            .map((e) => PriceColumn.fromJson(_map(e)))
+            .toList(growable: false),
+        variants: _list(json['variants'])
+            .map((e) => CatalogVariant.fromJson(_map(e)))
+            .toList(growable: false),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'title_en': titleEn,
+    'group': group,
+    'description': description,
+    'unit': unit,
+    'columns': columns.map((e) => e.toJson()).toList(),
+    'variants': variants.map((e) => e.toJson()).toList(),
+  };
+}
+
+class CatalogSource {
+  const CatalogSource({
+    this.site = '',
+    this.pdfUrl = '',
+    this.fileName = '',
+    this.sha256 = '',
+    this.pages = 0,
+    this.extractedAt = '',
+  });
+
+  final String site;
+  final String pdfUrl;
+  final String fileName;
+  final String sha256;
+  final int pages;
+  final String extractedAt;
+
+  factory CatalogSource.fromJson(Map<String, dynamic> json) => CatalogSource(
+    site: _str(json['site']),
+    pdfUrl: _str(json['pdf_url']),
+    fileName: _str(json['file_name']),
+    sha256: _str(json['sha256']),
+    pages: _int(json['pages']),
+    extractedAt: _str(json['extracted_at']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'site': site,
+    'pdf_url': pdfUrl,
+    'file_name': fileName,
+    'sha256': sha256,
+    'pages': pages,
+    'extracted_at': extractedAt,
+  };
+}
+
+class Catalog {
+  const Catalog({
+    this.schemaVersion = 1,
+    this.brandId = 'iran-ettehad',
+    this.version = '',
+    this.title = '',
+    this.brand = '',
+    this.supplier = '',
+    this.listNo = '',
+    this.sourceDate = '',
+    this.sourceDateGregorian = '',
+    this.currency = 'IRT',
+    this.currencyLabel = 'تومان',
+    this.priceBasis = '',
+    this.notes = const [],
+    this.source = const CatalogSource(),
+    this.categories = const [],
+    this.verificationStatus = '',
+  });
+
+  final int schemaVersion;
+  final String brandId;
+  final String version;
+  final String title;
+  final String brand;
+  final String supplier;
+  final String listNo;
+  final String sourceDate;
+  final String sourceDateGregorian;
+  final String currency;
+  final String currencyLabel;
+  final String priceBasis;
+  final List<String> notes;
+  final CatalogSource source;
+  final List<CatalogCategory> categories;
+  final String verificationStatus;
+
+  bool get isEmpty => categories.every((category) => category.variants.isEmpty);
+
+  bool get hasPrices =>
+      categories.any((category) => category.variants.any((v) => v.hasAnyPrice));
+
+  int get variantCount =>
+      categories.fold(0, (sum, category) => sum + category.variants.length);
+
+  int get pricedCellCount => categories.fold(
+    0,
+    (sum, category) =>
+        sum +
+        category.variants.fold(
+          0,
+          (inner, variant) =>
+              inner +
+              variant.prices.values.where((price) => price != null).length,
+        ),
+  );
+
+  CatalogSummary get summary => CatalogSummary(
+    version: version,
+    listNo: listNo,
+    sourceDate: sourceDate,
+    currency: currency,
+    variantCount: variantCount,
+    categoryCount: categories.length,
+    status: verificationStatus,
+    title: title,
+  );
+
+  factory Catalog.fromJson(Map<String, dynamic> json) => Catalog(
+    schemaVersion: _int(json['schema_version'], 1),
+    brandId: _str(json['brand_id'], _str(json['brand_slug'], 'iran-ettehad')),
+    version: _str(json['version']),
+    title: _str(json['title']),
+    brand: _str(json['brand']),
+    supplier: _str(json['supplier']),
+    listNo: _str(json['list_no']),
+    sourceDate: _str(json['source_date']),
+    sourceDateGregorian: _str(json['source_date_gregorian']),
+    currency: _str(json['currency'], 'IRT'),
+    currencyLabel: _str(json['currency_label'], 'تومان'),
+    priceBasis: _str(json['price_basis']),
+    notes: _list(json['notes']).map((e) => _str(e)).toList(growable: false),
+    source: CatalogSource.fromJson(_map(json['source'])),
+    categories: _list(json['categories'])
+        .map((e) => CatalogCategory.fromJson(_map(e)))
+        .toList(growable: false),
+    verificationStatus: _str(json['verification_status']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'schema_version': schemaVersion,
+    'brand_id': brandId,
+    'version': version,
+    'title': title,
+    'brand': brand,
+    'supplier': supplier,
+    'list_no': listNo,
+    'source_date': sourceDate,
+    'source_date_gregorian': sourceDateGregorian,
+    'currency': currency,
+    'currency_label': currencyLabel,
+    'price_basis': priceBasis,
+    'notes': notes,
+    'source': source.toJson(),
+    'categories': categories.map((e) => e.toJson()).toList(),
+    'verification_status': verificationStatus,
+  };
+}
+
+class CatalogHit {
+  const CatalogHit({required this.category, required this.variant});
+  final CatalogCategory category;
+  final CatalogVariant variant;
+
+  String get key => '${category.id}:${variant.id}';
+}
+
+/// Tolerant Persian/English search across category titles, garment sizes and
+/// price column labels. Results are cheap to compute for the 167-variant bank.
+List<CatalogHit> searchCatalog(
+  Catalog catalog,
+  String query, {
+  String? categoryId,
+  String sort = 'relevance',
+}) {
+  final normalizedQuery = normalizeSearch(query);
+  final tokens = normalizedQuery
+      .split(' ')
+      .where((token) => token.isNotEmpty)
+      .toList(growable: false);
+  final hits = <CatalogHit>[];
+  for (final category in catalog.categories) {
+    if (categoryId != null &&
+        categoryId != 'all' &&
+        category.id != categoryId) {
+      continue;
+    }
+    final categoryText = normalizeSearch(
+      '${category.title} ${category.titleEn} ${category.group} ${category.description}',
+    );
+    for (final variant in category.variants) {
+      final priceLabels = category.columns.map((c) => c.label).join(' ');
+      final haystack = normalizeSearch(
+        '${category.title} ${category.titleEn} ${category.group} '
+        '${variant.size} ${variant.rangeFrom ?? ''} ${variant.rangeTo ?? ''} '
+        '${variant.id.replaceAll('-', ' ')} $priceLabels',
+      );
+      final haystackCompact = haystack.replaceAll(' ', '');
+      var score = 0;
+      if (tokens.isEmpty) {
+        score = 1;
+      } else {
+        var allMatch = true;
+        for (final token in tokens) {
+          final tokenCompact = token.replaceAll(' ', '');
+          var tokenScore = 0;
+          if (haystack.contains(token) ||
+              haystackCompact.contains(tokenCompact)) {
+            tokenScore = 3;
+          } else if (categoryText.contains(token) ||
+              categoryText.replaceAll(' ', '').contains(tokenCompact)) {
+            tokenScore = 2;
+          } else if (token.length > 2 &&
+              _isSubsequence(token, haystack.replaceAll(' ', ''))) {
+            tokenScore = 1;
+          }
+          if (tokenScore == 0) {
+            allMatch = false;
+            break;
+          }
+          score += tokenScore;
+        }
+        if (!allMatch) continue;
+      }
+      if (variant.hasAnyPrice) score += 1;
+      hits.add(CatalogHit(category: category, variant: variant));
+      // Store score in a side lookup keyed by object position; sorting below.
+      _scores[_identityKey(category, variant)] = score;
+    }
+  }
+  if (sort == 'price_asc' || sort == 'price_desc') {
+    hits.sort((a, b) {
+      final pa = a.variant.minPrice ?? 1 << 62;
+      final pb = b.variant.minPrice ?? 1 << 62;
+      return sort == 'price_asc' ? pa.compareTo(pb) : pb.compareTo(pa);
+    });
+  } else if (sort == 'relevance' && normalizedQuery.isNotEmpty) {
+    hits.sort(
+      (a, b) => (_scores[_identityKey(b.category, b.variant)] ?? 0).compareTo(
+        _scores[_identityKey(a.category, a.variant)] ?? 0,
+      ),
+    );
+  }
+  return hits;
+}
+
+final Map<String, int> _scores = <String, int>{};
+
+String _identityKey(CatalogCategory category, CatalogVariant variant) =>
+    '${category.id}::${variant.id}';
+
+bool _isSubsequence(String needle, String haystack) {
+  var index = 0;
+  for (var i = 0; i < haystack.length && index < needle.length; i++) {
+    if (haystack.codeUnitAt(i) == needle.codeUnitAt(index)) index++;
+  }
+  return index == needle.length;
+}
+
+// ---------------------------------------------------------------------------
+// User & invoice
+// ---------------------------------------------------------------------------
+
+class AppUser {
+  const AppUser({
+    required this.id,
+    required this.name,
+    required this.mobile,
+    this.company = '',
+    this.role = 'azin_customer',
+    this.createdAt,
+  });
+
+  final int id;
+  final String name;
+  final String mobile;
+  final String company;
+  final String role;
+  final DateTime? createdAt;
+
+  String get initials {
+    final clean = name.trim();
+    if (clean.isEmpty) return 'ک';
+    final parts = clean.split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return '${parts.first.characters.first}${parts[1].characters.first}';
+    }
+    return clean.characters.take(2).toString();
+  }
+
+  factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
+    id: _int(json['id']),
+    name: _str(json['name'], _str(json['display_name'], 'کاربر')),
+    mobile: normalizeMobile(_str(json['mobile'])),
+    company: _str(json['company']),
+    role: _str(json['role'], 'azin_customer'),
+    createdAt: _date(json['created_at'] ?? json['registered']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'mobile': mobile,
+    'company': company,
+    'role': role,
+    if (createdAt != null) 'created_at': createdAt!.toIso8601String(),
+  };
+}
+
+class CustomerInfo {
+  const CustomerInfo({this.name = '', this.phone = '', this.address = ''});
+  final String name;
+  final String phone;
+  final String address;
+
+  bool get isNotEmpty =>
+      name.trim().isNotEmpty ||
+      phone.trim().isNotEmpty ||
+      address.trim().isNotEmpty;
+
+  factory CustomerInfo.fromJson(Map<String, dynamic> json) => CustomerInfo(
+    name: _str(json['name']),
+    phone: _str(json['phone']),
+    address: _str(json['address']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name.trim(),
+    'phone': normalizeMobile(phone),
+    'address': address.trim(),
+  };
+
+  CustomerInfo copyWith({String? name, String? phone, String? address}) =>
+      CustomerInfo(
+        name: name ?? this.name,
+        phone: phone ?? this.phone,
+        address: address ?? this.address,
+      );
+}
+
+class InvoiceItem {
+  const InvoiceItem({
+    required this.description,
+    this.size = '',
+    this.spec = '',
+    this.quantity = 1,
+    this.unit = 'عدد',
+    required this.unitPrice,
+    int? total,
+    this.catalogId = '',
+    this.note = '',
+    this.brandId = '',
+    this.brandName = '',
+    this.needsReview = false,
+  }) : total = total ?? quantity * unitPrice;
+
+  final String description;
+  final String size;
+  final String spec;
+  final int quantity;
+  final String unit;
+  final int unitPrice;
+  final int total;
+  final String catalogId;
+  final String note;
+  final String brandId;
+  final String brandName;
+  final bool needsReview;
+
+  factory InvoiceItem.fromJson(Map<String, dynamic> json) {
+    final quantity = _int(json['quantity'], 1);
+    final unitPrice = _int(json['unit_price']);
+    final total = _intOrNull(json['total']) ?? quantity * unitPrice;
+    return InvoiceItem(
+      description: _str(json['description']),
+      size: _str(json['size']),
+      spec: _str(json['spec']),
+      quantity: quantity,
+      unit: _str(json['unit'], 'عدد'),
+      unitPrice: unitPrice,
+      total: total,
+      catalogId: _str(json['catalog_id']),
+      note: _str(json['note']),
+      brandId: _str(json['brand_id']),
+      brandName: _str(json['brand_name']),
+      needsReview: json['needs_review'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'description': description.trim(),
+    'size': size.trim(),
+    'spec': spec.trim(),
+    'quantity': quantity,
+    'unit': unit.trim().isEmpty ? 'عدد' : unit.trim(),
+    'unit_price': unitPrice,
+    'total': total,
+    'catalog_id': catalogId,
+    'note': note.trim(),
+    'brand_id': brandId,
+    'brand_name': brandName,
+    if (needsReview) 'needs_review': true,
+  };
+
+  InvoiceItem copyWith({
+    String? description,
+    String? size,
+    String? spec,
+    int? quantity,
+    String? unit,
+    int? unitPrice,
+    int? total,
+    String? catalogId,
+    String? note,
+    String? brandId,
+    String? brandName,
+    bool? needsReview,
+  }) {
+    final q = quantity ?? this.quantity;
+    final p = unitPrice ?? this.unitPrice;
+    return InvoiceItem(
+      description: description ?? this.description,
+      size: size ?? this.size,
+      spec: spec ?? this.spec,
+      quantity: q,
+      unit: unit ?? this.unit,
+      unitPrice: p,
+      total: total ?? q * p,
+      catalogId: catalogId ?? this.catalogId,
+      note: note ?? this.note,
+      brandId: brandId ?? this.brandId,
+      brandName: brandName ?? this.brandName,
+      needsReview: needsReview ?? this.needsReview,
+    );
+  }
+}
+
+class InvoiceTotals {
+  const InvoiceTotals({
+    required this.subtotal,
+    required this.discountAmount,
+    required this.taxable,
+    required this.shipping,
+    required this.taxAmount,
+    required this.total,
+  });
+
+  final int subtotal;
+  final int discountAmount;
+  final int taxable;
+  final int shipping;
+  final int taxAmount;
+  final int total;
+
+  /// Single source of truth for invoice arithmetic. Mirrored by the backend.
+  factory InvoiceTotals.calculate({
+    required List<InvoiceItem> items,
+    required int discountValue,
+    required String discountType,
+    required double taxPercent,
+    required int shipping,
+  }) {
+    var subtotal = 0;
+    for (final item in items) {
+      final qty = item.quantity < 0 ? 0 : item.quantity;
+      final price = item.unitPrice < 0 ? 0 : item.unitPrice;
+      subtotal += qty * price;
+    }
+    final safeDiscount = discountValue < 0 ? 0 : discountValue;
+    int discountAmount;
+    if (discountType == 'percent') {
+      final percent = safeDiscount > 100 ? 100 : safeDiscount;
+      discountAmount = (subtotal * percent / 100).round();
+    } else {
+      discountAmount = safeDiscount > subtotal ? subtotal : safeDiscount;
+    }
+    final safeShipping = shipping < 0 ? 0 : shipping;
+    final taxable = subtotal - discountAmount + safeShipping;
+    final safeTax = taxPercent.isFinite
+        ? taxPercent.clamp(0, 100).toDouble()
+        : 0.0;
+    final taxAmount = (taxable * safeTax / 100).round();
+    return InvoiceTotals(
+      subtotal: subtotal,
+      discountAmount: discountAmount,
+      taxable: taxable,
+      shipping: safeShipping,
+      taxAmount: taxAmount,
+      total: taxable + taxAmount,
+    );
+  }
+}
+
+class Invoice {
+  const Invoice({
+    required this.id,
+    required this.number,
+    this.userId = 0,
+    this.status = 'issued',
+    this.currency = 'IRT',
+    this.brandId = '',
+    this.brandName = '',
+    this.priceListVersion = '',
+    this.customer = const CustomerInfo(),
+    this.items = const [],
+    this.subtotal = 0,
+    this.discountValue = 0,
+    this.discountType = 'amount',
+    this.discountAmount = 0,
+    this.taxPercent = 0,
+    this.taxAmount = 0,
+    this.shipping = 0,
+    this.total = 0,
+    this.notes = '',
+    this.validUntil,
+    this.source = 'manual',
+    this.pdfUrl = '',
+    this.meta = const {},
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final int id;
+  final String number;
+  final int userId;
+  final String status;
+  final String currency;
+  final String brandId;
+  final String brandName;
+  final String priceListVersion;
+  final CustomerInfo customer;
+  final List<InvoiceItem> items;
+  final int subtotal;
+  final int discountValue;
+  final String discountType;
+  final int discountAmount;
+  final double taxPercent;
+  final int taxAmount;
+  final int shipping;
+  final int total;
+  final String notes;
+  final DateTime? validUntil;
+  final String source;
+  final String pdfUrl;
+  final Map<String, dynamic> meta;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  bool get isDraft => status == 'draft';
+  bool get hasPdf => pdfUrl.trim().isNotEmpty;
+
+  InvoiceTotals get totals => InvoiceTotals(
+    subtotal: subtotal,
+    discountAmount: discountAmount,
+    taxable: subtotal - discountAmount + shipping,
+    shipping: shipping,
+    taxAmount: taxAmount,
+    total: total,
+  );
+
+  factory Invoice.fromJson(Map<String, dynamic> json) => Invoice(
+    id: _int(json['id']),
+    number: _str(json['number']),
+    userId: _int(json['user_id']),
+    status: _str(json['status'], 'issued'),
+    currency: _str(json['currency'], 'IRT'),
+    brandId: _str(json['brand_id']),
+    brandName: _str(json['brand_name']),
+    priceListVersion: _str(json['price_list_version']),
+    customer: CustomerInfo.fromJson(_map(json['customer'])),
+    items: _list(json['items'])
+        .map((e) => InvoiceItem.fromJson(_map(e)))
+        .toList(growable: false),
+    subtotal: _int(json['subtotal']),
+    discountValue: _int(json['discount_value'] ?? json['discount']),
+    discountType: _str(json['discount_type'], 'amount'),
+    discountAmount: _int(json['discount_amount']),
+    taxPercent: _double(json['tax_percent']),
+    taxAmount: _int(json['tax_amount']),
+    shipping: _int(json['shipping']),
+    total: _int(json['total']),
+    notes: _str(json['notes']),
+    validUntil: _date(json['valid_until']),
+    source: _str(json['source'], 'manual'),
+    pdfUrl: _str(json['pdf_url']),
+    meta: _map(json['meta']),
+    createdAt: _date(json['created_at']),
+    updatedAt: _date(json['updated_at']),
+  );
+
+  Invoice copyWith({
+    int? id,
+    String? number,
+    String? status,
+    String? pdfUrl,
+    DateTime? updatedAt,
+    int? total,
+    int? subtotal,
+    int? discountAmount,
+    int? taxAmount,
+  }) => Invoice(
+    id: id ?? this.id,
+    number: number ?? this.number,
+    userId: userId,
+    status: status ?? this.status,
+    currency: currency,
+    brandId: brandId,
+    brandName: brandName,
+    priceListVersion: priceListVersion,
+    customer: customer,
+    items: items,
+    subtotal: subtotal ?? this.subtotal,
+    discountValue: discountValue,
+    discountType: discountType,
+    discountAmount: discountAmount ?? this.discountAmount,
+    taxPercent: taxPercent,
+    taxAmount: taxAmount ?? this.taxAmount,
+    shipping: shipping,
+    total: total ?? this.total,
+    notes: notes,
+    validUntil: validUntil,
+    source: source,
+    pdfUrl: pdfUrl ?? this.pdfUrl,
+    meta: meta,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+}
+
+/// Editable invoice form state; [toPayload] is the exact request body.
+class InvoiceDraft {
+  InvoiceDraft({
+    this.id,
+    this.number = '',
+    this.status = 'issued',
+    this.brandId = '',
+    this.brandName = '',
+    this.priceListVersion = '',
+    CustomerInfo customer = const CustomerInfo(),
+    List<InvoiceItem> items = const [],
+    this.discountValue = 0,
+    this.discountType = 'amount',
+    this.taxPercent = 0,
+    this.shipping = 0,
+    this.notes = '',
+    this.validUntil,
+    this.source = 'manual',
+    Map<String, dynamic>? meta,
+  }) : customer = customer,
+       items = List<InvoiceItem>.from(items),
+       meta = Map<String, dynamic>.from(meta ?? const {});
+
+  int? id;
+  String number;
+  String status;
+  String brandId;
+  String brandName;
+  String priceListVersion;
+  CustomerInfo customer;
+  List<InvoiceItem> items;
+  int discountValue;
+  String discountType;
+  double taxPercent;
+  int shipping;
+  String notes;
+  DateTime? validUntil;
+  String source;
+  Map<String, dynamic> meta;
+
+  InvoiceTotals get totals => InvoiceTotals.calculate(
+    items: items,
+    discountValue: discountValue,
+    discountType: discountType,
+    taxPercent: taxPercent,
+    shipping: shipping,
+  );
+
+  factory InvoiceDraft.fromInvoice(Invoice invoice) => InvoiceDraft(
+    id: invoice.id,
+    number: invoice.number,
+    status: invoice.status,
+    brandId: invoice.brandId,
+    brandName: invoice.brandName,
+    priceListVersion: invoice.priceListVersion,
+    customer: invoice.customer,
+    items: invoice.items,
+    discountValue: invoice.discountValue,
+    discountType: invoice.discountType,
+    taxPercent: invoice.taxPercent,
+    shipping: invoice.shipping,
+    notes: invoice.notes,
+    validUntil: invoice.validUntil,
+    source: invoice.source,
+    meta: invoice.meta,
+  );
+
+  factory InvoiceDraft.fromJson(Map<String, dynamic> json) => InvoiceDraft(
+    id: _intOrNull(json['id']),
+    number: _str(json['number']),
+    status: _str(json['status'], 'issued'),
+    brandId: _str(json['brand_id']),
+    brandName: _str(json['brand_name']),
+    priceListVersion: _str(json['price_list_version']),
+    customer: CustomerInfo.fromJson(_map(json['customer'])),
+    items: _list(json['items'])
+        .map((e) => InvoiceItem.fromJson(_map(e)))
+        .toList(),
+    discountValue: _int(json['discount_value'] ?? json['discount']),
+    discountType: _str(json['discount_type'], 'amount'),
+    taxPercent: _double(json['tax_percent']),
+    shipping: _int(json['shipping']),
+    notes: _str(json['notes']),
+    validUntil: _date(json['valid_until']),
+    source: _str(json['source'], 'manual'),
+    meta: _map(json['meta']),
+  );
+
+  Map<String, dynamic> toPayload() => {
+    'number': number.trim(),
+    'status': status == 'draft' ? 'draft' : 'issued',
+    'brand_id': brandId,
+    'brand_name': brandName,
+    'price_list_version': priceListVersion,
+    'customer': customer.toJson(),
+    'items': items.map((item) => item.toJson()).toList(),
+    'discount': discountValue < 0 ? 0 : discountValue,
+    'discount_type': discountType == 'percent' ? 'percent' : 'amount',
+    'tax_percent': taxPercent.isFinite ? taxPercent.clamp(0, 100) : 0,
+    'shipping': shipping < 0 ? 0 : shipping,
+    'notes': notes.trim(),
+    'valid_until': validUntil == null ? null : _dateOnly(validUntil),
+    'source': source,
+    'meta': meta,
+  };
+
+  Map<String, dynamic> toJson() => {...toPayload(), if (id != null) 'id': id};
+
+  InvoiceDraft copyWith({
+    int? id,
+    String? number,
+    String? status,
+    String? brandId,
+    String? brandName,
+    String? priceListVersion,
+    CustomerInfo? customer,
+    List<InvoiceItem>? items,
+    int? discountValue,
+    String? discountType,
+    double? taxPercent,
+    int? shipping,
+    String? notes,
+    DateTime? validUntil,
+    bool clearValidUntil = false,
+    String? source,
+    Map<String, dynamic>? meta,
+  }) => InvoiceDraft(
+    id: id ?? this.id,
+    number: number ?? this.number,
+    status: status ?? this.status,
+    brandId: brandId ?? this.brandId,
+    brandName: brandName ?? this.brandName,
+    priceListVersion: priceListVersion ?? this.priceListVersion,
+    customer: customer ?? this.customer,
+    items: items ?? this.items,
+    discountValue: discountValue ?? this.discountValue,
+    discountType: discountType ?? this.discountType,
+    taxPercent: taxPercent ?? this.taxPercent,
+    shipping: shipping ?? this.shipping,
+    notes: notes ?? this.notes,
+    validUntil: clearValidUntil ? null : (validUntil ?? this.validUntil),
+    source: source ?? this.source,
+    meta: meta ?? this.meta,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Leads, notifications, updates
+// ---------------------------------------------------------------------------
+
+enum LeadChannel {
+  sms('sms', 'پیامک', 'پیامک به شماره ثبت‌شده'),
+  whatsapp('whatsapp', 'واتساپ', 'ارسال فایل از طریق واتساپ'),
+  bale('bale', 'ربات بله', 'ارسال از طریق ربات بله');
+
+  const LeadChannel(this.value, this.label, this.hint);
+  final String value;
+  final String label;
+  final String hint;
+}
+
+class LeadDraft {
+  const LeadDraft({
+    required this.mobile,
+    this.name = '',
+    this.brandId = '',
+    this.brandName = '',
+    this.channel = LeadChannel.sms,
+    this.note = '',
+    this.consent = false,
+  });
+
+  final String mobile;
+  final String name;
+  final String brandId;
+  final String brandName;
+  final LeadChannel channel;
+  final String note;
+  final bool consent;
+
+  Map<String, dynamic> toJson() => {
+    'mobile': normalizeMobile(mobile),
+    'name': name.trim(),
+    'brand': brandId,
+    'brand_name': brandName,
+    'channel': channel.value,
+    'note': note.trim(),
+    'consent': consent,
+  };
+}
+
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.title,
+    required this.body,
+    this.type = 'info',
+    this.readAt,
+    this.createdAt,
+  });
+
+  final int id;
+  final String title;
+  final String body;
+  final String type;
+  final DateTime? readAt;
+  final DateTime? createdAt;
+
+  bool get isRead => readAt != null;
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) =>
+      AppNotification(
+        id: _int(json['id']),
+        title: _str(json['title']),
+        body: _str(json['body']),
+        type: _str(json['type'], 'info'),
+        readAt: _date(json['read_at']),
+        createdAt: _date(json['created_at']),
+      );
+}
+
+class ApkPart {
+  const ApkPart({required this.url, this.size = 0});
+  final String url;
+  final int size;
+
+  factory ApkPart.fromJson(Map<String, dynamic> json) =>
+      ApkPart(url: _str(json['url']), size: _int(json['size']));
+}
+
+class UpdateInfo {
+  const UpdateInfo({
+    required this.version,
+    required this.buildNumber,
+    required this.apkUrl,
+    required this.sha256,
+    required this.size,
+    this.apkParts = const [],
+    this.changelog = const [],
+    this.mandatory = false,
+    this.minSupportedBuild = 0,
+    this.publishedAt,
+    this.releaseUrl = '',
+  });
+
+  final String version;
+  final int buildNumber;
+  final String apkUrl;
+  final List<ApkPart> apkParts;
+  final String sha256;
+  final int size;
+  final List<String> changelog;
+  final bool mandatory;
+  final int minSupportedBuild;
+  final DateTime? publishedAt;
+  final String releaseUrl;
+
+  bool get hasParts => apkParts.isNotEmpty && apkUrl.trim().isEmpty;
+
+  factory UpdateInfo.fromJson(Map<String, dynamic> json) => UpdateInfo(
+    version: _str(json['version']),
+    buildNumber: _int(json['build_number']),
+    apkUrl: _str(json['apk_url']),
+    apkParts: _list(json['apk_parts'])
+        .map((e) => ApkPart.fromJson(_map(e)))
+        .toList(growable: false),
+    sha256: _str(json['sha256']).toLowerCase(),
+    size: _int(json['size']),
+    changelog: _list(json['changelog'])
+        .map((e) => _str(e))
+        .toList(growable: false),
+    mandatory: json['mandatory'] == true,
+    minSupportedBuild: _int(json['min_supported_build']),
+    publishedAt: _date(json['published_at']),
+    releaseUrl: _str(json['release_url']),
+  );
+}
+
+class UpdateStatus {
+  const UpdateStatus({
+    required this.currentVersion,
+    required this.currentBuild,
+    this.latest,
+    this.available = false,
+    this.forced = false,
+    this.error,
+  });
+
+  final String currentVersion;
+  final int currentBuild;
+  final UpdateInfo? latest;
+  final bool available;
+  final bool forced;
+  final String? error;
+
+  bool get hasUpdate => available && latest != null;
+
+  Map<String, dynamic> toJson() => {
+    'current_version': currentVersion,
+    'current_build': currentBuild,
+    'available': available,
+    'forced': forced,
+    'latest': latest == null ? null : _updateToJson(latest!),
+  };
+
+  factory UpdateStatus.fromJson(Map<String, dynamic> json) => UpdateStatus(
+    currentVersion: _str(json['current_version']),
+    currentBuild: _int(json['current_build']),
+    available: json['available'] == true,
+    forced: json['forced'] == true,
+    latest: json['latest'] is Map
+        ? UpdateInfo.fromJson(_map(json['latest']))
+        : null,
+  );
+}
+
+Map<String, dynamic> _updateToJson(UpdateInfo u) => {
+  'version': u.version,
+  'build_number': u.buildNumber,
+  'apk_url': u.apkUrl,
+  'apk_parts': u.apkParts.map((e) => {'url': e.url, 'size': e.size}).toList(),
+  'sha256': u.sha256,
+  'size': u.size,
+  'changelog': u.changelog,
+  'mandatory': u.mandatory,
+  'min_supported_build': u.minSupportedBuild,
+  'published_at': u.publishedAt?.toIso8601String(),
+  'release_url': u.releaseUrl,
+};
+
+String prettyJson(Object? value) =>
+    const JsonEncoder.withIndent('  ').convert(value);

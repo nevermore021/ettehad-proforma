@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand navy sampled/confirmed for the Azin Proforma adaptive icon + splash.
+         Used as the solid fallback and as windowSplashScreenBackground on Android 12+. -->
+    <color name="ic_launcher_background">#06142E</color>
+    <color name="splash_background">#06142E</color>
+</resources>

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "iran-ettehad",
+    "slug": "iran-ettehad",
+    "name": "ایران اتصال",
+    "name_en": "Iran Ettehad",
+    "tagline": "تولیدکننده اتصالات جوشی مانیسمان و درزدار",
+    "description": "کاتالوگ رسمی اتصالات جوشی صنایع فولادی آسیا (ایران اتصال) بر اساس لیست PL1405-02 به تاریخ ۱۴۰۵/۰۲/۲۲؛ ۱۶۷ واریانت در ۱۱ دسته. قیمت‌ها به تومان و طبق سند اصلی است.",
+    "website": "https://iranetesal.com/",
+    "color": "#1B3A5C",
+    "verification_status": "verified_official_list",
+    "logo_url": "",
+    "catalog": {
+      "version": "1405.02.22",
+      "list_no": "PL1405-02",
+      "source_date": "1405/02/22",
+      "currency": "IRT",
+      "variant_count": 167,
+      "category_count": 11,
+      "status": "verified_official_list",
+      "title": "لیست قیمت اتصالات جوشی صنایع فولادی آسیا (ایران اتصال)"
+    }
+  },
+  {
+    "id": "azin",
+    "slug": "azin",
+    "name": "آذین لوله",
+    "name_en": "Azin Pipe",
+    "tagline": "لوله و اتصالات پلی‌پروپیلن PP-R آذین لوله",
+    "description": "کاتالوگ رسمی لوله و اتصالات پلی‌پروپیلن (PP-R/PP-RCT) آذین لوله بر اساس لیست ۱۴۰۵/۰۹/۲۱ (منتشرشده توسط گیتکالا، شبکه فروش گروه صنایع گیتی‌پسند)؛ ۲۶۹ واریانت در ۵۵ دسته. قیمت‌ها از ریال به تومان تبدیل شده و شامل ۱۰٪ مالیات بر ارزش افزوده است.",
+    "website": "https://fa.sgpco.com/brand/azin-fa/",
+    "color": "#C9A227",
+    "verification_status": "verified_official_list",
+    "logo_url": "",
+    "catalog": {
+      "version": "1405.09.21",
+      "list_no": "",
+      "source_date": "1405/09/21",
+      "currency": "IRT",
+      "variant_count": 269,
+      "category_count": 55,
+      "status": "verified_official_list",
+      "title": "لیست قیمت لوله و اتصالات پلی‌پروپیلن آذین لوله"
+    }
+  },
+  {
+    "id": "newpipe",
+    "slug": "newpipe",
+    "name": "نیوپایپ",
+    "name_en": "Newpipe",
+    "tagline": "پرفروش‌ترین لوله پنج‌لایه ایرانی",
+    "description": "کاتالوگ رسمی لوله و اتصالات پنج‌لایه نیوپایپ بر اساس لیست ۱۴۰۵/۰۸/۱۳ (منتشرشده توسط گیتکالا، شبکه فروش گروه صنایع گیتی‌پسند)؛ ۵۵۱ واریانت در ۱۳۵ دسته. قیمت‌ها از ریال به تومان تبدیل شده و شامل ۱۰٪ مالیات بر ارزش افزوده است.",
+    "website": "https://newpipe.ir/",
+    "color": "#0F766E",
+    "verification_status": "verified_official_list",
+    "logo_url": "",
+    "catalog": {
+      "version": "1405.08.13",
+      "list_no": "",
+      "source_date": "1405/08/13",
+      "currency": "IRT",
+      "variant_count": 551,
+      "category_count": 135,
+      "status": "verified_official_list",
+      "title": "لیست قیمت لوله و اتصالات پنج‌لایه نیوپایپ"
+    }
+  }
+]
