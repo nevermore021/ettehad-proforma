@@ -1782,6 +1782,35 @@ class Azin_Price_Versions {
 	}
 
 	/**
+	 * Find the DB version a client refers to by its catalog `version` or
+	 * `list_no` label (any status: the client may still hold an archived list).
+	 * Prefers the published row, then the newest, when a list_no is shared.
+	 *
+	 * @param string $brand Brand slug.
+	 * @param string $label Client-supplied price_list_version (version or list_no).
+	 * @return object|null
+	 */
+	public static function version_by_label( $brand, $label ) {
+		global $wpdb;
+		$brand = (string) $brand;
+		$label = trim( (string) $label );
+		if ( '' === $brand || '' === $label ) {
+			return null;
+		}
+		$table = Azin_DB::price_versions_table();
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM {$table} WHERE brand_slug = %s AND ( version = %s OR ( list_no <> '' AND list_no = %s ) ) ORDER BY ( status = %s ) DESC, id DESC LIMIT 1",
+				$brand,
+				$label,
+				$label,
+				self::STATUS_PUBLISHED
+			)
+		);
+		return is_object( $row ) ? $row : null;
+	}
+
+	/**
 	 * Published version row for a brand (at most one).
 	 *
 	 * @param string $brand Brand slug.

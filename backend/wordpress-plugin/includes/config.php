@@ -92,6 +92,20 @@ class Azin_Config {
 	}
 
 	/**
+	 * Seller / issuer display name for documents (PDFs, snapshots).
+	 *
+	 * Filterable so the owner can change the legal name without a code change.
+	 * This is the company issuing proformas, not the price-list brand.
+	 *
+	 * @return string
+	 */
+	public static function seller_name() {
+		$name = apply_filters( 'azin_seller_name', 'آذین نیو پایپ ایران' );
+		$name = is_scalar( $name ) ? trim( (string) $name ) : '';
+		return $name;
+	}
+
+	/**
 	 * Whether a usable OpenAI-compatible remote AI configuration exists.
 	 *
 	 * @param array<string, mixed>|null $settings Optional settings array.

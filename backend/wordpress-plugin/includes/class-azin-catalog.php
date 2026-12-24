@@ -298,9 +298,28 @@ class Azin_Catalog {
 				return $active;
 			}
 		}
+		$data = self::bundled_catalog_for_slug( $slug );
+		self::$catalog_cache[ $slug ] = $data;
+		return $data;
+	}
+
+	/**
+	 * Bundled (`data/*.json`) catalog for a known brand, ignoring published DB
+	 * versions. Returns null for slugs not present in brands.json/defaults.
+	 *
+	 * Used by invoice snapshots to pin the exact bundled list a client used even
+	 * when a newer database version is active or the client's version is older.
+	 *
+	 * @param string $slug Brand slug.
+	 * @return array<string, mixed>|null
+	 */
+	public static function bundled_catalog_for_slug( $slug ) {
+		$slug = self::sanitize_slug( $slug );
+		if ( '' === $slug ) {
+			return null;
+		}
 		$brand = self::find_raw_brand( $slug );
 		if ( null === $brand ) {
-			self::$catalog_cache[ $slug ] = null;
 			return null;
 		}
 		$data = Azin_Config::read_json_file( self::catalog_file( $slug ) );
@@ -323,8 +342,142 @@ class Azin_Catalog {
 		$data['effective_from']    = null;
 		$data['price_valid_until'] = null;
 		$data['published_at']      = null;
-		self::$catalog_cache[ $slug ] = $data;
 		return $data;
+	}
+
+	/**
+	 * Build the price-list snapshot stored in invoice `meta` at issuance/revise.
+	 *
+	 * Resolution order (the list the client says it used):
+	 *   1. a DB price version (any status: published/archived/draft) matching
+	 *      `$client_version` against `version` or `list_no` for the brand;
+	 *   2. the bundled catalog when its `version`/`list_no` matches;
+	 *   3. the currently active catalog (published DB version, else bundled).
+	 * Unknown brands return null (no snapshot is fabricated).
+	 *
+	 * Only non-empty optional fields are returned; `active_source` is always
+	 * present. The caller merges these keys over invoice meta, replacing any
+	 * previous snapshot keys.
+	 *
+	 * @param string $brand_id       Invoice brand slug.
+	 * @param string $client_version Invoice `price_list_version` sent by the client.
+	 * @param string $fallback_brand_name Optional brand name fallback (unused for seller).
+	 * @return array<string,string>|null
+	 */
+	public static function invoice_snapshot_meta( $brand_id, $client_version = '', $fallback_brand_name = '' ) {
+		$brand = self::sanitize_slug( $brand_id );
+		if ( '' === $brand ) {
+			return null;
+		}
+		$client_version = trim( (string) $client_version );
+		$chosen         = null; // { catalog, source_sha256, price_version_id }.
+
+		// 1) A specific DB version the client says it used (it may be archived
+		//    by now, e.g. a cached catalog on the device).
+		if ( '' !== $client_version && class_exists( 'Azin_Price_Versions' ) && method_exists( 'Azin_Price_Versions', 'version_by_label' ) ) {
+			$row = Azin_Price_Versions::version_by_label( $brand, $client_version );
+			if ( $row ) {
+				$payload = json_decode( (string) $row->payload, true );
+				$cat     = is_array( $payload ) && isset( $payload['catalog'] ) && is_array( $payload['catalog'] ) ? $payload['catalog'] : null;
+				if ( is_array( $cat ) ) {
+					$cat['brand_id']    = $brand;
+					$cat['version']     = (string) $row->version;
+					$cat['list_no']     = (string) $row->list_no;
+					$cat['source_date'] = (string) $row->source_date;
+					$cat['active_source'] = 'db';
+					$chosen = array(
+						'catalog'          => $cat,
+						'source_sha256'    => (string) $row->source_sha256,
+						'price_version_id' => (int) $row->id,
+					);
+				}
+			}
+		}
+
+		// 2) The bundled list when the client used an older bundled version.
+		if ( null === $chosen && '' !== $client_version ) {
+			$bundled = self::bundled_catalog_for_slug( $brand );
+			if ( is_array( $bundled ) ) {
+				$b_version = isset( $bundled['version'] ) ? (string) $bundled['version'] : '';
+				$b_list    = isset( $bundled['list_no'] ) ? (string) $bundled['list_no'] : '';
+				if ( $client_version === $b_version || ( '' !== $b_list && $client_version === $b_list ) ) {
+					$chosen = array(
+						'catalog'       => $bundled,
+						'source_sha256' => isset( $bundled['source']['sha256'] ) ? (string) $bundled['source']['sha256'] : '',
+					);
+				}
+			}
+		}
+
+		// 3) Fall back to whatever is active now (published DB version or bundled).
+		if ( null === $chosen ) {
+			$active = self::catalog_for_slug( $brand );
+			if ( is_array( $active ) ) {
+				$sha = '';
+				if ( 'db' === ( isset( $active['active_source'] ) ? (string) $active['active_source'] : '' ) && class_exists( 'Azin_Price_Versions' ) && ! empty( $active['price_version_id'] ) ) {
+					$active_row = Azin_Price_Versions::find_row( (int) $active['price_version_id'] );
+					if ( $active_row ) {
+						$sha = (string) $active_row->source_sha256;
+					}
+				} elseif ( isset( $active['source']['sha256'] ) ) {
+					$sha = (string) $active['source']['sha256'];
+				}
+				$chosen = array(
+					'catalog'          => $active,
+					'source_sha256'    => $sha,
+					'price_version_id' => ! empty( $active['price_version_id'] ) ? (int) $active['price_version_id'] : 0,
+				);
+			}
+		}
+		if ( null === $chosen ) {
+			return null;
+		}
+
+		$cat = $chosen['catalog'];
+		// Price-list date: Jalali source date if present, else Gregorian source
+		// date, else the effective date / published date (ISO) as a last resort.
+		$date = isset( $cat['source_date'] ) ? trim( (string) $cat['source_date'] ) : '';
+		if ( '' === $date && ! empty( $cat['source_date_gregorian'] ) ) {
+			$date = trim( (string) $cat['source_date_gregorian'] );
+		}
+		if ( '' === $date && ! empty( $cat['effective_from'] ) ) {
+			$date = trim( (string) $cat['effective_from'] );
+		}
+		if ( '' === $date && ! empty( $cat['published_at'] ) ) {
+			$date = substr( (string) $cat['published_at'], 0, 10 );
+		}
+
+		$out = array(
+			'active_source' => 'db' === ( isset( $cat['active_source'] ) ? (string) $cat['active_source'] : '' ) ? 'db' : 'bundled',
+		);
+		if ( '' !== ( isset( $cat['list_no'] ) ? trim( (string) $cat['list_no'] ) : '' ) ) {
+			$out['price_list_no'] = trim( (string) $cat['list_no'] );
+		}
+		if ( '' !== $date ) {
+			$out['price_list_date'] = $date;
+		}
+		if ( '' !== ( isset( $cat['version'] ) ? trim( (string) $cat['version'] ) : '' ) ) {
+			$out['price_list_version'] = trim( (string) $cat['version'] );
+		}
+		// Seller is the issuing company, not the price-list brand. Filterable in
+		// Azin_Config::seller_name(); fall back to the brand name only if empty.
+		$seller = class_exists( 'Azin_Config' ) ? Azin_Config::seller_name() : '';
+		if ( '' === $seller ) {
+			$seller = isset( $cat['brand'] ) ? trim( (string) $cat['brand'] ) : '';
+		}
+		if ( '' === $seller ) {
+			$seller = trim( (string) $fallback_brand_name );
+		}
+		if ( '' !== $seller ) {
+			$out['seller_name'] = $seller;
+		}
+		if ( '' !== (string) $chosen['source_sha256'] ) {
+			$out['source_sha256'] = (string) $chosen['source_sha256'];
+		}
+		if ( ! empty( $chosen['price_version_id'] ) ) {
+			$out['price_version_id'] = (int) $chosen['price_version_id'];
+		}
+		return $out;
 	}
 
 	/**

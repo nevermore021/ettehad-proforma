@@ -515,6 +515,21 @@ class Azin_Invoices {
 		if ( $meta_was_supplied ) {
 			// Computed verification fields are never persisted in meta_json.
 			unset( $meta['verify_url'], $meta['verify_token'] );
+			// Freeze the active price-list identity into the document so a PDF
+			// regenerated later never cites a newer list (snapshot integrity).
+			if ( '' !== $brand_id ) {
+				$snapshot = self::price_list_snapshot( $brand_id );
+				if ( is_array( $snapshot ) ) {
+					foreach ( $snapshot as $snap_key => $snap_val ) {
+						if ( ! array_key_exists( $snap_key, $meta ) ) {
+							$meta[ $snap_key ] = $snap_val;
+						}
+					}
+					if ( '' === $price_list_version && ! empty( $snapshot['price_list_version'] ) ) {
+						$price_list_version = (string) $snapshot['price_list_version'];
+					}
+				}
+			}
 			$meta_json = empty( $meta ) ? '{}' : wp_json_encode( $meta );
 			if ( ! is_string( $meta_json ) ) {
 				return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
@@ -695,6 +710,42 @@ class Azin_Invoices {
 	 */
 	protected static function is_current_row( $row ) {
 		return ! isset( $row->is_current ) || 1 === (int) $row->is_current;
+	}
+
+	/**
+	 * Snapshot of the currently active price list for a brand.
+	 *
+	 * Returns the meta keys that must be frozen into a new document. Prefers
+	 * the published DB version (via Azin_Price_Versions) and falls back to the
+	 * bundled catalog file. Returns null when no list is available.
+	 *
+	 * @param string $brand_id Brand slug.
+	 * @return array<string,mixed>|null
+	 */
+	protected static function price_list_snapshot( $brand_id ) {
+		$brand_id = (string) $brand_id;
+		if ( '' === $brand_id ) {
+			return null;
+		}
+		$catalog = null;
+		if ( class_exists( 'Azin_Price_Versions' ) ) {
+			$catalog = Azin_Price_Versions::active_catalog( $brand_id );
+		}
+		if ( ! is_array( $catalog ) && class_exists( 'Azin_Catalog' ) ) {
+			$catalog = Azin_Catalog::catalog_for_slug( $brand_id );
+		}
+		if ( ! is_array( $catalog ) ) {
+			return null;
+		}
+		return array(
+			'price_list_no'      => isset( $catalog['list_no'] ) ? (string) $catalog['list_no'] : '',
+			'price_list_date'    => isset( $catalog['source_date'] ) ? (string) $catalog['source_date'] : '',
+			'price_list_version' => isset( $catalog['version'] ) ? (string) $catalog['version'] : '',
+			'active_source'      => isset( $catalog['active_source'] ) ? (string) $catalog['active_source'] : 'bundled',
+			'price_version_id'   => isset( $catalog['price_version_id'] ) ? (int) $catalog['price_version_id'] : null,
+			'price_valid_until'  => isset( $catalog['price_valid_until'] ) ? $catalog['price_valid_until'] : null,
+			'seller_name'        => 'آذین نیو پایپ ایران',
+		);
 	}
 
 	/**
