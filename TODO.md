@@ -10,10 +10,10 @@
 |---|---:|
 | VERIFIED | 16 |
 | COMPLETED | 6 |
-| IN_PROGRESS | 2 |
+| IN_PROGRESS | 3 |
 | FAILED | 0 |
 | BLOCKED (B-004) | 2 |
-| NOT_STARTED | 65 |
+| NOT_STARTED | 64 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -30,7 +30,7 @@
 | T0.1f | نسخهٔ زندهٔ بک‌اند و پلاگین ثبت شود | — | عدد نسخه + health | GET health | `azin/v1/health` → `plugin_version 1.2.0`، `api_version 1` | — | VERIFIED |
 | T0.2a | GOAL.md ساخته شود | — | فایل موجود | — | `docs/project-management/GOAL.md` | این commit | COMPLETED |
 | T0.2b | TODO کامل (این فایل) | — | همهٔ بندهای پرامپت پوشش داده شود | — | این فایل | این commit | COMPLETED |
-| T0.2c | REQUIREMENTS_MATRIX با تک‌تک نیازمندی‌های پرامپت ۲ | T0.2b | هر بند §۵–§۱۴ ردیف داشته باشد | شمارش | `REQUIREMENTS_MATRIX.md` | — | NOT_STARTED |
+| T0.2c | REQUIREMENTS_MATRIX با تک‌تک نیازمندی‌های پرامپت ۲ | T0.2b | هر بند §۵–§۱۴ ردیف داشته باشد | شمارش | `REQUIREMENTS_MATRIX.md` | **شمارش با اسکریپت** (`_work/v2-audit/t0_2c/count_matrix.py`): منبع `RECEIVED_DIRECTIVES.md` ۹ بند / ۷۳ شناسه؛ ماتریس **۷۳/۷۳ ردیف، ۰ missing**. §۷ (شکاف‌های اسناد پایه) شناسه ندارد → BLOCKER-001/002 در BLOCKER_REGISTER. ردیف‌های تأییدشدهٔ امروز روی نسخهٔ HEAD (۷ ستون) به‌روز شد (P0-2→BLOCKED، P1-5، FIN-1→VERIFIED، FIN-2→VERIFIED، PDF-1، UX-1، EVID-1، PM-1/2)؛ خلاصهٔ وضعیت **از خود جدول بازشماری** شد: VERIFIED 9 / IN_PROGRESS 1 / PARTIAL 20 / NOT_STARTED 42 / BLOCKED 1 = 73. نسخهٔ ۴ستونهٔ نشست قبل (حذف ستون وضعیت/شواهد) دور ریخته شد. **معیار «§۵–§۱۴»** به پرامپت اصلی اشاره دارد که `MASTER PROMPT` یافت نشد (BLOCKER-001) → بندهای آن قابل شمارش نیست | `REQUIREMENTS_MATRIX.md` | IN_PROGRESS (۷۳/۷۳ نسبت به منبع موجود؛ §۵–§۱۴ = BLOCKED-001) |
 | T0.3 | اسکن Secret کل تاریخچه + آرتیفکت‌های عمومی + فهرست چرخش کلیدها | — | گزارش با مقادیر ماسک‌شده | `scripts/security/secret-scan.mjs` | `docs/audits/secret-scan-2026-12-25.md`: CRITICAL 0 · HIGH 0 · MEDIUM 8 (۲ tracked = placeholder عمومی `…789`؛ ۶ فقط در تاریخچه) · INFO 109. HEAD و `backend/dist/azin-proforma-api.zip` پاک‌شده (`864f870`)، نصب ZIP روی WP local تأیید شد (۲۴ فایل، ۰ hit). **تاریخچهٔ گیت باز است → D-013 (WAITING_OWNER: rewrite + چرخش کلید F-10)** | `864f870`، `c38fbe8` | COMPLETED (تاریخچه → مالک) |
 | T0.4 | ثبت بلاکرها/ریسک‌ها و تصمیم‌های نشست | — | فایل‌های DECISIONS و RISKS | — | `docs/project-management/DECISIONS.md` (D-001…D-016)، `RISKS_AND_BLOCKERS.md` (B-001…B-016)، `BLOCKER_REGISTER.md` به‌روز | این commit | COMPLETED |
 | T0.5 | commit مستندات مرحلهٔ ۰ + push | T0.2a,b، T0.4 | SHA ثبت | `git log` | `9fc050a` (main == origin/main): DECISIONS D-001…D-016، RISKS B-001…B-016، BLOCKER_REGISTER، GOAL.md؛ کنترل کلید قبل از commit = ۰ hit (فقط run id های Actions و placeholder عمومی) | `9fc050a` | COMPLETED |
@@ -173,3 +173,4 @@
 | ۲۰۲۶-۱۲-۲۵ | T1.5a | NOT_STARTED → VERIFIED | commit `a777496`: سرویس PDF + ۲۸ تست + fixtures وارد main؛ تأیید مستقل PyMuPDF ۷۱/۷۱ + oracle ۱۰۰ ردیف + رندر ۴۸ صفحه؛ worktree تمیز ۲۱۳/۲۱۳ |
 | ۲۰۲۶-۱۲-۲۵ | T1.5b | NOT_STARTED → IN_PROGRESS | تست ✓ (`a777496`)؛ بازبین بصری انسانی باقی‌مانده (D-016) |
 | ۲۰۲۶-۱۲-۲۵ | T1.5d | NOT_STARTED → BLOCKED | Android = B-004؛ Windows/مرورگر دستی = مالک |
+| ۲۰۲۶-۱۲-۲۵ | T0.2c | NOT_STARTED → IN_PROGRESS | شمارش اسکریپتی ۷۳/۷۳ شناسهٔ `RECEIVED_DIRECTIVES.md` ردیف دارند؛ §۵–§۱۴ پرامپت اصلی = BLOCKER-001؛ ردیف‌های T1.4a/e و T1.5a به‌روز |
