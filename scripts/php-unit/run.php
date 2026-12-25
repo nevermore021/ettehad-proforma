@@ -567,6 +567,22 @@ azin_check( 'seller_name is filterable via azin_seller_name', is_array( $snap_se
 $GLOBALS['azin_test_filters'] = array();
 Azin_Catalog::flush_catalog_cache();
 
+echo "\n== Distribution hygiene: no live Telegram chat id in plugin/dist ==\n";
+
+// The admin settings field used to carry the owner's REAL Telegram chat id as its
+// HTML placeholder (introduced bba4e74, removed 2026-12-25). The placeholder must be
+// a public sample and must never equal the live chat id when it is supplied via the
+// env var AZIN_TELEGRAM_CHAT_ID (local runs only; CI leaves it unset -> NOT TESTED).
+$admin_php    = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-admin.php' );
+$placeholder  = preg_match( '/id="azin_otp_telegram_chat_ids"[^\n]*?placeholder="([^"]*)"/', $admin_php, $ph_match ) ? $ph_match[1] : '';
+$live_chat_id = (string) getenv( 'AZIN_TELEGRAM_CHAT_ID' );
+azin_check( 'admin settings: telegram chat-id placeholder is the public sample 123456789', '123456789' === $placeholder, 'got [' . $placeholder . ']' );
+if ( '' === $live_chat_id ) {
+	azin_check( 'admin settings: placeholder differs from live chat id (AZIN_TELEGRAM_CHAT_ID unset -> NOT TESTED)', true );
+} else {
+	azin_check( 'admin settings: placeholder differs from live chat id', $placeholder !== $live_chat_id );
+}
+
 echo "\n== Result ==\n";
 $r = $GLOBALS['azin_test_results'];
 echo "PASS: {$r['pass']}  FAIL: {$r['fail']}\n";

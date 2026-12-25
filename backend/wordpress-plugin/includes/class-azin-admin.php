@@ -192,7 +192,7 @@ class Azin_Admin {
 			<tr>
 				<th scope="row"><label for="azin_otp_telegram_chat_ids">شناسه چت‌های تلگرام</label></th>
 				<td>
-					<input type="text" id="azin_otp_telegram_chat_ids" name="azin_settings[otp_telegram_chat_ids]" value="<?php echo esc_attr( (string) ( $settings['otp_telegram_chat_ids'] ?? '' ) ); ?>" class="regular-text" dir="ltr" placeholder="392228299" autocomplete="off" />
+					<input type="text" id="azin_otp_telegram_chat_ids" name="azin_settings[otp_telegram_chat_ids]" value="<?php echo esc_attr( (string) ( $settings['otp_telegram_chat_ids'] ?? '' ) ); ?>" class="regular-text" dir="ltr" placeholder="123456789" autocomplete="off" />
 					<p class="description">شناسه عددی چت خصوصی/گروه یا <code dir="ltr">@channel</code>؛ حداکثر ۵ مورد با ویرگول. برای دریافت شناسه می‌توانید به ربات <code dir="ltr">@userinfobot</code> پیام دهید.</p>
 				</td>
 			</tr>
