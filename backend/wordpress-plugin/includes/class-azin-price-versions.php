@@ -263,6 +263,25 @@ class Azin_Price_Versions {
 	}
 
 	/**
+	 * Whether a price cell is the explicit "no price / on request" marker.
+	 *
+	 * The canonical catalogs store such cells as JSON null and render them as
+	 * `*` (تماس بگیرید).  Only the bare marker is accepted; an empty cell is
+	 * still a missing price so a forgotten column cannot silently become
+	 * "no price".
+	 *
+	 * @param mixed $raw Raw cell.
+	 * @return bool
+	 */
+	public static function is_no_price_marker( $raw ) {
+		if ( ! is_scalar( $raw ) ) {
+			return false;
+		}
+		$value = self::clean_text( $raw );
+		return '' !== $value && 0 === strpos( $value, '*' );
+	}
+
+	/**
 	 * Normalize a price cell to a non-negative integer Toman amount.
 	 *
 	 * Accepts Persian/Arabic digits, thousands separators, a leading `+`, and
@@ -1348,14 +1367,17 @@ class Azin_Price_Versions {
 				}
 				$price_raw = $cell( 'price' );
 				$price     = self::normalize_price( $price_raw );
-				if ( null === $price ) {
+				if ( null === $price && self::is_no_price_marker( $price_raw ) ) {
+					// Explicit "on request" marker: record the key with no amount.
+					$price = null;
+				} elseif ( null === $price ) {
 					$row_errors[] = array( 'row' => $row_num, 'column' => 'price', 'code' => 'invalid_price', 'message' => 'قیمت در ردیف ' . $row_num . ' نامعتبر است؛ قیمت باید عدد صحیح نامنفی به تومان باشد.' );
 				}
 				$plabel = self::clean_text( $cell( 'price_label' ) );
 				if ( self::str_len( $plabel ) > 100 ) {
 					$row_errors[] = array( 'row' => $row_num, 'column' => 'price_label', 'code' => 'field_too_long', 'message' => 'برچسب قیمت در ردیف ' . $row_num . ' بیش از ۱۰۰ کاراکتر است.' );
 				}
-				if ( '' !== $pkey && null !== $price ) {
+				if ( '' !== $pkey && ( null !== $price || self::is_no_price_marker( $price_raw ) ) ) {
 					$prices[ $pkey ] = array( 'value' => $price, 'label' => $plabel );
 				}
 			}
@@ -1364,7 +1386,10 @@ class Azin_Price_Versions {
 				foreach ( $mapped['prices'] as $pc_idx => $pc ) {
 					$raw_price = isset( $cells[ (int) $pc['index'] ] ) ? $cells[ (int) $pc['index'] ] : '';
 					$price     = self::normalize_price( $raw_price );
-					if ( null === $price ) {
+					if ( self::is_no_price_marker( $raw_price ) ) {
+						// Explicit "on request" marker: keep the column, no amount.
+						$prices[ (int) $pc_idx ] = null;
+					} elseif ( null === $price ) {
 						$row_errors[] = array(
 							'row'     => $row_num,
 							'column'  => (string) $pc['header'],
@@ -1435,12 +1460,12 @@ class Azin_Price_Versions {
 				$cat['seen'][ $vid ] = $row_num;
 				$mapped_prices = array();
 				foreach ( $mapped['prices'] as $pc_idx => $pc ) {
-					if ( ! isset( $prices[ $pc_idx ] ) ) {
+					if ( ! array_key_exists( $pc_idx, $prices ) ) {
 						continue;
 					}
 					foreach ( $cat['price_cols'] as $resolved_col ) {
 						if ( (int) $resolved_col['index'] === (int) $pc['index'] ) {
-							$mapped_prices[ $resolved_col['key'] ] = (int) $prices[ $pc_idx ];
+							$mapped_prices[ $resolved_col['key'] ] = null === $prices[ $pc_idx ] ? null : (int) $prices[ $pc_idx ];
 							break;
 						}
 					}
@@ -1490,11 +1515,11 @@ class Azin_Price_Versions {
 					}
 				}
 				foreach ( $prices as $pkey => $pinfo ) {
-					if ( isset( $cat['variants'][ $vid ]['prices'][ $pkey ] ) ) {
+					if ( array_key_exists( $pkey, $cat['variants'][ $vid ]['prices'] ) ) {
 						$errors[] = array( 'row' => $row_num, 'column' => 'price_key', 'code' => 'duplicate_price', 'message' => 'قیمت «' . $pkey . '» برای کد کالای «' . $vid . '» در ردیف ' . $row_num . ' تکراری است.' );
 						continue;
 					}
-					$cat['variants'][ $vid ]['prices'][ $pkey ] = (int) $pinfo['value'];
+					$cat['variants'][ $vid ]['prices'][ $pkey ] = null === $pinfo['value'] ? null : (int) $pinfo['value'];
 					if ( ! isset( $cat['price_cols'][ $pkey ] ) ) {
 						$base_label = '';
 						$base_key   = '';
@@ -1519,7 +1544,7 @@ class Azin_Price_Versions {
 				}
 				$norm_prices = array();
 				foreach ( $prices as $price_key => $pinfo ) {
-					$norm_prices[ (string) $price_key ] = (int) $pinfo['value'];
+					$norm_prices[ (string) $price_key ] = null === $pinfo['value'] ? null : (int) $pinfo['value'];
 				}
 				$cat['rows'][] = array(
 					'row'         => $row_num,
@@ -1608,7 +1633,7 @@ class Azin_Price_Versions {
 				}
 				$prices_out = array();
 				foreach ( $v['prices'] as $k => $amount ) {
-					$prices_out[ (string) $k ] = (int) $amount;
+					$prices_out[ (string) $k ] = null === $amount ? null : (int) $amount;
 				}
 				$v_obj['prices'] = $prices_out;
 				$variants_out[] = $v_obj;

@@ -301,6 +301,81 @@ $long_dup = Azin_Price_Versions::build_import_plan(
 );
 azin_check( 'long format duplicate price key rejected', azin_has_error( $long_dup['errors'], 'duplicate_price' ) );
 
+echo "\n== \"*\" = no price / on request (null) ==\n";
+
+azin_check( 'is_no_price_marker: bare * and * with whitespace', Azin_Price_Versions::is_no_price_marker( '*' ) && Azin_Price_Versions::is_no_price_marker( ' * ' ) );
+azin_check( 'is_no_price_marker: empty / numeric / array are NOT markers', ! Azin_Price_Versions::is_no_price_marker( '' ) && ! Azin_Price_Versions::is_no_price_marker( '45000' ) && ! Azin_Price_Versions::is_no_price_marker( array( '*' ) ) );
+
+// Long format: `*` keeps the key with a null amount; an empty cell is still invalid_price.
+$star_long = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price_key', 'price' ),
+	array(
+		array( 'row' => 2, 'cells' => array( 'pipe', 'pipe-1', '2/5', 'light', '45000' ) ),
+		array( 'row' => 3, 'cells' => array( 'pipe', 'pipe-1', '2/5', 'heavy', '*' ) ),
+		array( 'row' => 4, 'cells' => array( 'pipe', 'pipe-3', '4', 'light', '*' ) ),
+		array( 'row' => 5, 'cells' => array( 'pipe', 'pipe-3', '4', 'heavy', '*' ) ),
+	),
+	azin_base_catalog(),
+	array( 'version' => 'star-long' )
+);
+azin_check( 'long: plan with * is ok', true === $star_long['ok'], 'errors: ' . implode( ',', azin_error_codes( $star_long['errors'] ) ) );
+if ( true === $star_long['ok'] ) {
+	$sv = array();
+	foreach ( $star_long['catalog']['categories'][0]['variants'] as $v ) {
+		$sv[ $v['id'] ] = $v;
+	}
+	azin_check( 'long: * becomes null (not 0) and the key is kept', array_key_exists( 'heavy', $sv['pipe-1']['prices'] ) && null === $sv['pipe-1']['prices']['heavy'] && 45000 === $sv['pipe-1']['prices']['light'] );
+	azin_check( 'long: variant with only * prices is kept (all-null, not removed)', isset( $sv['pipe-3'] ) && array( 'light' => null, 'heavy' => null ) === $sv['pipe-3']['prices'] );
+}
+$empty_long = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price_key', 'price' ),
+	array( array( 'row' => 2, 'cells' => array( 'pipe', 'pipe-1', '2/5', 'light', '' ) ) ),
+	azin_base_catalog(),
+	array( 'version' => 'empty-long' )
+);
+azin_check( 'long: empty price cell is still rejected (invalid_price)', false === $empty_long['ok'] && azin_has_error( $empty_long['errors'], 'invalid_price' ) );
+$dup_star = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price_key', 'price' ),
+	array(
+		array( 'row' => 2, 'cells' => array( 'pipe', 'pipe-1', '2/5', 'light', '*' ) ),
+		array( 'row' => 3, 'cells' => array( 'pipe', 'pipe-1', '2/5', 'light', '*' ) ),
+	),
+	azin_base_catalog(),
+	array( 'version' => 'dup-star' )
+);
+azin_check( 'long: duplicate key with * rows is still rejected (duplicate_price)', azin_has_error( $dup_star['errors'], 'duplicate_price' ) );
+
+// Wide format: `*` keeps the column with null; empty is still missing_price.
+$star_wide = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price_light', 'price_heavy' ),
+	array(
+		array( 'row' => 2, 'cells' => array( 'pipe', 'pipe-1', '2/5', '45000', '*' ) ),
+		array( 'row' => 3, 'cells' => array( 'pipe', 'pipe-3', '4', '*', '*' ) ),
+	),
+	azin_base_catalog(),
+	array( 'version' => 'star-wide' )
+);
+azin_check( 'wide: plan with * is ok', true === $star_wide['ok'], 'errors: ' . implode( ',', azin_error_codes( $star_wide['errors'] ) ) );
+if ( true === $star_wide['ok'] ) {
+	$wv = array();
+	foreach ( $star_wide['catalog']['categories'][0]['variants'] as $v ) {
+		$wv[ $v['id'] ] = $v;
+	}
+	azin_check( 'wide: * becomes null (not 0) and the column is kept', 45000 === $wv['pipe-1']['prices']['light'] && null === $wv['pipe-1']['prices']['heavy'] && array( 'light' => null, 'heavy' => null ) === $wv['pipe-3']['prices'] );
+}
+$empty_wide = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price_light', 'price_heavy' ),
+	array( array( 'row' => 2, 'cells' => array( 'pipe', 'pipe-1', '2/5', '45000', '' ) ) ),
+	azin_base_catalog(),
+	array( 'version' => 'empty-wide' )
+);
+azin_check( 'wide: empty price cell is still rejected (missing_price)', false === $empty_wide['ok'] && azin_has_error( $empty_wide['errors'], 'missing_price' ) );
+
 echo "\n== XLSX parsing (ZipArchive + DOMDocument) ==\n";
 
 function azin_make_xlsx() {
@@ -435,6 +510,62 @@ $auto1 = Azin_Orders::verify_secret();
 $auto2 = Azin_Orders::verify_secret();
 azin_check( 'verify secret auto-generated (64 hex chars) and stable', 64 === strlen( $auto1 ) && $auto1 === $auto2 && preg_match( '/^[a-f0-9]{64}$/', $auto1 ) );
 azin_check( 'verify secret option is created with autoload=no', 'no' === ( $GLOBALS['azin_test_option_autoload']['azin_verify_secret'] ?? '' ) );
+
+echo "\n== Price-list snapshot meta frozen at issue/revise ==\n";
+
+Azin_Catalog::flush_catalog_cache();
+$GLOBALS['wpdb']->get_row_handler = null;
+$snap_ir = Azin_Catalog::invoice_snapshot_meta( 'iran-ettehad', '', '' );
+azin_check(
+	'bundled iran-ettehad snapshot: list no/date/version/source/seller/sha',
+	is_array( $snap_ir ) && 'PL1405-02' === $snap_ir['price_list_no'] && '1405/02/22' === $snap_ir['price_list_date'] && '1405.02.22' === $snap_ir['price_list_version'] && 'bundled' === $snap_ir['active_source'] && 'آذین نیو پایپ ایران' === $snap_ir['seller_name'] && isset( $snap_ir['source_sha256'] ) && 64 === strlen( $snap_ir['source_sha256'] )
+);
+$snap_az = Azin_Catalog::invoice_snapshot_meta( 'azin', '1405.09.21', '' );
+azin_check(
+	'bundled azin snapshot via client version: empty list_no omitted, date/version set',
+	is_array( $snap_az ) && ! isset( $snap_az['price_list_no'] ) && '1405/09/21' === $snap_az['price_list_date'] && '1405.09.21' === $snap_az['price_list_version'] && 'bundled' === $snap_az['active_source'] && 'آذین نیو پایپ ایران' === $snap_az['seller_name']
+);
+azin_eq( 'unknown brand -> no snapshot (never fabricated)', Azin_Catalog::invoice_snapshot_meta( 'no-such-brand', 'x', '' ), null );
+$snap_fb = Azin_Catalog::invoice_snapshot_meta( 'iran-ettehad', 'client-stale-version', '' );
+azin_check( 'unmatched client version -> falls back to active bundled catalog', is_array( $snap_fb ) && 'PL1405-02' === $snap_fb['price_list_no'] && 'bundled' === $snap_fb['active_source'] );
+
+$db_version_row = (object) array(
+	'id'                => 5,
+	'brand_slug'        => 'iran-ettehad',
+	'version'           => 'PL1405-08',
+	'list_no'           => 'PL1405-08',
+	'source_date'       => '1405/08/10',
+	'effective_from'    => '2026-12-24',
+	'price_valid_until' => '2027-01-24',
+	'status'            => 'archived',
+	'payload'           => json_encode( array( 'catalog' => array( 'title' => 'تست', 'categories' => array(), 'verification_status' => 'verified_published_list' ) ) ),
+	'source_name'       => 'list.xlsx',
+	'source_sha256'     => str_repeat( 'b', 64 ),
+	'parent_version'    => '',
+	'created_by'        => 1,
+	'created_at'        => '2026-12-24 10:00:00',
+	'published_at'      => '2026-12-24 10:00:00',
+);
+$GLOBALS['wpdb']->get_row_handler = static function ( $query ) use ( $db_version_row ) {
+	return false !== strpos( (string) $query, 'azin_price_versions' ) ? $db_version_row : null;
+};
+Azin_Catalog::flush_catalog_cache();
+$snap_db = Azin_Catalog::invoice_snapshot_meta( 'iran-ettehad', 'PL1405-08', 'ایران اتصال' );
+azin_check(
+	'DB version the client used (even archived): db snapshot with sha/version id/validity',
+	is_array( $snap_db ) && 'PL1405-08' === $snap_db['price_list_no'] && '1405/08/10' === $snap_db['price_list_date'] && 'PL1405-08' === $snap_db['price_list_version'] && 'db' === $snap_db['active_source'] && str_repeat( 'b', 64 ) === $snap_db['source_sha256'] && 5 === $snap_db['price_version_id'] && '2027-01-24' === $snap_db['price_valid_until'] && 'آذین نیو پایپ ایران' === $snap_db['seller_name']
+);
+$GLOBALS['wpdb']->get_row_handler = null;
+Azin_Catalog::flush_catalog_cache();
+
+$GLOBALS['azin_test_filters']['azin_seller_name'] = array( static function ( $name ) {
+	return 'فروشنده آزمون';
+} );
+Azin_Catalog::flush_catalog_cache();
+$snap_seller = Azin_Catalog::invoice_snapshot_meta( 'iran-ettehad', '', '' );
+azin_check( 'seller_name is filterable via azin_seller_name', is_array( $snap_seller ) && 'فروشنده آزمون' === $snap_seller['seller_name'] );
+$GLOBALS['azin_test_filters'] = array();
+Azin_Catalog::flush_catalog_cache();
 
 echo "\n== Result ==\n";
 $r = $GLOBALS['azin_test_results'];
