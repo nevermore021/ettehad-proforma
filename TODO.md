@@ -8,12 +8,13 @@
 
 | وضعیت | تعداد |
 |---|---:|
-| VERIFIED | 16 |
-| COMPLETED | 6 |
+| VERIFIED | 17 |
+| COMPLETED | 8 |
+| PARTIAL | 1 |
 | IN_PROGRESS | 3 |
 | FAILED | 0 |
-| BLOCKED (B-004) | 2 |
-| NOT_STARTED | 64 |
+| BLOCKED | 2 |
+| NOT_STARTED | 60 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -58,10 +59,10 @@
 | T1.5b | PDF: سربرگ، شمارهٔ صفحه، لوگو، مهر، امضا، QR، A4 | T1.5a | چک‌لیست کامل | تست + بازبین بصری | تست ✓ (سربرگ snapshot، «صفحه N از M»، جای مهر/امضا برچسب‌دار بدون تصویر جعلی، QR با finder pattern معتبر، A4؛ تأیید مستقل PyMuPDF همان‌ها را می‌بیند). بازبین بصری ✗: مدل بدون vision (D-016) → PNGهای رندر در `_work/v2-audit/t1_5/render/` برای بازبینی مالک. QR decode با اسکنر خارجی هم NOT TESTED | `a777496` | IN_PROGRESS (تست ✓ / بازبینی بصری انسانی باقی‌مانده) |
 | T1.5c | مقایسهٔ موتور PDF فعلی با PDFCN و جایگزین‌ها | — | جدول تصمیم | پژوهش + نمونه | `docs/PDF_ENGINE_COMPARISON.md` | — | NOT_STARTED |
 | T1.5d | آزمون PDF روی Android، Windows، مرورگر | T1.5b | باز شدن در هر سه | دستی | اسکرین‌شات | — | BLOCKED (B-004 برای Android؛ Windows/مرورگر = اجرای دستی توسط مالک) |
-| T1.6a | اشتراک/چاپ/کپی پیش‌فاکتور | T1.5b | مسیر کامل | E2E | — | — | NOT_STARTED |
-| T1.6b | بستن اپ و بازکردن از تاریخچه | T1.5b | سند همان snapshot | E2E | — | — | NOT_STARTED |
+| T1.6a | اشتراک/چاپ/کپی پیش‌فاکتور | T1.5b | مسیر کامل | تست widget (مرز پلاگین) + E2E دستگاه | `app/test/t1_6a_share_print_copy_test.dart` — ۶ تست widget روی **صفحهٔ واقعی** `InvoicePreviewScreen`، assert در مرز پلاگین (SharePlatform، `PrintingPlatform.layoutPdf`، کانال Clipboard): (۱) منوی بیشتر ← «کپی متن خلاصه» ← Clipboard == متن اشتراک (شماره/خریدار/جمع/اعتبار/pdfUrl/برند) + snackbar؛ (۲) اشتراک بدون فایل → fallback Clipboard + «متن پیش‌فاکتور کپی شد.»؛ (۳) اشتراک با PDF واقعی → share sheet: دقیقاً ۱ `XFile` با `mimeType=application/pdf` + subject + text، بدون fallback؛ (۴) share sheet خطا بدهد → fallback (attempts==1، calls==0) — **B-019** ثبت شد؛ (۵) چاپ با PDF واقعی → `layoutPdf(name= pishfactor-<num>.pdf)` با bytes == bytes فایل؛ (۶) چاپ وقتی سرویس PDF فایل نمی‌سازد → «فایل PDF آماده نیست.» و `layoutPdf` صدا نمی‌شود. **۸/۸ (۶ T1.6a + ۲ T1.6b) در ۸ ثانیه**؛ worktree تمیز (HEAD + فقط این فایل‌ها) **۲۲۱/۲۲۱** (`_work/v2-audit/t1_6a/staged_full_t16b.txt`)، `dart format` ۰ تغییر، analyze ۰ error. یافته‌های هارنس: `SharePlus.instance` یک `static final` است که `SharePlatform.instance` را در اولین دسترسی یک‌بار capture می‌کند (fake باید در `setUpAll` نصب شود)؛ `SharedPreferences` باید قبل از هر `getInstance()` mock شود وگرنه flutter_tester hang می‌کند. **share sheet/دیالوگ چاپگر/واتساپ روی دستگاه: NOT TESTED (B-004)** | `aafe809` + `6bfd8e4` | VERIFIED (منطق در مرز پلاگین؛ دستگاه NOT TESTED) |
+| T1.6b | بستن اپ و بازکردن از تاریخچه | T1.5b | سند همان snapshot | تست widget + E2E دستگاه | کد production (`_showHistory` در `invoice_preview_screen.dart`): منوی بیشتر ← «تاریخچه نسخه‌ها» ← `fetchInvoiceHistory(id)` ← sheet فقط‌خواندنی («تاریخچه نسخه‌های سند»). تست widget (`t1_6a_share_print_copy_test.dart`، همان فایل): (۷) `fetchInvoiceHistory` دقیقاً ۱ بار با id سند؛ sheet باز می‌شود؛ زنجیرهٔ نسخه **جدیدترین اول** (R2 بالای R1)؛ برچسب «نسخه N • صادرشده/پیش‌نویس • جمع • نسخه جاری» روی سند جاری؛ (۸) خطای API (ApiException 500) → پیام سرور به‌صورت snackbar خطا، sheet باز نمی‌شود. **۲/۲** (در همان ۸/۸)، worktree تمیز ۲۲۱/۲۲۱. **شکاف واقعی**: sheet فقط نمایش می‌دهد — **tap روی نسخهٔ قدیمی برای بازکردن آن پیاده نشده است** (GlassCard بدون `onTap`)؛ «بستن اپ و بازکردن از تاریخچه» به‌معنای E2E (kill ← reopen ← همان snapshot) روی دستگاه نیز NOT TESTED (B-004) | `224e19d` | PARTIAL (نمایش تاریخچه VERIFIED؛ tap-to-open پیاده نشده؛ E2E دستگاه NOT TESTED) |
 | T1.6c | مسیر آزمون کامل مرحله ۱ روی دستگاه | T1.1…T1.6b | همهٔ گام‌ها | E2E | ویدیو/اسکرین‌شات | — | NOT_STARTED |
-| T1.6d | گزارش مرحله ۱ + APK آزمایشی + چک‌لیست گوشی + **توقف برای تأیید** | T1.6c | گزارش فارسی | — | `STAGE1_REPORT.md`، APK + SHA | — | NOT_STARTED |
+| T1.6d | گزارش مرحله ۱ + APK آزمایشی + چک‌لیست گوشی + **توقف برای تأیید** | T1.6c | گزارش فارسی | — | `docs/project-management/STAGE1_REPORT.md` (فارسی): APK آزمایشی از CI `82ac87f` (run 51811795583، artifact 17858847118) — `app-release.apk` ۷۵٬۴۶۷٬۳۵۹ بایت، **SHA-256 `a1928fd554b30faf006bd38ce7249c4866d4a09ce0d235c14fe67d0863da1f08`** (== SHA256SUMS)، AAB `fd8025ea…1fb4` (==)، `apksigner` v2 معتبر، cert `CN=Azin Proforma` SHA-256 `ee5ae5a9…f4f6` (همان cert نسخهٔ ۱۲۵۶ac8)، package `ir.mohsenfathiai.azin_proforma` v1.0.0 (2)، minSdk 30 / targetSdk 36، فقط `arm64-v8a`؛ لاگ `_work/v2-audit/apk/STAGE1_APK_82ac87f.txt`. **نسخه/-versionCode بامپ نشده** (هنوز 1.0.0+2 — شامل T1.4a/e و T1.5a ولی شمارهٔ نسخه تفاوتی ندارد). گزارش شامل: جدول ۲۳ ردیف مرحلهٔ ۱ با وضعیت، ماتریس تأیید مستقل، فهرست باقی‌مانده، چک‌لیست گوشی برای مالک، تصمیم‌های لازم. APK پس از commit‌های T1.6a/b (`224e19d`) دوباره ساخته نشده — کد production این commit‌ها فقط تست است، APK `82ac87f` همان کد runtime را دارد | این commit | COMPLETED (گزارش + APK + چک‌لیست؛ توقف شماره ۱ — انتظار تأیید مالک) |
 
 ## مرحله ۲ — کاتالوگ و موتور سایز
 
@@ -174,3 +175,6 @@
 | ۲۰۲۶-۱۲-۲۵ | T1.5b | NOT_STARTED → IN_PROGRESS | تست ✓ (`a777496`)؛ بازبین بصری انسانی باقی‌مانده (D-016) |
 | ۲۰۲۶-۱۲-۲۵ | T1.5d | NOT_STARTED → BLOCKED | Android = B-004؛ Windows/مرورگر دستی = مالک |
 | ۲۰۲۶-۱۲-۲۵ | T0.2c | NOT_STARTED → IN_PROGRESS | شمارش اسکریپتی ۷۳/۷۳ شناسهٔ `RECEIVED_DIRECTIVES.md` ردیف دارند؛ §۵–§۱۴ پرامپت اصلی = BLOCKER-001؛ ردیف‌های T1.4a/e و T1.5a به‌روز |
+| ۲۰۲۶-۱۲-۲۵ | T1.6a | NOT_STARTED → VERIFIED (منطق) | `aafe809` + `6bfd8e4` (format): ۶ تست widget در مرز پلاگین؛ worktree تمیز ۲۱۹/۲۱۹؛ یافته‌های هارنس (SharePlus static final، SharedPreferences mock) |
+| ۲۰۲۶-۱۲-۲۵ | T1.6b | NOT_STARTED → PARTIAL | `224e19d`: sheet تاریخچه ۲/۲ (ترتیب، «نسخه جاری»، خطای API)؛ tap-to-open پیاده نشده؛ worktree تمیز ۲۲۱/۲۲۱ |
+| ۲۰۲۶-۱۲-۲۵ | T1.6d | NOT_STARTED → COMPLETED | `STAGE1_REPORT.md` + APK `82ac87f` (SHA-256 `a1928fd5…1f08`) + چک‌لیست گوشی؛ **توقف اجباری ۱** |
