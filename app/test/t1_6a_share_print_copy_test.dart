@@ -80,7 +80,8 @@ class FakePrintPlatform extends FakePrintingPlatform {
 
 /// Never produces a PDF; used for the "PDF not ready" branch.
 class BrokenPdfService extends InvoicePdfService {
-  BrokenPdfService() : super(tempDirProvider: () async => throw StateError('no dir'));
+  BrokenPdfService()
+    : super(tempDirProvider: () async => throw StateError('no dir'));
 
   @override
   Future<File> save(
@@ -199,7 +200,8 @@ void main() {
       home: InvoicePreviewScreen(invoice: invoice, localPdfPath: localPdfPath),
       // Never let the screen fall through to path_provider's platform channel
       // (which never answers under flutter_tester).
-      pdfService: pdfService ??
+      pdfService:
+          pdfService ??
           InvoicePdfService(tempDirProvider: () async => tempRoot),
       overrides: [appControllerProvider.overrideWith((ref) => controller)],
     );
@@ -222,7 +224,9 @@ void main() {
   Future<void> settleFrames(WidgetTester tester) async {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -236,7 +240,10 @@ void main() {
     await settleFrames(tester);
   }
 
-  String expectedShareText(Invoice invoice, {String brand = 'آذین نیو پایپ ایران'}) {
+  String expectedShareText(
+    Invoice invoice, {
+    String brand = 'آذین نیو پایپ ایران',
+  }) {
     return <String>[
       'پیش‌فاکتور ${invoice.number}',
       'خریدار: ${invoice.customer.name.trim()}',
@@ -281,12 +288,19 @@ void main() {
     final invoice = issuedInvoice();
     await pumpPreview(tester, invoice: invoice, pdfService: BrokenPdfService());
     await settlePdf(tester);
-    expect(find.text('ساخت فایل PDF ممکن نشد. لطفاً دوباره تلاش کنید.'), findsOneWidget);
+    expect(
+      find.text('ساخت فایل PDF ممکن نشد. لطفاً دوباره تلاش کنید.'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('preview-share')));
     await settleFrames(tester);
 
-    expect(share.calls, isEmpty, reason: 'no file → must not open the share sheet');
+    expect(
+      share.calls,
+      isEmpty,
+      reason: 'no file → must not open the share sheet',
+    );
     expect(clipboard.writes, hasLength(1));
     expect(clipboard.writes.single, expectedShareText(invoice));
     expect(find.text('متن پیش‌فاکتور کپی شد.'), findsOneWidget);
@@ -332,14 +346,20 @@ void main() {
     expect(params.files!.single.mimeType, 'application/pdf');
     expect(params.subject, 'پیش‌فاکتور ${invoice.number}');
     expect(params.text, expectedShareText(invoice));
-    expect(clipboard.writes, isEmpty, reason: 'share sheet succeeded → no fallback copy');
+    expect(
+      clipboard.writes,
+      isEmpty,
+      reason: 'share sheet succeeded → no fallback copy',
+    );
     expect(find.text('متن پیش‌فاکتور کپی شد.'), findsNothing);
   });
 
   // -------------------------------------------------------------------------
   // 4. Share sheet throws → clipboard fallback + error snack
   // -------------------------------------------------------------------------
-  testWidgets('share sheet failure falls back to the clipboard', (tester) async {
+  testWidgets('share sheet failure falls back to the clipboard', (
+    tester,
+  ) async {
     testBinding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       clipboard.onCall,
@@ -367,7 +387,11 @@ void main() {
     await tester.tap(find.byKey(const Key('preview-share')));
     await settleFrames(tester);
 
-    expect(share.calls, isEmpty, reason: 'the throwing call must not be recorded');
+    expect(
+      share.calls,
+      isEmpty,
+      reason: 'the throwing call must not be recorded',
+    );
     expect(share.attempts, 1, reason: 'the share sheet was tried exactly once');
     expect(clipboard.writes, hasLength(1));
     expect(clipboard.writes.single, expectedShareText(invoice));
@@ -376,10 +400,7 @@ void main() {
     // snack; `showAppSnack` calls `hideCurrentSnackBar()` first, so the user
     // only ever sees the success message. The fallback itself is correct; the
     // missing "share sheet failed" notice is a UX gap, not a data-loss bug.
-    expect(
-      find.text('متن پیش‌فاکتور کپی شد.'),
-      findsOneWidget,
-    );
+    expect(find.text('متن پیش‌فاکتور کپی شد.'), findsOneWidget);
     expect(
       find.text('اشتراک‌گذاری فایل ممکن نشد؛ متن پیش‌فاکتور کپی شد.'),
       findsNothing,
@@ -404,7 +425,11 @@ void main() {
     );
     expect(file, isNotNull);
     final bytes = File(file!.path).readAsBytesSync();
-    expect(bytes.sublist(0, 5), '%PDF-'.codeUnits, reason: 'must be a real PDF');
+    expect(
+      bytes.sublist(0, 5),
+      '%PDF-'.codeUnits,
+      reason: 'must be a real PDF',
+    );
 
     await pumpPreview(
       tester,
@@ -431,7 +456,10 @@ void main() {
     final invoice = issuedInvoice();
     await pumpPreview(tester, invoice: invoice, pdfService: BrokenPdfService());
     await settlePdf(tester);
-    expect(find.text('ساخت فایل PDF ممکن نشد. لطفاً دوباره تلاش کنید.'), findsOneWidget);
+    expect(
+      find.text('ساخت فایل PDF ممکن نشد. لطفاً دوباره تلاش کنید.'),
+      findsOneWidget,
+    );
 
     // The error card pushes the action tiles down; scroll the tile into view.
     await tester.ensureVisible(find.text('چاپ'));
