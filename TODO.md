@@ -8,12 +8,12 @@
 
 | وضعیت | تعداد |
 |---|---:|
-| VERIFIED | 15 |
+| VERIFIED | 16 |
 | COMPLETED | 6 |
-| IN_PROGRESS | 1 |
+| IN_PROGRESS | 2 |
 | FAILED | 0 |
-| BLOCKED (B-004) | 1 |
-| NOT_STARTED | 68 |
+| BLOCKED (B-004) | 2 |
+| NOT_STARTED | 65 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -54,10 +54,10 @@
 | T1.4c | سند صادرشده تغییرناپذیر؛ اصلاح = نسخهٔ جدید | — | PATCH رد شود | تست API (واقعی) | همان اسکریپت: PATCH/PUT/DELETE روی سند صادرشده → ۴۰۹ `azin_invoice_locked`، ردیف byte-identical بعد از ۵ نوشتن ردشده؛ revise → `-R2` (revision=2، supersedes، ریشهٔ یکسان)، **سند اصلی SHA یکسان**؛ revise از نسخهٔ superseded → ۴۰۹؛ پیش‌نویس قابل ویرایش، صدور → lock؛ جعل revision/number ممکن نیست. اپ: `app/test/v2_invoice_revision_test.dart` پاس (در suite ۳۰۴) | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4d | شمارهٔ یکتا، تاریخ اعتبار، جلوگیری از صدور تکراری (idempotency) | — | دو کلیک = یک سند | تست API (واقعی) | همان اسکریپت: POST دوباره با همان `Idempotency-Key` → همان id + header `Idempotency-Replayed: true`، **۱ ردیف**؛ همان کلید + بدنهٔ متفاوت → ۴۰۹ `azin_idempotency_conflict`؛ کلید نامعتبر → ۴۰۰؛ شماره سروری `AZ-YYYYMMDD-NNNN` (NNNN = id)، شمارهٔ کلاینت نادیده گرفته می‌شود، دو سند دو شماره | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4e | پیش‌نویس آفلاین + همگام‌سازی | T1.4a | آفلاین ذخیره، آنلاین ارسال | تست | **نقص واقعی**: `saveInvoice` هیچ ذخیرهٔ آفلاینی نداشت → پیش‌نویس آفلاین از دست می‌رفت. اصلاح: صف پایدار `azin.pending_invoices.v1` (`PendingInvoice`: key/draft/queuedAt/ownerId/lastError/attempts)؛ سند جدید + خطای network → صف + `InvoiceQueuedOffline` (پیام «روی دستگاه ذخیره شد»)؛ ویرایش سند موجود → همان خطای سرور؛ `syncPendingInvoices` با **همان Idempotency-Key** (۲۰۱ → حذف از صف، ۴xx → می‌ماند با lastError، network/5xx/429 → توقف)، گارد double-sync، **scope مالک** (حساب دیگر ارسال نمی‌شود)، بنر `PendingInvoicesBanner`. تست: `t1_4e_offline_queue_test.dart` (۸) + `v2_invoice_revision_test.dart` به‌روزشده → **۱۰/۱۰ PASS در worktree تمیز با فقط فایل‌های همین commit** (`_work/v2-audit/t1_4e/_staged_tests.txt`)؛ suite کامل working tree ۳۱۸/۳۱۸؛ format 0 changed؛ analyze ۰ error. روی گوشی واقعی: NOT TESTED (B-004). نبودِ ذخیرهٔ آفلاین = B-018 (رفع شد) | `68b8b52` | VERIFIED (منطق؛ بدون دستگاه) |
-| T1.5a | PDF: فونت Embedded، فارسی+لاتین، جدول چندصفحه‌ای بدون نصف‌شدن ردیف | — | ۳۰ ردیف، بدون بریدگی | تست + رندر | — | — | NOT_STARTED |
-| T1.5b | PDF: سربرگ، شمارهٔ صفحه، لوگو، مهر، امضا، QR، A4 | T1.5a | چک‌لیست کامل | تست + بازبین بصری | — | — | NOT_STARTED |
+| T1.5a | PDF: فونت Embedded، فارسی+لاتین، جدول چندصفحه‌ای بدون نصف‌شدن ردیف | — | ۳۰ ردیف، بدون بریدگی | تست + رندر | سرویس از نشست‌های قبل بازنویسی شده بود ولی تست/commit نشده (B-016) → این نشست فقط تأیید مستقل. تست Syncfusion: `invoice_pdf_service_test.dart` ۲۸/۲۸ (۱۰۰ ردیف چندصفحه‌ای، هر ردیف یک‌جا، فونت embedded، bidi، آرشیاو، legacy، draft). **تأیید مستقل PyMuPDF (بدون Dart)**: ۶ PDF × ۴۸ صفحه → ۷۱/۷۱ ساختاری (A4، ۴ زیرمجموعهٔ Vazirmatn embedded ۳–۱۵KB، متن فارسی روی هر صفحه؛ long100=۸ صفحه، long500=۳۵)؛ ۱۰۰ شمارهٔ ردیف هر کدام دقیقاً یک‌بار (۱–۹ … ۹۸–۱۰۰) بدون gap؛ header/table-header/footer روی هر صفحه؛ **oracle مستقل Fraction**: جمع ۱۰۰ ردیف = ۲۹۴٬۴۹۰٬۷۵۰ == عدد چاپ‌شده (فارسی+لاتین)؛ هر ۶۳ مبلغ ردیف / ۹ قیمت / ۷ تعداد در PDF به همان تعداد؛ **رندر ماشینی** ۴۸ صفحه: ۰ صفحهٔ خالی، ۰ overflow در حاشیهٔ ۸mm، PNG در `_work/v2-audit/t1_5/render/`. worktree تمیز با فقط ۳ فایل: suite ۲۱۳/۲۱۳، format ۵۸ فایل ۰ تغییر | `a777496` | VERIFIED (تست + رندر ماشینی؛ بازبینی بصری انسانی = NOT TESTED، D-016) |
+| T1.5b | PDF: سربرگ، شمارهٔ صفحه، لوگو، مهر، امضا، QR، A4 | T1.5a | چک‌لیست کامل | تست + بازبین بصری | تست ✓ (سربرگ snapshot، «صفحه N از M»، جای مهر/امضا برچسب‌دار بدون تصویر جعلی، QR با finder pattern معتبر، A4؛ تأیید مستقل PyMuPDF همان‌ها را می‌بیند). بازبین بصری ✗: مدل بدون vision (D-016) → PNGهای رندر در `_work/v2-audit/t1_5/render/` برای بازبینی مالک. QR decode با اسکنر خارجی هم NOT TESTED | `a777496` | IN_PROGRESS (تست ✓ / بازبینی بصری انسانی باقی‌مانده) |
 | T1.5c | مقایسهٔ موتور PDF فعلی با PDFCN و جایگزین‌ها | — | جدول تصمیم | پژوهش + نمونه | `docs/PDF_ENGINE_COMPARISON.md` | — | NOT_STARTED |
-| T1.5d | آزمون PDF روی Android، Windows، مرورگر | T1.5b | باز شدن در هر سه | دستی | اسکرین‌شات | — | NOT_STARTED |
+| T1.5d | آزمون PDF روی Android، Windows، مرورگر | T1.5b | باز شدن در هر سه | دستی | اسکرین‌شات | — | BLOCKED (B-004 برای Android؛ Windows/مرورگر = اجرای دستی توسط مالک) |
 | T1.6a | اشتراک/چاپ/کپی پیش‌فاکتور | T1.5b | مسیر کامل | E2E | — | — | NOT_STARTED |
 | T1.6b | بستن اپ و بازکردن از تاریخچه | T1.5b | سند همان snapshot | E2E | — | — | NOT_STARTED |
 | T1.6c | مسیر آزمون کامل مرحله ۱ روی دستگاه | T1.1…T1.6b | همهٔ گام‌ها | E2E | ویدیو/اسکرین‌شات | — | NOT_STARTED |
@@ -170,3 +170,6 @@
 | ۲۰۲۶-۱۲-۲۵ | T0.5 | NOT_STARTED → COMPLETED | commit `9fc050a` push شد (main == origin/main)؛ CI روی `be8a908` سبز (CI 51794449304، Security 51794449262) |
 | ۲۰۲۶-۱۲-۲۵ | T1.4a | NOT_STARTED → VERIFIED | ۱۰۶۵ مورد oracle مستقل (Fraction) → Dart ۱۰۶۵/۱۰۶۵، PHP helpers+prepare_invoice ۲۰۷۲/۰، REST واقعی ۱۱۰/۱۱۰؛ ×۲؛ suite Flutter ۳۱۰/۳۱۰، php-unit ۱۲۲/۱۲۲؛ یافتهٔ B-017 (quantity اعشاری) |
 | ۲۰۲۶-۱۲-۲۵ | T1.4e | NOT_STARTED → VERIFIED | commit `68b8b52` push شد؛ نقص واقعی (نبودِ ذخیرهٔ آفلاین) رفع شد؛ ۱۰/۱۰ در worktree تمیز، suite ۳۱۸/۳۱۸؛ CI Security سبز، CI در حال اجرا |
+| ۲۰۲۶-۱۲-۲۵ | T1.5a | NOT_STARTED → VERIFIED | commit `a777496`: سرویس PDF + ۲۸ تست + fixtures وارد main؛ تأیید مستقل PyMuPDF ۷۱/۷۱ + oracle ۱۰۰ ردیف + رندر ۴۸ صفحه؛ worktree تمیز ۲۱۳/۲۱۳ |
+| ۲۰۲۶-۱۲-۲۵ | T1.5b | NOT_STARTED → IN_PROGRESS | تست ✓ (`a777496`)؛ بازبین بصری انسانی باقی‌مانده (D-016) |
+| ۲۰۲۶-۱۲-۲۵ | T1.5d | NOT_STARTED → BLOCKED | Android = B-004؛ Windows/مرورگر دستی = مالک |
