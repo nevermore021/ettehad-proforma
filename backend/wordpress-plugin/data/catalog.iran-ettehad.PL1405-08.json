@@ -1,0 +1,2766 @@
+{
+ "schema_version": 1,
+ "brand_id": "iran-ettehad",
+ "version": "1405.09.18",
+ "title": "لیست قیمت اتصالات جوشی صنایع فولادی ایران اتصال آسیا",
+ "brand": "ایران اتصال",
+ "supplier": "ایران اتصال آسیا",
+ "list_no": "PL1405-08",
+ "source_date": "1405/09/18",
+ "source_date_gregorian": "2026-12-09",
+ "currency": "IRT",
+ "currency_label": "تومان",
+ "verification_status": "extracted_checksum_verified",
+ "price_basis": "قیمت‌ها به تومان و طبق لیست PL1405-08 (۱۴۰۵/۰۹/۱۸) است؛ سند اصلی هیچ ذکری از ریال یا مالیات بر ارزش افزوده ندارد و مبالغ دقیقاً همان‌گونه که چاپ شده (تومان) ثبت شده‌اند. موارد «*» در لیست اصلی قیمت ندارند و باید تماس گرفته شود. ستون‌های قیمت همان ستون‌های چاپی در شیت هستند (مانیسمان رده ۴۰/۸۰، درزدار سنگین/سبک و ...).",
+ "notes": [
+  "تمامی محصولات ایران اتصال آسیا در موارد گازرسانی و آتش‌نشانی قابل استفاده می‌باشد.",
+  "در صورت درخواست زانو از سایز ۵ اینچ به بالا در تیراژ قابل ملاحظه، قیمت قابل مذاکره می‌باشد.",
+  "قیمت‌های درج‌شده مربوط به تاریخ ۱۴۰۵/۰۹/۱۸ (لیست PL1405-08) است؛ پیش از صدور پیش‌فاکتور نهایی، به‌روزبودن لیست را بررسی کنید."
+ ],
+ "source": {
+  "site": "https://pipe-tehran.ir/",
+  "page_url": "https://pipe-tehran.ir/",
+  "pdf_url": "https://pipe-tehran.ir/wp-content/uploads/2026/12/pricelist1405-09-18.pdf",
+  "file_name": "iran-ettehad-1405.09.18.pdf",
+  "sha256": "64f3250d7e505a9ee3d0780dc68cc51b8684a8cee9658e77935697e293212f80",
+  "pages": 2,
+  "media_id": 27561,
+  "wp_uploaded": "2026-12-09T15:11:41",
+  "list_no_printed": "PL1405-08",
+  "date_printed": "1405/09/18",
+  "extracted_at": "2026-12-25T08:08:43+00:00",
+  "extraction_method": "PyMuPDF: Google-Sheets grid reconstructed from per-cell background fill rectangles; text spans assigned to columns by x-centre (declared from the PDF's own x-centre clusters); Elbow-90 2-row striped bands anchored on the size line (prices/asterisks above, wall-thickness sub-line below excluded); TEE-inch 'الی' range rows reconstructed as range_from/range_to; '*' kept as null (call for price); every table checksummed against raw span sums",
+  "currency_note": "sheet carries no Rial/VAT wording; amounts stored as printed in Toman (same convention as the PL1405-02 catalog)"
+ },
+ "categories": [
+  {
+   "id": "cap",
+   "title": "کپ (CAP)",
+   "title_en": "CAP",
+   "group": "اتصالات جوشی",
+   "description": "کپ یا درپوش جوشی؛ قیمت‌ها برای نوع سبک و سنگین.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "light",
+     "label": "سبک"
+    },
+    {
+     "key": "heavy",
+     "label": "سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "cap-2",
+     "size": "2",
+     "bag_count": 1500,
+     "prices": {
+      "light": 44000,
+      "heavy": 152000
+     },
+     "listed_price_text": {
+      "light": "44,000",
+      "heavy": "152,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-2-5",
+     "size": "2/5",
+     "bag_count": 2000,
+     "prices": {
+      "light": 82000,
+      "heavy": 163000
+     },
+     "listed_price_text": {
+      "light": "82,000",
+      "heavy": "163,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-3",
+     "size": "3",
+     "bag_count": 1000,
+     "prices": {
+      "light": 95000,
+      "heavy": 175000
+     },
+     "listed_price_text": {
+      "light": "95,000",
+      "heavy": "175,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-4",
+     "size": "4",
+     "bag_count": 1000,
+     "prices": {
+      "light": 133000,
+      "heavy": 228000
+     },
+     "listed_price_text": {
+      "light": "133,000",
+      "heavy": "228,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-5",
+     "size": "5",
+     "bag_count": 500,
+     "prices": {
+      "light": 170000,
+      "heavy": 580000
+     },
+     "listed_price_text": {
+      "light": "170,000",
+      "heavy": "580,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-6",
+     "size": "6",
+     "bag_count": 500,
+     "prices": {
+      "light": 260000,
+      "heavy": 760000
+     },
+     "listed_price_text": {
+      "light": "260,000",
+      "heavy": "760,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-7",
+     "size": "7",
+     "bag_count": 200,
+     "prices": {
+      "light": 433000,
+      "heavy": 950000
+     },
+     "listed_price_text": {
+      "light": "433,000",
+      "heavy": "950,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-8",
+     "size": "8",
+     "bag_count": 200,
+     "prices": {
+      "light": 650000,
+      "heavy": 1650000
+     },
+     "listed_price_text": {
+      "light": "650,000",
+      "heavy": "1,650,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-10",
+     "size": "10",
+     "bag_count": 120,
+     "prices": {
+      "light": 970000,
+      "heavy": 2550000
+     },
+     "listed_price_text": {
+      "light": "970,000",
+      "heavy": "2,550,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-5in",
+     "size": "5\"",
+     "bag_count": 50,
+     "prices": {
+      "light": 2170000,
+      "heavy": 3730000
+     },
+     "listed_price_text": {
+      "light": "2,170,000",
+      "heavy": "3,730,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-6in",
+     "size": "6\"",
+     "bag_count": 40,
+     "prices": {
+      "light": 2900000,
+      "heavy": 5420000
+     },
+     "listed_price_text": {
+      "light": "2,900,000",
+      "heavy": "5,420,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-8in",
+     "size": "8\"",
+     "bag_count": 15,
+     "prices": {
+      "light": 4850000,
+      "heavy": 8050000
+     },
+     "listed_price_text": {
+      "light": "4,850,000",
+      "heavy": "8,050,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-10in",
+     "size": "10\"",
+     "bag_count": 10,
+     "prices": {
+      "light": 13700000,
+      "heavy": 24300000
+     },
+     "listed_price_text": {
+      "light": "13,700,000",
+      "heavy": "24,300,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "cap-12in",
+     "size": "12\"",
+     "bag_count": null,
+     "prices": {
+      "light": 16500000,
+      "heavy": 28700000
+     },
+     "listed_price_text": {
+      "light": "16,500,000",
+      "heavy": "28,700,000"
+     },
+     "source_page": 1
+    }
+   ]
+  },
+  {
+   "id": "nipple",
+   "title": "سردنده (Nipple)",
+   "title_en": "Nipple",
+   "group": "اتصالات جوشی",
+   "description": "سردنده یک‌سر؛ مانیسمان رده ۴۰ و درزدار سنگین.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۴۰"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "nipple-2",
+     "size": "2",
+     "bag_count": 500,
+     "prices": {
+      "sch40": 510000,
+      "welded_heavy": 175000
+     },
+     "listed_price_text": {
+      "sch40": "510,000",
+      "welded_heavy": "175,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-2-5",
+     "size": "2/5",
+     "bag_count": 400,
+     "prices": {
+      "sch40": 550000,
+      "welded_heavy": 220000
+     },
+     "listed_price_text": {
+      "sch40": "550,000",
+      "welded_heavy": "220,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-3",
+     "size": "3",
+     "bag_count": 300,
+     "prices": {
+      "sch40": 630000,
+      "welded_heavy": 320000
+     },
+     "listed_price_text": {
+      "sch40": "630,000",
+      "welded_heavy": "320,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-4",
+     "size": "4",
+     "bag_count": 250,
+     "prices": {
+      "sch40": 910000,
+      "welded_heavy": 430000
+     },
+     "listed_price_text": {
+      "sch40": "910,000",
+      "welded_heavy": "430,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-5",
+     "size": "5",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1270000,
+      "welded_heavy": 570000
+     },
+     "listed_price_text": {
+      "sch40": "1,270,000",
+      "welded_heavy": "570,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-6",
+     "size": "6",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 1610000,
+      "welded_heavy": 750000
+     },
+     "listed_price_text": {
+      "sch40": "1,610,000",
+      "welded_heavy": "750,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-7",
+     "size": "7",
+     "bag_count": 60,
+     "prices": {
+      "sch40": 2830000,
+      "welded_heavy": 1140000
+     },
+     "listed_price_text": {
+      "sch40": "2,830,000",
+      "welded_heavy": "1,140,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-8",
+     "size": "8",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 3540000,
+      "welded_heavy": 1460000
+     },
+     "listed_price_text": {
+      "sch40": "3,540,000",
+      "welded_heavy": "1,460,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "nipple-10",
+     "size": "10",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 4400000,
+      "welded_heavy": 2130000
+     },
+     "listed_price_text": {
+      "sch40": "4,400,000",
+      "welded_heavy": "2,130,000"
+     },
+     "source_page": 1
+    }
+   ]
+  },
+  {
+   "id": "double-nipple",
+   "title": "دو سردنده (Double Nipple)",
+   "title_en": "Double Nipple",
+   "group": "اتصالات جوشی",
+   "description": "دو سردنده ۱۰ سانتی‌متری؛ قیمت‌ها ستاره‌دار و نیازمند تماس است.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۴۰"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "double-nipple-2",
+     "size": "2",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-2-5",
+     "size": "2/5",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-3",
+     "size": "3",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-4",
+     "size": "4",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-5",
+     "size": "5",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-6",
+     "size": "6",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-7",
+     "size": "7",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-8",
+     "size": "8",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "double-nipple-10",
+     "size": "10",
+     "length": "10cm",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 1
+    }
+   ]
+  },
+  {
+   "id": "elbow-45",
+   "title": "زانویی ۴۵ درجه (Elbow 45°)",
+   "title_en": "45° Elbow",
+   "group": "زانویی‌ها",
+   "description": "زانویی ۴۵ درجه؛ رده چهل، مانیسمان و درزدار سبک.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "رده چهل"
+    },
+    {
+     "key": "seamless",
+     "label": "مانیسمان"
+    },
+    {
+     "key": "welded_light",
+     "label": "درزدار سبک"
+    }
+   ],
+   "variants": [
+    {
+     "id": "elbow45-2",
+     "size": "2",
+     "bag_count": null,
+     "prices": {
+      "sch40": 513500,
+      "seamless": 513500,
+      "welded_light": 163000
+     },
+     "listed_price_text": {
+      "sch40": "513,500",
+      "seamless": "513,500",
+      "welded_light": "163,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-2-5",
+     "size": "2/5",
+     "bag_count": null,
+     "prices": {
+      "sch40": 475000,
+      "seamless": 643500,
+      "welded_light": 240000
+     },
+     "listed_price_text": {
+      "sch40": "475,000",
+      "seamless": "643,500",
+      "welded_light": "240,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-3",
+     "size": "3",
+     "bag_count": null,
+     "prices": {
+      "sch40": 970000,
+      "seamless": 747500,
+      "welded_light": 330000
+     },
+     "listed_price_text": {
+      "sch40": "970,000",
+      "seamless": "747,500",
+      "welded_light": "330,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-4",
+     "size": "4",
+     "bag_count": null,
+     "prices": {
+      "sch40": 1670000,
+      "seamless": 980000,
+      "welded_light": 488000
+     },
+     "listed_price_text": {
+      "sch40": "1,670,000",
+      "seamless": "980,000",
+      "welded_light": "488,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-5",
+     "size": "5",
+     "bag_count": null,
+     "prices": {
+      "sch40": 2150000,
+      "seamless": 1240000,
+      "welded_light": 605000
+     },
+     "listed_price_text": {
+      "sch40": "2,150,000",
+      "seamless": "1,240,000",
+      "welded_light": "605,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-6",
+     "size": "6",
+     "bag_count": null,
+     "prices": {
+      "sch40": 3450000,
+      "seamless": 2180000,
+      "welded_light": 910000
+     },
+     "listed_price_text": {
+      "sch40": "3,450,000",
+      "seamless": "2,180,000",
+      "welded_light": "910,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-7",
+     "size": "7",
+     "bag_count": null,
+     "prices": {
+      "sch40": 6140000,
+      "seamless": 3460000,
+      "welded_light": 1530000
+     },
+     "listed_price_text": {
+      "sch40": "6,140,000",
+      "seamless": "3,460,000",
+      "welded_light": "1,530,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-8",
+     "size": "8",
+     "bag_count": null,
+     "prices": {
+      "sch40": 8770000,
+      "seamless": 4880000,
+      "welded_light": 2110000
+     },
+     "listed_price_text": {
+      "sch40": "8,770,000",
+      "seamless": "4,880,000",
+      "welded_light": "2,110,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow45-10",
+     "size": "10",
+     "bag_count": null,
+     "prices": {
+      "sch40": 15600000,
+      "seamless": 11050000,
+      "welded_light": 3450000
+     },
+     "listed_price_text": {
+      "sch40": "15,600,000",
+      "seamless": "11,050,000",
+      "welded_light": "3,450,000"
+     },
+     "source_page": 1
+    }
+   ]
+  },
+  {
+   "id": "elbow-180",
+   "title": "زانویی ۱۸۰ درجه (Elbow 180°)",
+   "title_en": "180° Elbow",
+   "group": "زانویی‌ها",
+   "description": "زانویی ۱۸۰ درجه؛ رده ۴۰، مانیسمان و درزدار سبک. سایزهای بالاتر از ۸ اینچ ستاره‌دار هستند.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "رده ۴۰"
+    },
+    {
+     "key": "seamless",
+     "label": "مانیسمان"
+    },
+    {
+     "key": "welded_light",
+     "label": "درزدار سبک"
+    }
+   ],
+   "variants": [
+    {
+     "id": "elbow180-2",
+     "size": "2",
+     "bag_count": null,
+     "prices": {
+      "sch40": 2370000,
+      "seamless": 2370000,
+      "welded_light": 750000
+     },
+     "listed_price_text": {
+      "sch40": "2,370,000",
+      "seamless": "2,370,000",
+      "welded_light": "750,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-2-5",
+     "size": "2/5",
+     "bag_count": null,
+     "prices": {
+      "sch40": 3450000,
+      "seamless": 2970000,
+      "welded_light": 1100000
+     },
+     "listed_price_text": {
+      "sch40": "3,450,000",
+      "seamless": "2,970,000",
+      "welded_light": "1,100,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-3",
+     "size": "3",
+     "bag_count": null,
+     "prices": {
+      "sch40": 4470000,
+      "seamless": 3450000,
+      "welded_light": 1500000
+     },
+     "listed_price_text": {
+      "sch40": "4,470,000",
+      "seamless": "3,450,000",
+      "welded_light": "1,500,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-4",
+     "size": "4",
+     "bag_count": null,
+     "prices": {
+      "sch40": 7710000,
+      "seamless": 4500000,
+      "welded_light": 2700000
+     },
+     "listed_price_text": {
+      "sch40": "7,710,000",
+      "seamless": "4,500,000",
+      "welded_light": "2,700,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-5",
+     "size": "5",
+     "bag_count": null,
+     "prices": {
+      "sch40": 9900000,
+      "seamless": 5700000,
+      "welded_light": 3360000
+     },
+     "listed_price_text": {
+      "sch40": "9,900,000",
+      "seamless": "5,700,000",
+      "welded_light": "3,360,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-6",
+     "size": "6",
+     "bag_count": null,
+     "prices": {
+      "sch40": 15900000,
+      "seamless": 10000000,
+      "welded_light": 5220000
+     },
+     "listed_price_text": {
+      "sch40": "15,900,000",
+      "seamless": "10,000,000",
+      "welded_light": "5,220,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-7",
+     "size": "7",
+     "bag_count": null,
+     "prices": {
+      "sch40": 28350000,
+      "seamless": 15960000,
+      "welded_light": 8400000
+     },
+     "listed_price_text": {
+      "sch40": "28,350,000",
+      "seamless": "15,960,000",
+      "welded_light": "8,400,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-8",
+     "size": "8",
+     "bag_count": null,
+     "prices": {
+      "sch40": 40500000,
+      "seamless": 22500000,
+      "welded_light": 11550000
+     },
+     "listed_price_text": {
+      "sch40": "40,500,000",
+      "seamless": "22,500,000",
+      "welded_light": "11,550,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-10",
+     "size": "10",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "seamless": null,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "seamless": "*",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-12",
+     "size": "12",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "seamless": null,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "seamless": "*",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-15",
+     "size": "15",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "seamless": null,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "seamless": "*",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow180-20",
+     "size": "20",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "seamless": null,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "seamless": "*",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    }
+   ]
+  },
+  {
+   "id": "elbow-90",
+   "title": "زانویی ۹۰ درجه (Elbow 90°)",
+   "title_en": "90° Elbow",
+   "group": "زانویی‌ها",
+   "description": "زانویی ۹۰ درجه در پنج نوع ساخت: اس‌جی‌پی (درز مخفی)، مانیسمان رده ۸۰ (SCH40)، مانیسمان رده ۴۰ (SCH20)، درزدار سنگین و درزدار سبک.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sgp",
+     "label": "اس‌جی‌پی (درز مخفی)"
+    },
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۸۰ (SCH40)"
+    },
+    {
+     "key": "sch20",
+     "label": "مانیسمان رده ۴۰ (SCH20)"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    },
+    {
+     "key": "welded_light",
+     "label": "درزدار سبک"
+    }
+   ],
+   "variants": [
+    {
+     "id": "elbow90-2",
+     "size": "2",
+     "bag_count": 350,
+     "prices": {
+      "sgp": null,
+      "sch40": 790000,
+      "sch20": 790000,
+      "welded_heavy": 250000,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sgp": "*",
+      "sch40": "790,000",
+      "sch20": "790,000",
+      "welded_heavy": "250,000",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-2-5",
+     "size": "2/5",
+     "bag_count": 250,
+     "prices": {
+      "sgp": null,
+      "sch40": 1150000,
+      "sch20": 990000,
+      "welded_heavy": 370000,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sgp": "*",
+      "sch40": "1,150,000",
+      "sch20": "990,000",
+      "welded_heavy": "370,000",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-3",
+     "size": "3",
+     "bag_count": 170,
+     "prices": {
+      "sgp": null,
+      "sch40": 1490000,
+      "sch20": 1150000,
+      "welded_heavy": 500000,
+      "welded_light": null
+     },
+     "listed_price_text": {
+      "sgp": "*",
+      "sch40": "1,490,000",
+      "sch20": "1,150,000",
+      "welded_heavy": "500,000",
+      "welded_light": "*"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-4",
+     "size": "4",
+     "bag_count": 130,
+     "prices": {
+      "sgp": null,
+      "sch40": 2570000,
+      "sch20": 1500000,
+      "welded_heavy": 900000,
+      "welded_light": 750000
+     },
+     "listed_price_text": {
+      "sgp": "*",
+      "sch40": "2,570,000",
+      "sch20": "1,500,000",
+      "welded_heavy": "900,000",
+      "welded_light": "750,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-5",
+     "size": "5",
+     "bag_count": 100,
+     "prices": {
+      "sgp": null,
+      "sch40": 3300000,
+      "sch20": 1900000,
+      "welded_heavy": 1120000,
+      "welded_light": 930000
+     },
+     "listed_price_text": {
+      "sgp": "*",
+      "sch40": "3,300,000",
+      "sch20": "1,900,000",
+      "welded_heavy": "1,120,000",
+      "welded_light": "930,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-6",
+     "size": "6",
+     "bag_count": 55,
+     "prices": {
+      "sgp": null,
+      "sch40": 5300000,
+      "sch20": 3350000,
+      "welded_heavy": 1740000,
+      "welded_light": 1400000
+     },
+     "listed_price_text": {
+      "sgp": "*",
+      "sch40": "5,300,000",
+      "sch20": "3,350,000",
+      "welded_heavy": "1,740,000",
+      "welded_light": "1,400,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-7",
+     "size": "7",
+     "bag_count": 25,
+     "prices": {
+      "sgp": 4100000,
+      "sch40": 9450000,
+      "sch20": 5320000,
+      "welded_heavy": 2800000,
+      "welded_light": 2350000
+     },
+     "listed_price_text": {
+      "sgp": "4,100,000",
+      "sch40": "9,450,000",
+      "sch20": "5,320,000",
+      "welded_heavy": "2,800,000",
+      "welded_light": "2,350,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-8",
+     "size": "8",
+     "bag_count": 25,
+     "prices": {
+      "sgp": 5460000,
+      "sch40": 13500000,
+      "sch20": 7500000,
+      "welded_heavy": 3850000,
+      "welded_light": 3250000
+     },
+     "listed_price_text": {
+      "sgp": "5,460,000",
+      "sch40": "13,500,000",
+      "sch20": "7,500,000",
+      "welded_heavy": "3,850,000",
+      "welded_light": "3,250,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-10",
+     "size": "10",
+     "bag_count": 15,
+     "prices": {
+      "sgp": 11000000,
+      "sch40": 24000000,
+      "sch20": 17000000,
+      "welded_heavy": 6300000,
+      "welded_light": 5300000
+     },
+     "listed_price_text": {
+      "sgp": "11,000,000",
+      "sch40": "24,000,000",
+      "sch20": "17,000,000",
+      "welded_heavy": "6,300,000",
+      "welded_light": "5,300,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-5in",
+     "size": "5\"",
+     "bag_count": 8,
+     "prices": {
+      "sgp": 18380000,
+      "sch40": 46000000,
+      "sch20": 26500000,
+      "welded_heavy": 11500000,
+      "welded_light": 9500000
+     },
+     "listed_price_text": {
+      "sgp": "18,380,000",
+      "sch40": "46,000,000",
+      "sch20": "26,500,000",
+      "welded_heavy": "11,500,000",
+      "welded_light": "9,500,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-6in",
+     "size": "6\"",
+     "bag_count": 5,
+     "prices": {
+      "sgp": 22050000,
+      "sch40": 75000000,
+      "sch20": 29500000,
+      "welded_heavy": 17000000,
+      "welded_light": 13700000
+     },
+     "listed_price_text": {
+      "sgp": "22,050,000",
+      "sch40": "75,000,000",
+      "sch20": "29,500,000",
+      "welded_heavy": "17,000,000",
+      "welded_light": "13,700,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-8in",
+     "size": "8\"",
+     "bag_count": null,
+     "prices": {
+      "sgp": 36750000,
+      "sch40": 120000000,
+      "sch20": 62000000,
+      "welded_heavy": 29000000,
+      "welded_light": 25000000
+     },
+     "listed_price_text": {
+      "sgp": "36,750,000",
+      "sch40": "120,000,000",
+      "sch20": "62,000,000",
+      "welded_heavy": "29,000,000",
+      "welded_light": "25,000,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-10in",
+     "size": "10\"",
+     "bag_count": null,
+     "prices": {
+      "sgp": 89250000,
+      "sch40": 230000000,
+      "sch20": 97000000,
+      "welded_heavy": 57000000,
+      "welded_light": 53000000
+     },
+     "listed_price_text": {
+      "sgp": "89,250,000",
+      "sch40": "230,000,000",
+      "sch20": "97,000,000",
+      "welded_heavy": "57,000,000",
+      "welded_light": "53,000,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-12in",
+     "size": "12\"",
+     "bag_count": null,
+     "prices": {
+      "sgp": 147000000,
+      "sch40": null,
+      "sch20": 230000000,
+      "welded_heavy": 85000000,
+      "welded_light": 75000000
+     },
+     "listed_price_text": {
+      "sgp": "147,000,000",
+      "sch40": "*",
+      "sch20": "230,000,000",
+      "welded_heavy": "85,000,000",
+      "welded_light": "75,000,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-14in",
+     "size": "14\"",
+     "bag_count": null,
+     "prices": {
+      "sgp": 220500000,
+      "sch40": null,
+      "sch20": null,
+      "welded_heavy": 180000000,
+      "welded_light": 156000000
+     },
+     "listed_price_text": {
+      "sgp": "220,500,000",
+      "sch40": "*",
+      "sch20": "*",
+      "welded_heavy": "180,000,000",
+      "welded_light": "156,000,000"
+     },
+     "source_page": 1
+    },
+    {
+     "id": "elbow90-16in",
+     "size": "16\"",
+     "bag_count": null,
+     "prices": {
+      "sgp": 300000000,
+      "sch40": null,
+      "sch20": null,
+      "welded_heavy": 240000000,
+      "welded_light": 223000000
+     },
+     "listed_price_text": {
+      "sgp": "300,000,000",
+      "sch40": "*",
+      "sch20": "*",
+      "welded_heavy": "240,000,000",
+      "welded_light": "223,000,000"
+     },
+     "source_page": 1
+    }
+   ]
+  },
+  {
+   "id": "reducer-inch",
+   "title": "تبدیل (Reducer) — اینچی",
+   "title_en": "Reducer (inch)",
+   "group": "تبدیل و سه‌راهی",
+   "description": "تبدیل جوشی با سایزهای اینچی؛ مانیسمان رده ۴۰ و درزدار سنگین.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۴۰"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "reducer-inch-5in-2in",
+     "size": "5\"*2\"",
+     "bag_count": 20,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-5in-2-1-2in",
+     "size": "5\"*2 1/2\"",
+     "source_size": "5\"*21/2\"",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 12350000,
+      "welded_heavy": 4230000
+     },
+     "listed_price_text": {
+      "sch40": "12,350,000",
+      "welded_heavy": "4,230,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-5in-3in",
+     "size": "5\"*3\"",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 10710000,
+      "welded_heavy": 3770000
+     },
+     "listed_price_text": {
+      "sch40": "10,710,000",
+      "welded_heavy": "3,770,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-5in-4in",
+     "size": "5\"*4\"",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 10000000,
+      "welded_heavy": 3570000
+     },
+     "listed_price_text": {
+      "sch40": "10,000,000",
+      "welded_heavy": "3,570,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-6in-2-1-2in",
+     "size": "6\"*2 1/2\"",
+     "source_size": "6\"*21*2\"",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 16380000,
+      "welded_heavy": 7000000
+     },
+     "listed_price_text": {
+      "sch40": "16,380,000",
+      "welded_heavy": "7,000,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-6in-3in",
+     "size": "6\"*3\"",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 15120000,
+      "welded_heavy": 6000000
+     },
+     "listed_price_text": {
+      "sch40": "15,120,000",
+      "welded_heavy": "6,000,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-6in-4in",
+     "size": "6\"*4\"",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 13860000,
+      "welded_heavy": 5600000
+     },
+     "listed_price_text": {
+      "sch40": "13,860,000",
+      "welded_heavy": "5,600,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-6in-5in",
+     "size": "6\"*5\"",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 10710000,
+      "welded_heavy": 4900000
+     },
+     "listed_price_text": {
+      "sch40": "10,710,000",
+      "welded_heavy": "4,900,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-8in-4in",
+     "size": "8\"*4\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 27720000,
+      "welded_heavy": 9260000
+     },
+     "listed_price_text": {
+      "sch40": "27,720,000",
+      "welded_heavy": "9,260,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-8in-5in",
+     "size": "8\"*5\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 26460000,
+      "welded_heavy": 8860000
+     },
+     "listed_price_text": {
+      "sch40": "26,460,000",
+      "welded_heavy": "8,860,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-8in-6in",
+     "size": "8\"*6\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 25200000,
+      "welded_heavy": 8600000
+     },
+     "listed_price_text": {
+      "sch40": "25,200,000",
+      "welded_heavy": "8,600,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-10in-5in",
+     "size": "10\"*5\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-10in-6in",
+     "size": "10\"*6\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 56700000,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "56,700,000",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-10in-8in",
+     "size": "10\"*8\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 60480000,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "60,480,000",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-12in-6in",
+     "size": "12\"*6\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-12in-8in",
+     "size": "12\"*8\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-inch-12in-10in",
+     "size": "12\"*10\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": null,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "*",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    }
+   ]
+  },
+  {
+   "id": "reducer-mm",
+   "title": "تبدیل (Reducer) — میلی‌متری",
+   "title_en": "Reducer (mm)",
+   "group": "تبدیل و سه‌راهی",
+   "description": "تبدیل جوشی با سایز ورودی میلی‌متری و خروجی اینچی؛ مانیسمان رده ۴۰ و درزدار سنگین.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۴۰"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "reducer-mm-2-5-2",
+     "size": "2/5*2",
+     "bag_count": 400,
+     "prices": {
+      "sch40": 600000,
+      "welded_heavy": 270000
+     },
+     "listed_price_text": {
+      "sch40": "600,000",
+      "welded_heavy": "270,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-3-2",
+     "size": "3*2",
+     "bag_count": 300,
+     "prices": {
+      "sch40": 714000,
+      "welded_heavy": 350000
+     },
+     "listed_price_text": {
+      "sch40": "714,000",
+      "welded_heavy": "350,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-3-2-5",
+     "size": "3*2/5",
+     "bag_count": 300,
+     "prices": {
+      "sch40": 683000,
+      "welded_heavy": 330000
+     },
+     "listed_price_text": {
+      "sch40": "683,000",
+      "welded_heavy": "330,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-4-2",
+     "size": "4*2",
+     "bag_count": 150,
+     "prices": {
+      "sch40": 1100000,
+      "welded_heavy": 480000
+     },
+     "listed_price_text": {
+      "sch40": "1,100,000",
+      "welded_heavy": "480,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-4-2-5",
+     "size": "4*2/5",
+     "bag_count": 150,
+     "prices": {
+      "sch40": 1050000,
+      "welded_heavy": 450000
+     },
+     "listed_price_text": {
+      "sch40": "1,050,000",
+      "welded_heavy": "450,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-4-3",
+     "size": "4*3",
+     "bag_count": 150,
+     "prices": {
+      "sch40": 945000,
+      "welded_heavy": 420000
+     },
+     "listed_price_text": {
+      "sch40": "945,000",
+      "welded_heavy": "420,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-5-2",
+     "size": "5*2",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1660000,
+      "welded_heavy": 680000
+     },
+     "listed_price_text": {
+      "sch40": "1,660,000",
+      "welded_heavy": "680,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-5-2-5",
+     "size": "5*2/5",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1570000,
+      "welded_heavy": 650000
+     },
+     "listed_price_text": {
+      "sch40": "1,570,000",
+      "welded_heavy": "650,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-5-3",
+     "size": "5*3",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1310000,
+      "welded_heavy": 615000
+     },
+     "listed_price_text": {
+      "sch40": "1,310,000",
+      "welded_heavy": "615,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-5-4",
+     "size": "5*4",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1260000,
+      "welded_heavy": 600000
+     },
+     "listed_price_text": {
+      "sch40": "1,260,000",
+      "welded_heavy": "600,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-6-2",
+     "size": "6*2",
+     "bag_count": 120,
+     "prices": {
+      "sch40": 2520000,
+      "welded_heavy": 1250000
+     },
+     "listed_price_text": {
+      "sch40": "2,520,000",
+      "welded_heavy": "1,250,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-6-2-5",
+     "size": "6*2/5",
+     "bag_count": 120,
+     "prices": {
+      "sch40": 2410000,
+      "welded_heavy": 1200000
+     },
+     "listed_price_text": {
+      "sch40": "2,410,000",
+      "welded_heavy": "1,200,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-6-3",
+     "size": "6*3",
+     "bag_count": 120,
+     "prices": {
+      "sch40": 2100000,
+      "welded_heavy": 1050000
+     },
+     "listed_price_text": {
+      "sch40": "2,100,000",
+      "welded_heavy": "1,050,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-6-4",
+     "size": "6*4",
+     "bag_count": 120,
+     "prices": {
+      "sch40": 2000000,
+      "welded_heavy": 1030000
+     },
+     "listed_price_text": {
+      "sch40": "2,000,000",
+      "welded_heavy": "1,030,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-6-5",
+     "size": "6*5",
+     "bag_count": 120,
+     "prices": {
+      "sch40": 1890000,
+      "welded_heavy": 990000
+     },
+     "listed_price_text": {
+      "sch40": "1,890,000",
+      "welded_heavy": "990,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-7-3",
+     "size": "7*3",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 4410000,
+      "welded_heavy": 1750000
+     },
+     "listed_price_text": {
+      "sch40": "4,410,000",
+      "welded_heavy": "1,750,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-7-4",
+     "size": "7*4",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 3670000,
+      "welded_heavy": 1580000
+     },
+     "listed_price_text": {
+      "sch40": "3,670,000",
+      "welded_heavy": "1,580,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-7-5",
+     "size": "7*5",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 3460000,
+      "welded_heavy": 1540000
+     },
+     "listed_price_text": {
+      "sch40": "3,460,000",
+      "welded_heavy": "1,540,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-7-6",
+     "size": "7*6",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 3250000,
+      "welded_heavy": 1490000
+     },
+     "listed_price_text": {
+      "sch40": "3,250,000",
+      "welded_heavy": "1,490,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-8-3",
+     "size": "8*3",
+     "bag_count": 50,
+     "prices": {
+      "sch40": 7350000,
+      "welded_heavy": 2200000
+     },
+     "listed_price_text": {
+      "sch40": "7,350,000",
+      "welded_heavy": "2,200,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-8-4",
+     "size": "8*4",
+     "bag_count": 50,
+     "prices": {
+      "sch40": 4200000,
+      "welded_heavy": 2050000
+     },
+     "listed_price_text": {
+      "sch40": "4,200,000",
+      "welded_heavy": "2,050,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-8-5",
+     "size": "8*5",
+     "bag_count": 50,
+     "prices": {
+      "sch40": 4720000,
+      "welded_heavy": 1950000
+     },
+     "listed_price_text": {
+      "sch40": "4,720,000",
+      "welded_heavy": "1,950,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-8-6",
+     "size": "8*6",
+     "bag_count": 50,
+     "prices": {
+      "sch40": 4200000,
+      "welded_heavy": 1850000
+     },
+     "listed_price_text": {
+      "sch40": "4,200,000",
+      "welded_heavy": "1,850,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-8-7",
+     "size": "8*7",
+     "bag_count": 50,
+     "prices": {
+      "sch40": 3460000,
+      "welded_heavy": 1750000
+     },
+     "listed_price_text": {
+      "sch40": "3,460,000",
+      "welded_heavy": "1,750,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-10-4",
+     "size": "10*4",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 8920000,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "8,920,000",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-10-5",
+     "size": "10*5",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 7660000,
+      "welded_heavy": 3200000
+     },
+     "listed_price_text": {
+      "sch40": "7,660,000",
+      "welded_heavy": "3,200,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-10-6",
+     "size": "10*6",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 7140000,
+      "welded_heavy": 2950000
+     },
+     "listed_price_text": {
+      "sch40": "7,140,000",
+      "welded_heavy": "2,950,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-10-7",
+     "size": "10*7",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 6200000,
+      "welded_heavy": 2750000
+     },
+     "listed_price_text": {
+      "sch40": "6,200,000",
+      "welded_heavy": "2,750,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "reducer-mm-10-8",
+     "size": "10*8",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 5990000,
+      "welded_heavy": 2600000
+     },
+     "listed_price_text": {
+      "sch40": "5,990,000",
+      "welded_heavy": "2,600,000"
+     },
+     "source_page": 2
+    }
+   ]
+  },
+  {
+   "id": "tee-inch",
+   "title": "سه‌راهی (TEE) — اینچی",
+   "title_en": "TEE (inch)",
+   "group": "تبدیل و سه‌راهی",
+   "description": "سه‌راهی جوشی با سایزهای اینچی؛ مانیسمان رده ۴۰ و درزدار سنگین. ردیف‌های دارای «الی» شامل بازه‌ی اعلام‌شده در لیست هستند.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۴۰"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "tee-inch-8-2",
+     "size": "8*2",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 9970000,
+      "welded_heavy": 4370000
+     },
+     "listed_price_text": {
+      "sch40": "9,970,000",
+      "welded_heavy": "4,370,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-2-5",
+     "size": "8*2/5",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 9970000,
+      "welded_heavy": 4370000
+     },
+     "listed_price_text": {
+      "sch40": "9,970,000",
+      "welded_heavy": "4,370,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-3",
+     "size": "8*3",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 9970000,
+      "welded_heavy": 4370000
+     },
+     "listed_price_text": {
+      "sch40": "9,970,000",
+      "welded_heavy": "4,370,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-4",
+     "size": "8*4",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 9970000,
+      "welded_heavy": 4500000
+     },
+     "listed_price_text": {
+      "sch40": "9,970,000",
+      "welded_heavy": "4,500,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-5",
+     "size": "8*5",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 14170000,
+      "welded_heavy": 4700000
+     },
+     "listed_price_text": {
+      "sch40": "14,170,000",
+      "welded_heavy": "4,700,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-6",
+     "size": "8*6",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 14170000,
+      "welded_heavy": 4800000
+     },
+     "listed_price_text": {
+      "sch40": "14,170,000",
+      "welded_heavy": "4,800,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-7",
+     "size": "8*7",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 14700000,
+      "welded_heavy": 4900000
+     },
+     "listed_price_text": {
+      "sch40": "14,700,000",
+      "welded_heavy": "4,900,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8-8",
+     "size": "8*8",
+     "bag_count": 30,
+     "prices": {
+      "sch40": 15220000,
+      "welded_heavy": 4980000
+     },
+     "listed_price_text": {
+      "sch40": "15,220,000",
+      "welded_heavy": "4,980,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-3",
+     "size": "10*3",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 12080000,
+      "welded_heavy": 6720000
+     },
+     "listed_price_text": {
+      "sch40": "12,080,000",
+      "welded_heavy": "6,720,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-4",
+     "size": "10*4",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 12080000,
+      "welded_heavy": 6720000
+     },
+     "listed_price_text": {
+      "sch40": "12,080,000",
+      "welded_heavy": "6,720,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-5",
+     "size": "10*5",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 12080000,
+      "welded_heavy": 6720000
+     },
+     "listed_price_text": {
+      "sch40": "12,080,000",
+      "welded_heavy": "6,720,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-6",
+     "size": "10*6",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 19950000,
+      "welded_heavy": 7150000
+     },
+     "listed_price_text": {
+      "sch40": "19,950,000",
+      "welded_heavy": "7,150,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-7",
+     "size": "10*7",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 19950000,
+      "welded_heavy": 7400000
+     },
+     "listed_price_text": {
+      "sch40": "19,950,000",
+      "welded_heavy": "7,400,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-8",
+     "size": "10*8",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 21000000,
+      "welded_heavy": 7600000
+     },
+     "listed_price_text": {
+      "sch40": "21,000,000",
+      "welded_heavy": "7,600,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10-10",
+     "size": "10*10",
+     "bag_count": 15,
+     "prices": {
+      "sch40": 22050000,
+      "welded_heavy": 8400000
+     },
+     "listed_price_text": {
+      "sch40": "22,050,000",
+      "welded_heavy": "8,400,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-5in-1in-to-5in-4in",
+     "size": "5\"*1\" تا 5\"*4\"",
+     "range_from": "5\"*1\"",
+     "range_to": "5\"*4\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 35440000,
+      "welded_heavy": 13780000
+     },
+     "listed_price_text": {
+      "sch40": "35,440,000",
+      "welded_heavy": "13,780,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-5in-5in",
+     "size": "5\"*5\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 35440000,
+      "welded_heavy": 13780000
+     },
+     "listed_price_text": {
+      "sch40": "35,440,000",
+      "welded_heavy": "13,780,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-6in-1in-to-6in-5in",
+     "size": "6\"*1\" تا 6\"*5\"",
+     "range_from": "6\"*1\"",
+     "range_to": "6\"*5\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 48560000,
+      "welded_heavy": 22730000
+     },
+     "listed_price_text": {
+      "sch40": "48,560,000",
+      "welded_heavy": "22,730,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-6in-6in",
+     "size": "6\"*6\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 48560000,
+      "welded_heavy": 22730000
+     },
+     "listed_price_text": {
+      "sch40": "48,560,000",
+      "welded_heavy": "22,730,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8in-2in-to-8in-6in",
+     "size": "8\"*2\" تا 8\"*6\"",
+     "range_from": "8\"*2\"",
+     "range_to": "8\"*6\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 124690000,
+      "welded_heavy": 46850000
+     },
+     "listed_price_text": {
+      "sch40": "124,690,000",
+      "welded_heavy": "46,850,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-8in-8in",
+     "size": "8\"*8\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 124690000,
+      "welded_heavy": 48240000
+     },
+     "listed_price_text": {
+      "sch40": "124,690,000",
+      "welded_heavy": "48,240,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10in-4in-to-10in-8in",
+     "size": "10\"*4\" تا 10\"*8\"",
+     "range_from": "10\"*4\"",
+     "range_to": "10\"*8\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 196870000,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "196,870,000",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-inch-10in-10in",
+     "size": "10\"*10\"",
+     "bag_count": null,
+     "prices": {
+      "sch40": 196870000,
+      "welded_heavy": null
+     },
+     "listed_price_text": {
+      "sch40": "196,870,000",
+      "welded_heavy": "*"
+     },
+     "source_page": 2
+    }
+   ]
+  },
+  {
+   "id": "tee-mm",
+   "title": "سه‌راهی (TEE) — میلی‌متری",
+   "title_en": "TEE (mm)",
+   "group": "تبدیل و سه‌راهی",
+   "description": "سه‌راهی جوشی با سایزهای میلی‌متری؛ مانیسمان رده ۴۰ و درزدار سنگین.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "sch40",
+     "label": "مانیسمان رده ۴۰"
+    },
+    {
+     "key": "welded_heavy",
+     "label": "درزدار سنگین"
+    }
+   ],
+   "variants": [
+    {
+     "id": "tee-mm-2-2",
+     "size": "2*2",
+     "bag_count": 300,
+     "prices": {
+      "sch40": 1150000,
+      "welded_heavy": 460000
+     },
+     "listed_price_text": {
+      "sch40": "1,150,000",
+      "welded_heavy": "460,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-2-5-2",
+     "size": "2/5*2",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1300000,
+      "welded_heavy": 590000
+     },
+     "listed_price_text": {
+      "sch40": "1,300,000",
+      "welded_heavy": "590,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-2-5-2-5",
+     "size": "2/5*2/5",
+     "bag_count": 200,
+     "prices": {
+      "sch40": 1400000,
+      "welded_heavy": 630000
+     },
+     "listed_price_text": {
+      "sch40": "1,400,000",
+      "welded_heavy": "630,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-3-2",
+     "size": "3*2",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 2000000,
+      "welded_heavy": 790000
+     },
+     "listed_price_text": {
+      "sch40": "2,000,000",
+      "welded_heavy": "790,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-3-2-5",
+     "size": "3*2/5",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 2000000,
+      "welded_heavy": 800000
+     },
+     "listed_price_text": {
+      "sch40": "2,000,000",
+      "welded_heavy": "800,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-3-3",
+     "size": "3*3",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 2100000,
+      "welded_heavy": 820000
+     },
+     "listed_price_text": {
+      "sch40": "2,100,000",
+      "welded_heavy": "820,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-4-2",
+     "size": "4*2",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 3570000,
+      "welded_heavy": 1210000
+     },
+     "listed_price_text": {
+      "sch40": "3,570,000",
+      "welded_heavy": "1,210,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-4-2-5",
+     "size": "4*2/5",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 3570000,
+      "welded_heavy": 1220000
+     },
+     "listed_price_text": {
+      "sch40": "3,570,000",
+      "welded_heavy": "1,220,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-4-3",
+     "size": "4*3",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 3780000,
+      "welded_heavy": 1240000
+     },
+     "listed_price_text": {
+      "sch40": "3,780,000",
+      "welded_heavy": "1,240,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-4-4",
+     "size": "4*4",
+     "bag_count": 100,
+     "prices": {
+      "sch40": 3880000,
+      "welded_heavy": 1370000
+     },
+     "listed_price_text": {
+      "sch40": "3,880,000",
+      "welded_heavy": "1,370,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-5-2",
+     "size": "5*2",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 4930000,
+      "welded_heavy": 1440000
+     },
+     "listed_price_text": {
+      "sch40": "4,930,000",
+      "welded_heavy": "1,440,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-5-2-5",
+     "size": "5*2/5",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 4930000,
+      "welded_heavy": 1480000
+     },
+     "listed_price_text": {
+      "sch40": "4,930,000",
+      "welded_heavy": "1,480,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-5-3",
+     "size": "5*3",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 4930000,
+      "welded_heavy": 1540000
+     },
+     "listed_price_text": {
+      "sch40": "4,930,000",
+      "welded_heavy": "1,540,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-5-4",
+     "size": "5*4",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 4930000,
+      "welded_heavy": 1630000
+     },
+     "listed_price_text": {
+      "sch40": "4,930,000",
+      "welded_heavy": "1,630,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-5-5",
+     "size": "5*5",
+     "bag_count": 80,
+     "prices": {
+      "sch40": 5250000,
+      "welded_heavy": 1800000
+     },
+     "listed_price_text": {
+      "sch40": "5,250,000",
+      "welded_heavy": "1,800,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-6-2",
+     "size": "6*2",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 4510000,
+      "welded_heavy": 2200000
+     },
+     "listed_price_text": {
+      "sch40": "4,510,000",
+      "welded_heavy": "2,200,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-6-2-5",
+     "size": "6*2/5",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 4510000,
+      "welded_heavy": 2200000
+     },
+     "listed_price_text": {
+      "sch40": "4,510,000",
+      "welded_heavy": "2,200,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-6-3",
+     "size": "6*3",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 6090000,
+      "welded_heavy": 2250000
+     },
+     "listed_price_text": {
+      "sch40": "6,090,000",
+      "welded_heavy": "2,250,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-6-4",
+     "size": "6*4",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 6090000,
+      "welded_heavy": 2320000
+     },
+     "listed_price_text": {
+      "sch40": "6,090,000",
+      "welded_heavy": "2,320,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-6-5",
+     "size": "6*5",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 6090000,
+      "welded_heavy": 2620000
+     },
+     "listed_price_text": {
+      "sch40": "6,090,000",
+      "welded_heavy": "2,620,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-6-6",
+     "size": "6*6",
+     "bag_count": 40,
+     "prices": {
+      "sch40": 6610000,
+      "welded_heavy": 2650000
+     },
+     "listed_price_text": {
+      "sch40": "6,610,000",
+      "welded_heavy": "2,650,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-2",
+     "size": "7*2",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 7870000,
+      "welded_heavy": 3340000
+     },
+     "listed_price_text": {
+      "sch40": "7,870,000",
+      "welded_heavy": "3,340,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-2-5",
+     "size": "7*2/5",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 7870000,
+      "welded_heavy": 3340000
+     },
+     "listed_price_text": {
+      "sch40": "7,870,000",
+      "welded_heavy": "3,340,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-3",
+     "size": "7*3",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 7870000,
+      "welded_heavy": 3340000
+     },
+     "listed_price_text": {
+      "sch40": "7,870,000",
+      "welded_heavy": "3,340,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-4",
+     "size": "7*4",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 8190000,
+      "welded_heavy": 3490000
+     },
+     "listed_price_text": {
+      "sch40": "8,190,000",
+      "welded_heavy": "3,490,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-5",
+     "size": "7*5",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 11000000,
+      "welded_heavy": 3670000
+     },
+     "listed_price_text": {
+      "sch40": "11,000,000",
+      "welded_heavy": "3,670,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-6",
+     "size": "7*6",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 11000000,
+      "welded_heavy": 3850000
+     },
+     "listed_price_text": {
+      "sch40": "11,000,000",
+      "welded_heavy": "3,850,000"
+     },
+     "source_page": 2
+    },
+    {
+     "id": "tee-mm-7-7",
+     "size": "7*7",
+     "bag_count": 20,
+     "prices": {
+      "sch40": 11550000,
+      "welded_heavy": 4150000
+     },
+     "listed_price_text": {
+      "sch40": "11,550,000",
+      "welded_heavy": "4,150,000"
+     },
+     "source_page": 2
+    }
+   ]
+  },
+  {
+   "id": "springer",
+   "title": "تبدیل آتش‌نشانی (اسپرینگر) مانیسمان",
+   "title_en": "Fire Sprinkler Reducing Coupling",
+   "group": "اقلام ویژه",
+   "description": "تبدیل آتش‌نشانی (اسپرینگر) مانیسمان؛ قیمت تک‌قلم اعلام‌شده در لیست.",
+   "unit": "عدد",
+   "columns": [
+    {
+     "key": "unit_price",
+     "label": "قیمت"
+    }
+   ],
+   "variants": [
+    {
+     "id": "springer-3x2-5",
+     "size": "3*2/5",
+     "bag_count": null,
+     "prices": {
+      "unit_price": 1050000
+     },
+     "listed_price_text": {
+      "unit_price": "1,050,000"
+     },
+     "source_page": 2
+    }
+   ]
+  }
+ ]
+}

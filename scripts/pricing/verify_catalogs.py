@@ -180,6 +180,73 @@ def main():
         else:
             print(f"--  original {src['file']} not present at {pdf} (hash recorded in catalog/docs only)")
 
+    # ------------------------------------------- Iran Ettehad PL1405-08 (new list)
+    # A second, newer Iran Ettehad list that lives NEXT TO the canonical
+    # PL1405-02 file (it does not replace it).  It must be reproducible from the
+    # signed-off PDF by scripts/pricing/extract_iran_ettehad.py.
+    new_cf = "catalog.iran-ettehad.PL1405-08.json"
+    new_path = os.path.join(DATA_DIR, new_cf)
+    if not check(os.path.exists(new_path), f"{new_cf} missing"):
+        pass
+    else:
+        new = load(new_cf)
+        src = SOURCES["iran-ettehad-new"]
+        for k in COMMON_KEYS + ["brand_id", "verification_status", "price_basis"]:
+            check(k in new, f"{new_cf}: missing top-level key {k}")
+        check(new.get("brand_id") == "iran-ettehad", f"{new_cf}: brand_id must be 'iran-ettehad'")
+        check(new.get("list_no") == "PL1405-08" and new.get("source_date") == "1405/09/18",
+              f"{new_cf}: list_no/source_date must be PL1405-08 / 1405/09/18")
+        check(new.get("currency") == "IRT" and new.get("currency_label") == "تومان", f"{new_cf}: currency")
+        check(new.get("verification_status") == "extracted_checksum_verified", f"{new_cf}: verification_status")
+        check(new["source"].get("sha256") == src["sha256"], f"{new_cf}: source sha256 mismatch with pricing_common.SOURCES")
+        check(new["source"].get("pdf_url") == src["url"], f"{new_cf}: source pdf_url mismatch")
+        # same category ids, same column keys, same variant ids as the canonical list
+        canon_ids = {c["id"]: [v["id"] for v in c["variants"]] for c in canon["categories"]}
+        new_ids = {c["id"]: [v["id"] for v in c["variants"]] for c in new["categories"]}
+        check(list(new_ids) == list(canon_ids), f"{new_cf}: category ids/order differ from canonical list")
+        for cid in canon_ids:
+            check(sorted(new_ids.get(cid, [])) == sorted(canon_ids[cid]),
+                  f"{new_cf}: variant ids of {cid} differ from canonical list")
+        canon_cols = {c["id"]: [col["key"] for col in c["columns"]] for c in canon["categories"]}
+        for c in new["categories"]:
+            check([col["key"] for col in c["columns"]] == canon_cols.get(c["id"]),
+                  f"{new_cf}: column keys of {c['id']} differ from canonical list")
+        n = 0
+        for c in new["categories"]:
+            price_keys = [col["key"] for col in c["columns"] if col["key"] not in ("bag_count", "length")]
+            for v in c["variants"]:
+                n += 1
+                check(v.get("source_page") in (1, 2), f"{new_cf}: {v['id']} bad source_page")
+                check(set(v["prices"]) == set(price_keys), f"{new_cf}: {v['id']} price keys != columns")
+                check(set(v.get("listed_price_text", {})) == set(price_keys), f"{new_cf}: {v['id']} listed_price_text keys")
+                for kk, vv in v["prices"].items():
+                    check(vv is None or (isinstance(vv, int) and vv > 0), f"{new_cf}: {v['id']} price {kk}={vv!r} invalid")
+                    txt = v["listed_price_text"][kk]
+                    if vv is None:
+                        check(txt == "*", f"{new_cf}: {v['id']} {kk} null price but listed text {txt!r}")
+                    else:
+                        check(txt == f"{vv:,}", f"{new_cf}: {v['id']} {kk} {vv} != listed text {txt!r}")
+                if "source_size" in v:
+                    check(v["source_size"] != v["size"], f"{new_cf}: {v['id']} source_size redundant")
+        check(n == 167, f"{new_cf}: expected 167 variants, got {n}")
+        pdf = os.path.join(r"C:\important_mohsen\_work\pricing\originals", src["file"])
+        if os.path.exists(pdf):
+            check(sha256_file(pdf) == src["sha256"], f"{new_cf}: original PDF hash mismatch for {pdf}")
+            # reproducibility: re-run the extractor into a temp file and compare
+            import subprocess, tempfile
+            with tempfile.TemporaryDirectory() as td:
+                tmp = os.path.join(td, "re.json")
+                r = subprocess.run([sys.executable, "-X", "utf8", "-W", "ignore",
+                                    os.path.join(os.path.dirname(os.path.abspath(__file__)), "extract_iran_ettehad.py"),
+                                    "--out", tmp], capture_output=True, text=True, encoding="utf-8")
+                check(r.returncode == 0, f"{new_cf}: extractor failed: {(r.stderr or r.stdout)[-400:]}")
+                if r.returncode == 0:
+                    again = json.load(open(tmp, encoding="utf-8"))
+                    again["source"]["extracted_at"] = new["source"]["extracted_at"]
+                    check(again == new, f"{new_cf}: not reproducible from PDF (extractor output differs)")
+        print(f"OK  {new_cf:40s} variants={n:3d} categories={len(new['categories']):3d} "
+              f"list_no={new['list_no']!r} date={new['source_date']} status={new['verification_status']}")
+
     if errors:
         print("\nFAILED:")
         for e in errors:
