@@ -1,0 +1,684 @@
+{
+ "source": "catalog.iran-ettehad.PL1405-08.json",
+ "prices_used": {
+  "cap-2/heavy": 152000,
+  "cap-2/light": 44000,
+  "elbow90-4/welded_heavy": 900000,
+  "elbow90-4/sch40": 2570000,
+  "tee-inch-8-4/sch40": 9970000,
+  "reducer-mm-4-2/sch40": 1100000,
+  "reducer-mm-4-2/welded_heavy": 480000
+ },
+ "scenarios": [
+  {
+   "name": "single real line, no adjustments",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 152000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 228000000,
+    "discountAmount": 0,
+    "taxable": 228000000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 228000000
+   }
+  },
+  {
+   "name": "three real lines, no adjustments",
+   "items": [
+    {
+     "qty": 10,
+     "price": 152000
+    },
+    {
+     "qty": 5,
+     "price": 44000
+    },
+    {
+     "qty": 7,
+     "price": 900000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 8040000,
+    "discountAmount": 0,
+    "taxable": 8040000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 8040000
+   }
+  },
+  {
+   "name": "fixed discount 100000",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 152000
+    }
+   ],
+   "discountValue": 100000,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 228000000,
+    "discountAmount": 100000,
+    "taxable": 227900000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 227900000
+   }
+  },
+  {
+   "name": "fixed discount > subtotal clamps",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": 1000000000000,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 44000,
+    "taxable": 0,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "negative fixed discount -> 0",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": -500,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 0,
+    "taxable": 44000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 44000
+   }
+  },
+  {
+   "name": "10 percent discount",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 152000
+    }
+   ],
+   "discountValue": 10,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 228000000,
+    "discountAmount": 22800000,
+    "taxable": 205200000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 205200000
+   }
+  },
+  {
+   "name": "10 percent on 1,790,000 = 179,000 (doc example)",
+   "items": [
+    {
+     "qty": 1,
+     "price": 1790000
+    }
+   ],
+   "discountValue": 10,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 1790000,
+    "discountAmount": 179000,
+    "taxable": 1611000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 1611000
+   }
+  },
+  {
+   "name": "percent rounding half-up: 5% of 1,010 = 50.5 -> 51",
+   "items": [
+    {
+     "qty": 1,
+     "price": 1010
+    }
+   ],
+   "discountValue": 5,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 1010,
+    "discountAmount": 51,
+    "taxable": 959,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 959
+   }
+  },
+  {
+   "name": "percent > 100 clamps to 100",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": 250,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 44000,
+    "taxable": 0,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 0
+   }
+  },
+  {
+   "name": "negative percent -> 0",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": -10,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 0,
+    "taxable": 44000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 44000
+   }
+  },
+  {
+   "name": "unknown discount type behaves as amount",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": 1000,
+   "discountType": "weird",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 1000,
+    "taxable": 43000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 43000
+   }
+  },
+  {
+   "name": "tax 10 on subtotal-discount+shipping",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 152000
+    }
+   ],
+   "discountValue": 100000,
+   "discountType": "amount",
+   "taxPercent": 10,
+   "shipping": 50000,
+   "expected": {
+    "subtotal": 228000000,
+    "discountAmount": 100000,
+    "taxable": 227950000,
+    "shipping": 50000,
+    "taxAmount": 22795000,
+    "total": 250745000
+   }
+  },
+  {
+   "name": "shipping without tax",
+   "items": [
+    {
+     "qty": 1,
+     "price": 900000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 75000,
+   "expected": {
+    "subtotal": 900000,
+    "discountAmount": 0,
+    "taxable": 975000,
+    "shipping": 75000,
+    "taxAmount": 0,
+    "total": 975000
+   }
+  },
+  {
+   "name": "negative shipping -> 0",
+   "items": [
+    {
+     "qty": 1,
+     "price": 900000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": -1,
+   "expected": {
+    "subtotal": 900000,
+    "discountAmount": 0,
+    "taxable": 900000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 900000
+   }
+  },
+  {
+   "name": "fractional tax 9.5",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 44000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 9.5,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 66000000,
+    "discountAmount": 0,
+    "taxable": 66000000,
+    "shipping": 0,
+    "taxAmount": 6270000,
+    "total": 72270000
+   }
+  },
+  {
+   "name": "tax percent with 3 decimals rounds to 2 (9.555 -> 9.56)",
+   "items": [
+    {
+     "qty": 10000,
+     "price": 100
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 9.555,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 1000000,
+    "discountAmount": 0,
+    "taxable": 1000000,
+    "shipping": 0,
+    "taxAmount": 95600,
+    "total": 1095600
+   }
+  },
+  {
+   "name": "tax > 100 clamps",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 150,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 0,
+    "taxable": 44000,
+    "shipping": 0,
+    "taxAmount": 44000,
+    "total": 88000
+   }
+  },
+  {
+   "name": "negative tax -> 0",
+   "items": [
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": -5,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 0,
+    "taxable": 44000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 44000
+   }
+  },
+  {
+   "name": "tax half-cent rounds up: 5% of 1010 = 50.5 -> 51",
+   "items": [
+    {
+     "qty": 1,
+     "price": 1010
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 5,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 1010,
+    "discountAmount": 0,
+    "taxable": 1010,
+    "shipping": 0,
+    "taxAmount": 51,
+    "total": 1061
+   }
+  },
+  {
+   "name": "negative qty ignored",
+   "items": [
+    {
+     "qty": -3,
+     "price": 152000
+    },
+    {
+     "qty": 2,
+     "price": 152000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 304000,
+    "discountAmount": 0,
+    "taxable": 304000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 304000
+   }
+  },
+  {
+   "name": "negative price ignored",
+   "items": [
+    {
+     "qty": 1,
+     "price": -100
+    },
+    {
+     "qty": 1,
+     "price": 44000
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 44000,
+    "discountAmount": 0,
+    "taxable": 44000,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 44000
+   }
+  },
+  {
+   "name": "empty items -> all zero",
+   "items": [],
+   "discountValue": 500,
+   "discountType": "amount",
+   "taxPercent": 10,
+   "shipping": 5000,
+   "expected": {
+    "subtotal": 0,
+    "discountAmount": 0,
+    "taxable": 5000,
+    "shipping": 5000,
+    "taxAmount": 500,
+    "total": 5500
+   }
+  },
+  {
+   "name": "everything together (real prices)",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 152000
+    },
+    {
+     "qty": 20,
+     "price": 900000
+    },
+    {
+     "qty": 300,
+     "price": 44000
+    }
+   ],
+   "discountValue": 7,
+   "discountType": "percent",
+   "taxPercent": 9.5,
+   "shipping": 1200000,
+   "expected": {
+    "subtotal": 259200000,
+    "discountAmount": 18144000,
+    "taxable": 242256000,
+    "shipping": 1200000,
+    "taxAmount": 23014320,
+    "total": 265270320
+   }
+  },
+  {
+   "name": "discount 100% + tax 10 -> tax on shipping only",
+   "items": [
+    {
+     "qty": 1500,
+     "price": 152000
+    }
+   ],
+   "discountValue": 100,
+   "discountType": "percent",
+   "taxPercent": 10,
+   "shipping": 100000,
+   "expected": {
+    "subtotal": 228000000,
+    "discountAmount": 228000000,
+    "taxable": 100000,
+    "shipping": 100000,
+    "taxAmount": 10000,
+    "total": 110000
+   }
+  },
+  {
+   "name": "shipping taxed, discount not: tax base = sub-disc+ship",
+   "items": [
+    {
+     "qty": 1,
+     "price": 999999
+    }
+   ],
+   "discountValue": 999999,
+   "discountType": "amount",
+   "taxPercent": 10,
+   "shipping": 1,
+   "expected": {
+    "subtotal": 999999,
+    "discountAmount": 999999,
+    "taxable": 1,
+    "shipping": 1,
+    "taxAmount": 0,
+    "total": 1
+   }
+  },
+  {
+   "name": "big integers beyond 2^53",
+   "items": [
+    {
+     "qty": 1000000,
+     "price": 152000
+    }
+   ],
+   "discountValue": 1,
+   "discountType": "percent",
+   "taxPercent": 10,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 152000000000,
+    "discountAmount": 1520000000,
+    "taxable": 150480000000,
+    "shipping": 0,
+    "taxAmount": 15048000000,
+    "total": 165528000000
+   }
+  },
+  {
+   "name": "tax 0.01% on 50 = 0.005 toman -> rounds to 0",
+   "items": [
+    {
+     "qty": 1,
+     "price": 50
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0.01,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 50,
+    "discountAmount": 0,
+    "taxable": 50,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 50
+   }
+  },
+  {
+   "name": "tax 0.01% on 49 = 0.0049 toman -> 0",
+   "items": [
+    {
+     "qty": 1,
+     "price": 49
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 0.01,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 49,
+    "discountAmount": 0,
+    "taxable": 49,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 49
+   }
+  },
+  {
+   "name": "tax 33.333 -> 33.33 bps",
+   "items": [
+    {
+     "qty": 3,
+     "price": 333333
+    }
+   ],
+   "discountValue": 0,
+   "discountType": "amount",
+   "taxPercent": 33.333,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 999999,
+    "discountAmount": 0,
+    "taxable": 999999,
+    "shipping": 0,
+    "taxAmount": 333300,
+    "total": 1333299
+   }
+  },
+  {
+   "name": "percent discount half-up 12.5% of 99 = 12.375 -> 12",
+   "items": [
+    {
+     "qty": 1,
+     "price": 99
+    }
+   ],
+   "discountValue": 12,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 99,
+    "discountAmount": 12,
+    "taxable": 87,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 87
+   }
+  },
+  {
+   "name": "percent discount 50% of odd 101 = 50.5 -> 51",
+   "items": [
+    {
+     "qty": 1,
+     "price": 101
+    }
+   ],
+   "discountValue": 50,
+   "discountType": "percent",
+   "taxPercent": 0,
+   "shipping": 0,
+   "expected": {
+    "subtotal": 101,
+    "discountAmount": 51,
+    "taxable": 50,
+    "shipping": 0,
+    "taxAmount": 0,
+    "total": 50
+   }
+  }
+ ]
+}
