@@ -1,0 +1,53 @@
+# Isolated local WordPress harness (`scripts/wp-local/`)
+
+Runs the real `azin-proforma-api` plugin + drop-in on a throw-away local
+WordPress (SQLite, `127.0.0.1:8099`) so REST/import/OTP behaviour can be
+tested with real execution - never against the live site.
+
+## Requirements
+
+- PHP >= 8.2 with `pdo_sqlite`, `sqlite3` (**SQLite >= 3.37**; the bundled
+  `php81` has 3.36 and does **not** work with the drop-in), `curl`, `mbstring`,
+  `dom`, `xmlwriter`.
+- WordPress core + `sqlite-database-integration` drop-in (already present in
+  the local `_work/wplocal` tree; not shipped in this repo).
+- Node >= 18 (test script uses global `fetch`).
+
+## Layout
+
+| File | Purpose |
+| --- | --- |
+| `schema.php` | Phase 1: `SHORTINIT` -> creates the 12 core tables + `siteurl` seed. Run once. |
+| `bootstrap.php` | Phase 2: populate options/roles, admin `id=1` + customers, activate plugin -> 9 `wp_azin_*` tables. Idempotent. |
+| `localadmin.php` | `mobile <num> [uid]` / `otp <num>` / `reset` helper (reads/writes the local DB only). |
+| `t1_2d_price_versions_local.mjs` | T1.2d: real REST import of PL1405-08 via real admin OTP token (38 checks). Refuses non-`127.0.0.1` base URLs. |
+
+## Bootstrap sequence
+
+The three PHP files use `__DIR__` to locate `wordpress/wp-load.php`, so copy
+them into the harness root (the directory that contains `wordpress/`) first.
+Then, from the repo root:
+
+```powershell
+$env:PHP = 'C:\dev\php\bin\php.exe'   # 8.3, SQLite 3.54
+$env:WPLOCAL = 'C:\important_mohsen\_work\wplocal'
+Copy-Item scripts\wp-local\*.php $env:WPLOCAL -Force
+& $env:PHP "$env:WPLOCAL\schema.php"
+& $env:PHP "$env:WPLOCAL\schema.php"   # second run must report "already installed"
+& $env:PHP "$env:WPLOCAL\bootstrap.php"
+# start server (keep running):
+& $env:PHP -S 127.0.0.1:8099 -t "$env:WPLOCAL\wordpress"
+# in another shell:
+node scripts\wp-local\t1_2d_price_versions_local.mjs
+```
+
+After editing plugin code in the repo (`backend/wordpress-plugin/`), copy the
+changed file(s) into the harness plugin dir
+(`_work/wplocal/wordpress/wp-content/plugins/azin-proforma-api/`) and re-run
+the script. The script itself calls `reset` first, so it is self-contained.
+
+## Admin credentials in the harness
+
+`bootstrap.php` reads the admin password from `AZIN_LOCAL_ADMIN_PASS` env, or
+generates a random one and prints it once. The test script never uses it (it
+goes through the real OTP flow). No secret is stored in this directory.

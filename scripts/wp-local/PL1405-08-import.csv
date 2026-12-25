@@ -1,0 +1,403 @@
+category_id,category_title,variant_id,title,size,spec,description,unit,bag_count,price_key,price_label,price
+cap,کپ (CAP),cap-2,,2,,,عدد,1500,light,سبک,44000
+cap,کپ (CAP),cap-2,,2,,,عدد,1500,heavy,سنگین,152000
+cap,کپ (CAP),cap-2-5,,2/5,,,عدد,2000,light,سبک,82000
+cap,کپ (CAP),cap-2-5,,2/5,,,عدد,2000,heavy,سنگین,163000
+cap,کپ (CAP),cap-3,,3,,,عدد,1000,light,سبک,95000
+cap,کپ (CAP),cap-3,,3,,,عدد,1000,heavy,سنگین,175000
+cap,کپ (CAP),cap-4,,4,,,عدد,1000,light,سبک,133000
+cap,کپ (CAP),cap-4,,4,,,عدد,1000,heavy,سنگین,228000
+cap,کپ (CAP),cap-5,,5,,,عدد,500,light,سبک,170000
+cap,کپ (CAP),cap-5,,5,,,عدد,500,heavy,سنگین,580000
+cap,کپ (CAP),cap-6,,6,,,عدد,500,light,سبک,260000
+cap,کپ (CAP),cap-6,,6,,,عدد,500,heavy,سنگین,760000
+cap,کپ (CAP),cap-7,,7,,,عدد,200,light,سبک,433000
+cap,کپ (CAP),cap-7,,7,,,عدد,200,heavy,سنگین,950000
+cap,کپ (CAP),cap-8,,8,,,عدد,200,light,سبک,650000
+cap,کپ (CAP),cap-8,,8,,,عدد,200,heavy,سنگین,1650000
+cap,کپ (CAP),cap-10,,10,,,عدد,120,light,سبک,970000
+cap,کپ (CAP),cap-10,,10,,,عدد,120,heavy,سنگین,2550000
+cap,کپ (CAP),cap-5in,,"5""",,,عدد,50,light,سبک,2170000
+cap,کپ (CAP),cap-5in,,"5""",,,عدد,50,heavy,سنگین,3730000
+cap,کپ (CAP),cap-6in,,"6""",,,عدد,40,light,سبک,2900000
+cap,کپ (CAP),cap-6in,,"6""",,,عدد,40,heavy,سنگین,5420000
+cap,کپ (CAP),cap-8in,,"8""",,,عدد,15,light,سبک,4850000
+cap,کپ (CAP),cap-8in,,"8""",,,عدد,15,heavy,سنگین,8050000
+cap,کپ (CAP),cap-10in,,"10""",,,عدد,10,light,سبک,13700000
+cap,کپ (CAP),cap-10in,,"10""",,,عدد,10,heavy,سنگین,24300000
+cap,کپ (CAP),cap-12in,,"12""",,,عدد,,light,سبک,16500000
+cap,کپ (CAP),cap-12in,,"12""",,,عدد,,heavy,سنگین,28700000
+nipple,سردنده (Nipple),nipple-2,,2,,,عدد,500,sch40,مانیسمان رده ۴۰,510000
+nipple,سردنده (Nipple),nipple-2,,2,,,عدد,500,welded_heavy,درزدار سنگین,175000
+nipple,سردنده (Nipple),nipple-2-5,,2/5,,,عدد,400,sch40,مانیسمان رده ۴۰,550000
+nipple,سردنده (Nipple),nipple-2-5,,2/5,,,عدد,400,welded_heavy,درزدار سنگین,220000
+nipple,سردنده (Nipple),nipple-3,,3,,,عدد,300,sch40,مانیسمان رده ۴۰,630000
+nipple,سردنده (Nipple),nipple-3,,3,,,عدد,300,welded_heavy,درزدار سنگین,320000
+nipple,سردنده (Nipple),nipple-4,,4,,,عدد,250,sch40,مانیسمان رده ۴۰,910000
+nipple,سردنده (Nipple),nipple-4,,4,,,عدد,250,welded_heavy,درزدار سنگین,430000
+nipple,سردنده (Nipple),nipple-5,,5,,,عدد,200,sch40,مانیسمان رده ۴۰,1270000
+nipple,سردنده (Nipple),nipple-5,,5,,,عدد,200,welded_heavy,درزدار سنگین,570000
+nipple,سردنده (Nipple),nipple-6,,6,,,عدد,100,sch40,مانیسمان رده ۴۰,1610000
+nipple,سردنده (Nipple),nipple-6,,6,,,عدد,100,welded_heavy,درزدار سنگین,750000
+nipple,سردنده (Nipple),nipple-7,,7,,,عدد,60,sch40,مانیسمان رده ۴۰,2830000
+nipple,سردنده (Nipple),nipple-7,,7,,,عدد,60,welded_heavy,درزدار سنگین,1140000
+nipple,سردنده (Nipple),nipple-8,,8,,,عدد,40,sch40,مانیسمان رده ۴۰,3540000
+nipple,سردنده (Nipple),nipple-8,,8,,,عدد,40,welded_heavy,درزدار سنگین,1460000
+nipple,سردنده (Nipple),nipple-10,,10,,,عدد,20,sch40,مانیسمان رده ۴۰,4400000
+nipple,سردنده (Nipple),nipple-10,,10,,,عدد,20,welded_heavy,درزدار سنگین,2130000
+double-nipple,دو سردنده (Double Nipple),double-nipple-2,,2,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-2,,2,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-2-5,,2/5,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-2-5,,2/5,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-3,,3,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-3,,3,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-4,,4,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-4,,4,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-5,,5,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-5,,5,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-6,,6,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-6,,6,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-7,,7,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-7,,7,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-8,,8,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-8,,8,,,عدد,,welded_heavy,درزدار سنگین,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-10,,10,,,عدد,,sch40,مانیسمان رده ۴۰,*
+double-nipple,دو سردنده (Double Nipple),double-nipple-10,,10,,,عدد,,welded_heavy,درزدار سنگین,*
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-2,,2,,,عدد,,sch40,رده چهل,513500
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-2,,2,,,عدد,,seamless,مانیسمان,513500
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-2,,2,,,عدد,,welded_light,درزدار سبک,163000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-2-5,,2/5,,,عدد,,sch40,رده چهل,475000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-2-5,,2/5,,,عدد,,seamless,مانیسمان,643500
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-2-5,,2/5,,,عدد,,welded_light,درزدار سبک,240000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-3,,3,,,عدد,,sch40,رده چهل,970000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-3,,3,,,عدد,,seamless,مانیسمان,747500
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-3,,3,,,عدد,,welded_light,درزدار سبک,330000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-4,,4,,,عدد,,sch40,رده چهل,1670000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-4,,4,,,عدد,,seamless,مانیسمان,980000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-4,,4,,,عدد,,welded_light,درزدار سبک,488000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-5,,5,,,عدد,,sch40,رده چهل,2150000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-5,,5,,,عدد,,seamless,مانیسمان,1240000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-5,,5,,,عدد,,welded_light,درزدار سبک,605000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-6,,6,,,عدد,,sch40,رده چهل,3450000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-6,,6,,,عدد,,seamless,مانیسمان,2180000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-6,,6,,,عدد,,welded_light,درزدار سبک,910000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-7,,7,,,عدد,,sch40,رده چهل,6140000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-7,,7,,,عدد,,seamless,مانیسمان,3460000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-7,,7,,,عدد,,welded_light,درزدار سبک,1530000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-8,,8,,,عدد,,sch40,رده چهل,8770000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-8,,8,,,عدد,,seamless,مانیسمان,4880000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-8,,8,,,عدد,,welded_light,درزدار سبک,2110000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-10,,10,,,عدد,,sch40,رده چهل,15600000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-10,,10,,,عدد,,seamless,مانیسمان,11050000
+elbow-45,زانویی ۴۵ درجه (Elbow 45°),elbow45-10,,10,,,عدد,,welded_light,درزدار سبک,3450000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-2,,2,,,عدد,,sch40,رده ۴۰,2370000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-2,,2,,,عدد,,seamless,مانیسمان,2370000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-2,,2,,,عدد,,welded_light,درزدار سبک,750000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-2-5,,2/5,,,عدد,,sch40,رده ۴۰,3450000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-2-5,,2/5,,,عدد,,seamless,مانیسمان,2970000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-2-5,,2/5,,,عدد,,welded_light,درزدار سبک,1100000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-3,,3,,,عدد,,sch40,رده ۴۰,4470000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-3,,3,,,عدد,,seamless,مانیسمان,3450000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-3,,3,,,عدد,,welded_light,درزدار سبک,1500000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-4,,4,,,عدد,,sch40,رده ۴۰,7710000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-4,,4,,,عدد,,seamless,مانیسمان,4500000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-4,,4,,,عدد,,welded_light,درزدار سبک,2700000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-5,,5,,,عدد,,sch40,رده ۴۰,9900000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-5,,5,,,عدد,,seamless,مانیسمان,5700000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-5,,5,,,عدد,,welded_light,درزدار سبک,3360000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-6,,6,,,عدد,,sch40,رده ۴۰,15900000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-6,,6,,,عدد,,seamless,مانیسمان,10000000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-6,,6,,,عدد,,welded_light,درزدار سبک,5220000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-7,,7,,,عدد,,sch40,رده ۴۰,28350000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-7,,7,,,عدد,,seamless,مانیسمان,15960000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-7,,7,,,عدد,,welded_light,درزدار سبک,8400000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-8,,8,,,عدد,,sch40,رده ۴۰,40500000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-8,,8,,,عدد,,seamless,مانیسمان,22500000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-8,,8,,,عدد,,welded_light,درزدار سبک,11550000
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-10,,10,,,عدد,,sch40,رده ۴۰,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-10,,10,,,عدد,,seamless,مانیسمان,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-10,,10,,,عدد,,welded_light,درزدار سبک,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-12,,12,,,عدد,,sch40,رده ۴۰,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-12,,12,,,عدد,,seamless,مانیسمان,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-12,,12,,,عدد,,welded_light,درزدار سبک,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-15,,15,,,عدد,,sch40,رده ۴۰,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-15,,15,,,عدد,,seamless,مانیسمان,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-15,,15,,,عدد,,welded_light,درزدار سبک,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-20,,20,,,عدد,,sch40,رده ۴۰,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-20,,20,,,عدد,,seamless,مانیسمان,*
+elbow-180,زانویی ۱۸۰ درجه (Elbow 180°),elbow180-20,,20,,,عدد,,welded_light,درزدار سبک,*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2,,2,,,عدد,350,sgp,اس‌جی‌پی (درز مخفی),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2,,2,,,عدد,350,sch40,مانیسمان رده ۸۰ (SCH40),790000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2,,2,,,عدد,350,sch20,مانیسمان رده ۴۰ (SCH20),790000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2,,2,,,عدد,350,welded_heavy,درزدار سنگین,250000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2,,2,,,عدد,350,welded_light,درزدار سبک,*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2-5,,2/5,,,عدد,250,sgp,اس‌جی‌پی (درز مخفی),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2-5,,2/5,,,عدد,250,sch40,مانیسمان رده ۸۰ (SCH40),1150000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2-5,,2/5,,,عدد,250,sch20,مانیسمان رده ۴۰ (SCH20),990000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2-5,,2/5,,,عدد,250,welded_heavy,درزدار سنگین,370000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-2-5,,2/5,,,عدد,250,welded_light,درزدار سبک,*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-3,,3,,,عدد,170,sgp,اس‌جی‌پی (درز مخفی),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-3,,3,,,عدد,170,sch40,مانیسمان رده ۸۰ (SCH40),1490000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-3,,3,,,عدد,170,sch20,مانیسمان رده ۴۰ (SCH20),1150000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-3,,3,,,عدد,170,welded_heavy,درزدار سنگین,500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-3,,3,,,عدد,170,welded_light,درزدار سبک,*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-4,,4,,,عدد,130,sgp,اس‌جی‌پی (درز مخفی),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-4,,4,,,عدد,130,sch40,مانیسمان رده ۸۰ (SCH40),2570000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-4,,4,,,عدد,130,sch20,مانیسمان رده ۴۰ (SCH20),1500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-4,,4,,,عدد,130,welded_heavy,درزدار سنگین,900000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-4,,4,,,عدد,130,welded_light,درزدار سبک,750000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5,,5,,,عدد,100,sgp,اس‌جی‌پی (درز مخفی),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5,,5,,,عدد,100,sch40,مانیسمان رده ۸۰ (SCH40),3300000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5,,5,,,عدد,100,sch20,مانیسمان رده ۴۰ (SCH20),1900000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5,,5,,,عدد,100,welded_heavy,درزدار سنگین,1120000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5,,5,,,عدد,100,welded_light,درزدار سبک,930000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6,,6,,,عدد,55,sgp,اس‌جی‌پی (درز مخفی),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6,,6,,,عدد,55,sch40,مانیسمان رده ۸۰ (SCH40),5300000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6,,6,,,عدد,55,sch20,مانیسمان رده ۴۰ (SCH20),3350000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6,,6,,,عدد,55,welded_heavy,درزدار سنگین,1740000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6,,6,,,عدد,55,welded_light,درزدار سبک,1400000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-7,,7,,,عدد,25,sgp,اس‌جی‌پی (درز مخفی),4100000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-7,,7,,,عدد,25,sch40,مانیسمان رده ۸۰ (SCH40),9450000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-7,,7,,,عدد,25,sch20,مانیسمان رده ۴۰ (SCH20),5320000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-7,,7,,,عدد,25,welded_heavy,درزدار سنگین,2800000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-7,,7,,,عدد,25,welded_light,درزدار سبک,2350000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8,,8,,,عدد,25,sgp,اس‌جی‌پی (درز مخفی),5460000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8,,8,,,عدد,25,sch40,مانیسمان رده ۸۰ (SCH40),13500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8,,8,,,عدد,25,sch20,مانیسمان رده ۴۰ (SCH20),7500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8,,8,,,عدد,25,welded_heavy,درزدار سنگین,3850000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8,,8,,,عدد,25,welded_light,درزدار سبک,3250000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10,,10,,,عدد,15,sgp,اس‌جی‌پی (درز مخفی),11000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10,,10,,,عدد,15,sch40,مانیسمان رده ۸۰ (SCH40),24000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10,,10,,,عدد,15,sch20,مانیسمان رده ۴۰ (SCH20),17000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10,,10,,,عدد,15,welded_heavy,درزدار سنگین,6300000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10,,10,,,عدد,15,welded_light,درزدار سبک,5300000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5in,,"5""",,,عدد,8,sgp,اس‌جی‌پی (درز مخفی),18380000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5in,,"5""",,,عدد,8,sch40,مانیسمان رده ۸۰ (SCH40),46000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5in,,"5""",,,عدد,8,sch20,مانیسمان رده ۴۰ (SCH20),26500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5in,,"5""",,,عدد,8,welded_heavy,درزدار سنگین,11500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-5in,,"5""",,,عدد,8,welded_light,درزدار سبک,9500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6in,,"6""",,,عدد,5,sgp,اس‌جی‌پی (درز مخفی),22050000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6in,,"6""",,,عدد,5,sch40,مانیسمان رده ۸۰ (SCH40),75000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6in,,"6""",,,عدد,5,sch20,مانیسمان رده ۴۰ (SCH20),29500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6in,,"6""",,,عدد,5,welded_heavy,درزدار سنگین,17000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-6in,,"6""",,,عدد,5,welded_light,درزدار سبک,13700000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8in,,"8""",,,عدد,,sgp,اس‌جی‌پی (درز مخفی),36750000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8in,,"8""",,,عدد,,sch40,مانیسمان رده ۸۰ (SCH40),120000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8in,,"8""",,,عدد,,sch20,مانیسمان رده ۴۰ (SCH20),62000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8in,,"8""",,,عدد,,welded_heavy,درزدار سنگین,29000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-8in,,"8""",,,عدد,,welded_light,درزدار سبک,25000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10in,,"10""",,,عدد,,sgp,اس‌جی‌پی (درز مخفی),89250000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10in,,"10""",,,عدد,,sch40,مانیسمان رده ۸۰ (SCH40),230000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10in,,"10""",,,عدد,,sch20,مانیسمان رده ۴۰ (SCH20),97000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10in,,"10""",,,عدد,,welded_heavy,درزدار سنگین,57000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-10in,,"10""",,,عدد,,welded_light,درزدار سبک,53000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-12in,,"12""",,,عدد,,sgp,اس‌جی‌پی (درز مخفی),147000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-12in,,"12""",,,عدد,,sch40,مانیسمان رده ۸۰ (SCH40),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-12in,,"12""",,,عدد,,sch20,مانیسمان رده ۴۰ (SCH20),230000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-12in,,"12""",,,عدد,,welded_heavy,درزدار سنگین,85000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-12in,,"12""",,,عدد,,welded_light,درزدار سبک,75000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-14in,,"14""",,,عدد,,sgp,اس‌جی‌پی (درز مخفی),220500000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-14in,,"14""",,,عدد,,sch40,مانیسمان رده ۸۰ (SCH40),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-14in,,"14""",,,عدد,,sch20,مانیسمان رده ۴۰ (SCH20),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-14in,,"14""",,,عدد,,welded_heavy,درزدار سنگین,180000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-14in,,"14""",,,عدد,,welded_light,درزدار سبک,156000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-16in,,"16""",,,عدد,,sgp,اس‌جی‌پی (درز مخفی),300000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-16in,,"16""",,,عدد,,sch40,مانیسمان رده ۸۰ (SCH40),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-16in,,"16""",,,عدد,,sch20,مانیسمان رده ۴۰ (SCH20),*
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-16in,,"16""",,,عدد,,welded_heavy,درزدار سنگین,240000000
+elbow-90,زانویی ۹۰ درجه (Elbow 90°),elbow90-16in,,"16""",,,عدد,,welded_light,درزدار سبک,223000000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-2in,,"5""*2""",,,عدد,20,sch40,مانیسمان رده ۴۰,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-2in,,"5""*2""",,,عدد,20,welded_heavy,درزدار سنگین,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-2-1-2in,,"5""*2 1/2""",,,عدد,20,sch40,مانیسمان رده ۴۰,12350000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-2-1-2in,,"5""*2 1/2""",,,عدد,20,welded_heavy,درزدار سنگین,4230000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-3in,,"5""*3""",,,عدد,20,sch40,مانیسمان رده ۴۰,10710000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-3in,,"5""*3""",,,عدد,20,welded_heavy,درزدار سنگین,3770000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-4in,,"5""*4""",,,عدد,20,sch40,مانیسمان رده ۴۰,10000000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-5in-4in,,"5""*4""",,,عدد,20,welded_heavy,درزدار سنگین,3570000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-2-1-2in,,"6""*2 1/2""",,,عدد,15,sch40,مانیسمان رده ۴۰,16380000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-2-1-2in,,"6""*2 1/2""",,,عدد,15,welded_heavy,درزدار سنگین,7000000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-3in,,"6""*3""",,,عدد,15,sch40,مانیسمان رده ۴۰,15120000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-3in,,"6""*3""",,,عدد,15,welded_heavy,درزدار سنگین,6000000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-4in,,"6""*4""",,,عدد,15,sch40,مانیسمان رده ۴۰,13860000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-4in,,"6""*4""",,,عدد,15,welded_heavy,درزدار سنگین,5600000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-5in,,"6""*5""",,,عدد,15,sch40,مانیسمان رده ۴۰,10710000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-6in-5in,,"6""*5""",,,عدد,15,welded_heavy,درزدار سنگین,4900000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-8in-4in,,"8""*4""",,,عدد,,sch40,مانیسمان رده ۴۰,27720000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-8in-4in,,"8""*4""",,,عدد,,welded_heavy,درزدار سنگین,9260000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-8in-5in,,"8""*5""",,,عدد,,sch40,مانیسمان رده ۴۰,26460000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-8in-5in,,"8""*5""",,,عدد,,welded_heavy,درزدار سنگین,8860000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-8in-6in,,"8""*6""",,,عدد,,sch40,مانیسمان رده ۴۰,25200000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-8in-6in,,"8""*6""",,,عدد,,welded_heavy,درزدار سنگین,8600000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-10in-5in,,"10""*5""",,,عدد,,sch40,مانیسمان رده ۴۰,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-10in-5in,,"10""*5""",,,عدد,,welded_heavy,درزدار سنگین,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-10in-6in,,"10""*6""",,,عدد,,sch40,مانیسمان رده ۴۰,56700000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-10in-6in,,"10""*6""",,,عدد,,welded_heavy,درزدار سنگین,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-10in-8in,,"10""*8""",,,عدد,,sch40,مانیسمان رده ۴۰,60480000
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-10in-8in,,"10""*8""",,,عدد,,welded_heavy,درزدار سنگین,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-12in-6in,,"12""*6""",,,عدد,,sch40,مانیسمان رده ۴۰,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-12in-6in,,"12""*6""",,,عدد,,welded_heavy,درزدار سنگین,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-12in-8in,,"12""*8""",,,عدد,,sch40,مانیسمان رده ۴۰,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-12in-8in,,"12""*8""",,,عدد,,welded_heavy,درزدار سنگین,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-12in-10in,,"12""*10""",,,عدد,,sch40,مانیسمان رده ۴۰,*
+reducer-inch,تبدیل (Reducer) — اینچی,reducer-inch-12in-10in,,"12""*10""",,,عدد,,welded_heavy,درزدار سنگین,*
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-2-5-2,,2/5*2,,,عدد,400,sch40,مانیسمان رده ۴۰,600000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-2-5-2,,2/5*2,,,عدد,400,welded_heavy,درزدار سنگین,270000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-3-2,,3*2,,,عدد,300,sch40,مانیسمان رده ۴۰,714000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-3-2,,3*2,,,عدد,300,welded_heavy,درزدار سنگین,350000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-3-2-5,,3*2/5,,,عدد,300,sch40,مانیسمان رده ۴۰,683000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-3-2-5,,3*2/5,,,عدد,300,welded_heavy,درزدار سنگین,330000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-4-2,,4*2,,,عدد,150,sch40,مانیسمان رده ۴۰,1100000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-4-2,,4*2,,,عدد,150,welded_heavy,درزدار سنگین,480000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-4-2-5,,4*2/5,,,عدد,150,sch40,مانیسمان رده ۴۰,1050000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-4-2-5,,4*2/5,,,عدد,150,welded_heavy,درزدار سنگین,450000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-4-3,,4*3,,,عدد,150,sch40,مانیسمان رده ۴۰,945000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-4-3,,4*3,,,عدد,150,welded_heavy,درزدار سنگین,420000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-2,,5*2,,,عدد,200,sch40,مانیسمان رده ۴۰,1660000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-2,,5*2,,,عدد,200,welded_heavy,درزدار سنگین,680000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-2-5,,5*2/5,,,عدد,200,sch40,مانیسمان رده ۴۰,1570000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-2-5,,5*2/5,,,عدد,200,welded_heavy,درزدار سنگین,650000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-3,,5*3,,,عدد,200,sch40,مانیسمان رده ۴۰,1310000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-3,,5*3,,,عدد,200,welded_heavy,درزدار سنگین,615000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-4,,5*4,,,عدد,200,sch40,مانیسمان رده ۴۰,1260000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-5-4,,5*4,,,عدد,200,welded_heavy,درزدار سنگین,600000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-2,,6*2,,,عدد,120,sch40,مانیسمان رده ۴۰,2520000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-2,,6*2,,,عدد,120,welded_heavy,درزدار سنگین,1250000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-2-5,,6*2/5,,,عدد,120,sch40,مانیسمان رده ۴۰,2410000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-2-5,,6*2/5,,,عدد,120,welded_heavy,درزدار سنگین,1200000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-3,,6*3,,,عدد,120,sch40,مانیسمان رده ۴۰,2100000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-3,,6*3,,,عدد,120,welded_heavy,درزدار سنگین,1050000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-4,,6*4,,,عدد,120,sch40,مانیسمان رده ۴۰,2000000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-4,,6*4,,,عدد,120,welded_heavy,درزدار سنگین,1030000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-5,,6*5,,,عدد,120,sch40,مانیسمان رده ۴۰,1890000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-6-5,,6*5,,,عدد,120,welded_heavy,درزدار سنگین,990000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-3,,7*3,,,عدد,80,sch40,مانیسمان رده ۴۰,4410000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-3,,7*3,,,عدد,80,welded_heavy,درزدار سنگین,1750000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-4,,7*4,,,عدد,80,sch40,مانیسمان رده ۴۰,3670000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-4,,7*4,,,عدد,80,welded_heavy,درزدار سنگین,1580000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-5,,7*5,,,عدد,80,sch40,مانیسمان رده ۴۰,3460000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-5,,7*5,,,عدد,80,welded_heavy,درزدار سنگین,1540000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-6,,7*6,,,عدد,80,sch40,مانیسمان رده ۴۰,3250000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-7-6,,7*6,,,عدد,80,welded_heavy,درزدار سنگین,1490000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-3,,8*3,,,عدد,50,sch40,مانیسمان رده ۴۰,7350000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-3,,8*3,,,عدد,50,welded_heavy,درزدار سنگین,2200000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-4,,8*4,,,عدد,50,sch40,مانیسمان رده ۴۰,4200000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-4,,8*4,,,عدد,50,welded_heavy,درزدار سنگین,2050000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-5,,8*5,,,عدد,50,sch40,مانیسمان رده ۴۰,4720000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-5,,8*5,,,عدد,50,welded_heavy,درزدار سنگین,1950000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-6,,8*6,,,عدد,50,sch40,مانیسمان رده ۴۰,4200000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-6,,8*6,,,عدد,50,welded_heavy,درزدار سنگین,1850000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-7,,8*7,,,عدد,50,sch40,مانیسمان رده ۴۰,3460000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-8-7,,8*7,,,عدد,50,welded_heavy,درزدار سنگین,1750000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-4,,10*4,,,عدد,30,sch40,مانیسمان رده ۴۰,8920000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-4,,10*4,,,عدد,30,welded_heavy,درزدار سنگین,*
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-5,,10*5,,,عدد,30,sch40,مانیسمان رده ۴۰,7660000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-5,,10*5,,,عدد,30,welded_heavy,درزدار سنگین,3200000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-6,,10*6,,,عدد,30,sch40,مانیسمان رده ۴۰,7140000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-6,,10*6,,,عدد,30,welded_heavy,درزدار سنگین,2950000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-7,,10*7,,,عدد,30,sch40,مانیسمان رده ۴۰,6200000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-7,,10*7,,,عدد,30,welded_heavy,درزدار سنگین,2750000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-8,,10*8,,,عدد,30,sch40,مانیسمان رده ۴۰,5990000
+reducer-mm,تبدیل (Reducer) — میلی‌متری,reducer-mm-10-8,,10*8,,,عدد,30,welded_heavy,درزدار سنگین,2600000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-2,,8*2,,,عدد,30,sch40,مانیسمان رده ۴۰,9970000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-2,,8*2,,,عدد,30,welded_heavy,درزدار سنگین,4370000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-2-5,,8*2/5,,,عدد,30,sch40,مانیسمان رده ۴۰,9970000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-2-5,,8*2/5,,,عدد,30,welded_heavy,درزدار سنگین,4370000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-3,,8*3,,,عدد,30,sch40,مانیسمان رده ۴۰,9970000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-3,,8*3,,,عدد,30,welded_heavy,درزدار سنگین,4370000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-4,,8*4,,,عدد,30,sch40,مانیسمان رده ۴۰,9970000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-4,,8*4,,,عدد,30,welded_heavy,درزدار سنگین,4500000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-5,,8*5,,,عدد,30,sch40,مانیسمان رده ۴۰,14170000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-5,,8*5,,,عدد,30,welded_heavy,درزدار سنگین,4700000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-6,,8*6,,,عدد,30,sch40,مانیسمان رده ۴۰,14170000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-6,,8*6,,,عدد,30,welded_heavy,درزدار سنگین,4800000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-7,,8*7,,,عدد,30,sch40,مانیسمان رده ۴۰,14700000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-7,,8*7,,,عدد,30,welded_heavy,درزدار سنگین,4900000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-8,,8*8,,,عدد,30,sch40,مانیسمان رده ۴۰,15220000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8-8,,8*8,,,عدد,30,welded_heavy,درزدار سنگین,4980000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-3,,10*3,,,عدد,15,sch40,مانیسمان رده ۴۰,12080000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-3,,10*3,,,عدد,15,welded_heavy,درزدار سنگین,6720000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-4,,10*4,,,عدد,15,sch40,مانیسمان رده ۴۰,12080000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-4,,10*4,,,عدد,15,welded_heavy,درزدار سنگین,6720000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-5,,10*5,,,عدد,15,sch40,مانیسمان رده ۴۰,12080000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-5,,10*5,,,عدد,15,welded_heavy,درزدار سنگین,6720000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-6,,10*6,,,عدد,15,sch40,مانیسمان رده ۴۰,19950000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-6,,10*6,,,عدد,15,welded_heavy,درزدار سنگین,7150000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-7,,10*7,,,عدد,15,sch40,مانیسمان رده ۴۰,19950000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-7,,10*7,,,عدد,15,welded_heavy,درزدار سنگین,7400000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-8,,10*8,,,عدد,15,sch40,مانیسمان رده ۴۰,21000000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-8,,10*8,,,عدد,15,welded_heavy,درزدار سنگین,7600000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-10,,10*10,,,عدد,15,sch40,مانیسمان رده ۴۰,22050000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10-10,,10*10,,,عدد,15,welded_heavy,درزدار سنگین,8400000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-5in-1in-to-5in-4in,,"5""*1"" تا 5""*4""",,,عدد,,sch40,مانیسمان رده ۴۰,35440000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-5in-1in-to-5in-4in,,"5""*1"" تا 5""*4""",,,عدد,,welded_heavy,درزدار سنگین,13780000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-5in-5in,,"5""*5""",,,عدد,,sch40,مانیسمان رده ۴۰,35440000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-5in-5in,,"5""*5""",,,عدد,,welded_heavy,درزدار سنگین,13780000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-6in-1in-to-6in-5in,,"6""*1"" تا 6""*5""",,,عدد,,sch40,مانیسمان رده ۴۰,48560000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-6in-1in-to-6in-5in,,"6""*1"" تا 6""*5""",,,عدد,,welded_heavy,درزدار سنگین,22730000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-6in-6in,,"6""*6""",,,عدد,,sch40,مانیسمان رده ۴۰,48560000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-6in-6in,,"6""*6""",,,عدد,,welded_heavy,درزدار سنگین,22730000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8in-2in-to-8in-6in,,"8""*2"" تا 8""*6""",,,عدد,,sch40,مانیسمان رده ۴۰,124690000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8in-2in-to-8in-6in,,"8""*2"" تا 8""*6""",,,عدد,,welded_heavy,درزدار سنگین,46850000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8in-8in,,"8""*8""",,,عدد,,sch40,مانیسمان رده ۴۰,124690000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-8in-8in,,"8""*8""",,,عدد,,welded_heavy,درزدار سنگین,48240000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10in-4in-to-10in-8in,,"10""*4"" تا 10""*8""",,,عدد,,sch40,مانیسمان رده ۴۰,196870000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10in-4in-to-10in-8in,,"10""*4"" تا 10""*8""",,,عدد,,welded_heavy,درزدار سنگین,*
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10in-10in,,"10""*10""",,,عدد,,sch40,مانیسمان رده ۴۰,196870000
+tee-inch,سه‌راهی (TEE) — اینچی,tee-inch-10in-10in,,"10""*10""",,,عدد,,welded_heavy,درزدار سنگین,*
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-2-2,,2*2,,,عدد,300,sch40,مانیسمان رده ۴۰,1150000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-2-2,,2*2,,,عدد,300,welded_heavy,درزدار سنگین,460000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-2-5-2,,2/5*2,,,عدد,200,sch40,مانیسمان رده ۴۰,1300000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-2-5-2,,2/5*2,,,عدد,200,welded_heavy,درزدار سنگین,590000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-2-5-2-5,,2/5*2/5,,,عدد,200,sch40,مانیسمان رده ۴۰,1400000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-2-5-2-5,,2/5*2/5,,,عدد,200,welded_heavy,درزدار سنگین,630000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-3-2,,3*2,,,عدد,100,sch40,مانیسمان رده ۴۰,2000000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-3-2,,3*2,,,عدد,100,welded_heavy,درزدار سنگین,790000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-3-2-5,,3*2/5,,,عدد,100,sch40,مانیسمان رده ۴۰,2000000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-3-2-5,,3*2/5,,,عدد,100,welded_heavy,درزدار سنگین,800000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-3-3,,3*3,,,عدد,100,sch40,مانیسمان رده ۴۰,2100000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-3-3,,3*3,,,عدد,100,welded_heavy,درزدار سنگین,820000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-2,,4*2,,,عدد,100,sch40,مانیسمان رده ۴۰,3570000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-2,,4*2,,,عدد,100,welded_heavy,درزدار سنگین,1210000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-2-5,,4*2/5,,,عدد,100,sch40,مانیسمان رده ۴۰,3570000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-2-5,,4*2/5,,,عدد,100,welded_heavy,درزدار سنگین,1220000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-3,,4*3,,,عدد,100,sch40,مانیسمان رده ۴۰,3780000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-3,,4*3,,,عدد,100,welded_heavy,درزدار سنگین,1240000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-4,,4*4,,,عدد,100,sch40,مانیسمان رده ۴۰,3880000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-4-4,,4*4,,,عدد,100,welded_heavy,درزدار سنگین,1370000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-2,,5*2,,,عدد,80,sch40,مانیسمان رده ۴۰,4930000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-2,,5*2,,,عدد,80,welded_heavy,درزدار سنگین,1440000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-2-5,,5*2/5,,,عدد,80,sch40,مانیسمان رده ۴۰,4930000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-2-5,,5*2/5,,,عدد,80,welded_heavy,درزدار سنگین,1480000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-3,,5*3,,,عدد,80,sch40,مانیسمان رده ۴۰,4930000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-3,,5*3,,,عدد,80,welded_heavy,درزدار سنگین,1540000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-4,,5*4,,,عدد,80,sch40,مانیسمان رده ۴۰,4930000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-4,,5*4,,,عدد,80,welded_heavy,درزدار سنگین,1630000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-5,,5*5,,,عدد,80,sch40,مانیسمان رده ۴۰,5250000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-5-5,,5*5,,,عدد,80,welded_heavy,درزدار سنگین,1800000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-2,,6*2,,,عدد,40,sch40,مانیسمان رده ۴۰,4510000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-2,,6*2,,,عدد,40,welded_heavy,درزدار سنگین,2200000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-2-5,,6*2/5,,,عدد,40,sch40,مانیسمان رده ۴۰,4510000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-2-5,,6*2/5,,,عدد,40,welded_heavy,درزدار سنگین,2200000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-3,,6*3,,,عدد,40,sch40,مانیسمان رده ۴۰,6090000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-3,,6*3,,,عدد,40,welded_heavy,درزدار سنگین,2250000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-4,,6*4,,,عدد,40,sch40,مانیسمان رده ۴۰,6090000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-4,,6*4,,,عدد,40,welded_heavy,درزدار سنگین,2320000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-5,,6*5,,,عدد,40,sch40,مانیسمان رده ۴۰,6090000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-5,,6*5,,,عدد,40,welded_heavy,درزدار سنگین,2620000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-6,,6*6,,,عدد,40,sch40,مانیسمان رده ۴۰,6610000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-6-6,,6*6,,,عدد,40,welded_heavy,درزدار سنگین,2650000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-2,,7*2,,,عدد,20,sch40,مانیسمان رده ۴۰,7870000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-2,,7*2,,,عدد,20,welded_heavy,درزدار سنگین,3340000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-2-5,,7*2/5,,,عدد,20,sch40,مانیسمان رده ۴۰,7870000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-2-5,,7*2/5,,,عدد,20,welded_heavy,درزدار سنگین,3340000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-3,,7*3,,,عدد,20,sch40,مانیسمان رده ۴۰,7870000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-3,,7*3,,,عدد,20,welded_heavy,درزدار سنگین,3340000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-4,,7*4,,,عدد,20,sch40,مانیسمان رده ۴۰,8190000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-4,,7*4,,,عدد,20,welded_heavy,درزدار سنگین,3490000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-5,,7*5,,,عدد,20,sch40,مانیسمان رده ۴۰,11000000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-5,,7*5,,,عدد,20,welded_heavy,درزدار سنگین,3670000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-6,,7*6,,,عدد,20,sch40,مانیسمان رده ۴۰,11000000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-6,,7*6,,,عدد,20,welded_heavy,درزدار سنگین,3850000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-7,,7*7,,,عدد,20,sch40,مانیسمان رده ۴۰,11550000
+tee-mm,سه‌راهی (TEE) — میلی‌متری,tee-mm-7-7,,7*7,,,عدد,20,welded_heavy,درزدار سنگین,4150000
+springer,تبدیل آتش‌نشانی (اسپرینگر) مانیسمان,springer-3x2-5,,3*2/5,,,عدد,,unit_price,قیمت,1050000
