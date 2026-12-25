@@ -1,41 +1,161 @@
-# TODO — اجرای نسخه ۲ پیش‌فاکتور آذین
+# TODO — نسخهٔ ۲ پیش‌فاکتور (پرامپت واحد، نسخه ۲)
 
-> سند زنده. شناسه‌ها با `docs/project-management/MASTER_TODO.md` یکی هستند. فقط `VERIFIED` یعنی تأییدشده.
+> سند زنده. هر کار: شناسه، نیازمندی، وابستگی، معیار پذیرش، تست، مدرک، Commit، وضعیت.
+> وضعیت‌ها: `NOT_STARTED`، `IN_PROGRESS`، `FAILED`، `BLOCKED`، `COMPLETED`، `VERIFIED`. **فقط `VERIFIED` تیک می‌خورد** (= با اجرای واقعی و مدرک ثبت‌شده تأیید شده). `COMPLETED` یعنی کد/کار انجام شده ولی بازبینی مستقل/اجرای دوباره نشده.
+> وضعیت اولیه در ۲۰۲۶-۱۲-۲۵ فقط بر پایهٔ مدرک اجراشدهٔ همین نشست (نه ادعای نشست‌های قبل) تعیین شده است.
 
-| Task ID | Goal | Requirement | عنوان | مسئول | وابستگی | وضعیت | معیار پذیرش | تست/مدرک | Commit/فایل | زمان | نتیجه واقعی |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| T-001 | G-V2 | P0-1 | اسکن تاریخچه و فهرست چرخش کلیدها | security | — | PARTIAL | audit-security: ۰ secret در Git؛ chat_id/موبایل افشا؛ rotation: wpcc_key/github_token/telegram_bot_token | پس از حذف relay اسکن نهایی و ثبت BLOCKER-002 | ۲h | نیمه | undefined |
-| T-002 | G-V2 | P0-2, URGENT-UI-LOGIN, VIS-1 | امولاتور Android 11 + نصب APK + پیمایش + اسکرین‌شات | lead | resource download | IN_PROGRESS | system image x86_64-30 دانلود؛ AVD/بوت/نصب بعدی | — | ۴h | در جریان | undefined |
-| T-003 | G-V2 | P0-3 | تست آپدیت v1→v2 حفظ داده/امضا | lead | T-002, T-012 | NOT_STARTED | — | — | ۳h | — | undefined |
-| T-004 | G-V2 | P0-4, REL-1 | dry-run workflow انتشار | lead | — | NOT_STARTED | — | افزودن dry_run input و اجرای امن | ۳h | — | undefined |
-| T-005 | G-V2 | FIN-1 | مالی دقیق Integer/BigInt و مالیات ۲رقمی | app | — | COMPLETED_UNTESTED | bdf0aff؛ ۱۱ تست pass؛ backend intdiv | تست زنده پس از استقرار | ۳h | انجام (تست واحد) | undefined |
-| T-006 | G-V2 | FIN-2 | Immutable invoices + revisions/history + idempotency/revise UI | backend+app | — | PARTIAL | ac4d785؛ ۲ تست Flutter (fake API)؛ PHP lint | deploy + تست زنده/هم‌زمانی؛ هماهنگی UI کامل | ۸h | کد کامل، زنده نه | undefined |
-| T-007 | G-V2 | SEC-1, SEC-2 | OTP verify rate-limit + atomic attempts؛ F-01 manifest signature؛ F-02 CI secrets | backend+ci | — | PARTIAL | rate-limit/atomic در ac4d785؛ manifest signature و pin actions نه | امضای manifest (Ed25519/PKCS7) + signer check APK | ۱۰h | — | undefined |
-| T-008 | G-V2 | URGENT-OTP, P1-7 | OTP خودکار ایمیل+تلگرام+پنل؛ تست زنده؛ رابط SMS provider | backend | — | VERIFIED | زنده تست شد: request 29–31 delivery email=sent telegram=sent؛ email در صندوق تست دریافت شد؛ message_id 4453 | افزودن صف/تایم‌اوت و provider SMS | ۶h | انجام‌شده (بدون SMS) | undefined |
-| T-009 | G-V2 | URGENT-UI-LOGIN | بازنویسی صفحه ورود با SafeArea/کیبورد/TextScale + ۱۰ تست | app | — | COMPLETED_UNTESTED | bba4e74؛ ۱۰ تست در ۵ اندازه pass | اسکرین‌شات امولاتور | ۳h | کد/تست انجام | undefined |
-| T-010 | G-V2 | P1-1 | تطبیق قیمت‌ها با PDF منبع + گزارش مغایرت | pricing | — | NOT_STARTED | — | — | ۶h | — | undefined |
-| T-011 | G-V2 | P1-2 | استخراج PL1405-08 و گزارش تغییرات (پس از تأیید مالک) | pricing | — | NOT_STARTED | PDF شناسایی شد | — | ۶h | منتظر تأیید | undefined |
-| T-012 | G-V2 | P1-3 | ورود لیست قیمت از پنل (CSV/XLSX/PDF preview/publish/rollback) | backend | — | NOT_STARTED | قرارداد با backend نهایی شد | — | ۱۲h | — | undefined |
-| T-013 | G-V2 | P1-4 | واحد فروش/تبدیل/اعتبار قیمت | app+backend | T-012 | NOT_STARTED | — | — | ۸h | — | undefined |
-| T-014 | G-V2 | P1-5, PDF-1 | PDF مرجع (QR/مهر/امضا/چندصفحه/استخراج متن) | pdf | — | NOT_STARTED | v1 PDF پایه؛ pdf-engine نیمه‌کاره | — | ۱۰h | — | undefined |
-| T-015 | G-V2 | P1-6, HW-1..3, OCR-1 | OCR دست‌نویس: ۱۰۰ نمونه+GT+بنچمارک+تصحیح ارقام فارسی | ocr | — | NOT_STARTED | v1: ۰/۱۲ مبلغ فارسی | — | ۳۰h | — | undefined |
-| T-016 | G-V2 | P2-1..P2-3 | CRM/قیمت گروهی/تأیید/مقایسه فنی/سفارش/QR/نمایندگان/گزارش | backend+app | — | NOT_STARTED | قرارداد orders/verify طراحی شد | — | ۴۰h | — | undefined |
-| T-017 | G-V2 | SIZE-1..7 | موتور سایزبندی و استانداردسازی ابعاد + ورودی آزاد + سایز سفارشی | catalog | — | NOT_STARTED | — | — | ۲۴h | — | undefined |
-| T-018 | G-V2 | REP-1, LAB-1..3 | مرکز گزارش کاربران + آزمایشگاه ارزیابی AI | backend+app | — | NOT_STARTED | — | — | ۳۰h | — | undefined |
-| T-019 | G-V2 | GAP-1, UI-1..3, NAV-1, DOC-UX-1 | ۳ قابلیت + بازسازی UI/UX + ۸ سند + اسکرین‌شات | ux+app | T-002 | NOT_STARTED | audit app انجام شد | — | ۴۰h | — | undefined |
-| T-020 | G-V2 | PERF-1, QA-1 | بار/هم‌زمانی/بکاپ واقعی/Restore/Logging Trace | qa+ops | — | NOT_STARTED | — | — | ۱۶h | — | undefined |
-| T-021 | G-V2 | DONE-1, REL-1, REL-2 | RC نسخه ۲: بامپ نسخه‌ها، بیلد امضاشده، SHA، توقف برای تأیید مالک | lead | T-002..T-020 | NOT_STARTED | — | — | ۱۲h | — | undefined |
+## شمارش (زنده)
 
-## اولویت بعدی (ادامه از همین‌جا)
+| وضعیت | تعداد |
+|---|---:|
+| VERIFIED | 8 |
+| COMPLETED | 3 |
+| IN_PROGRESS | 2 |
+| FAILED | 0 |
+| BLOCKED (B-004) | 1 |
+| NOT_STARTED | 77 |
+| **جمع** | **91** |
 
-1. T-002 امولاتور: استخراج system image، ساخت AVD، بوت، نصب APK، اسکرین‌شات همهٔ صفحات (قبل/بعد).
-2. T-006/T-012: ادامهٔ بک‌اند v2 (Price Versions، Orders، Verify، SMS provider) و تست محلی؛ استقرار فقط با تأیید مالک.
-3. T-014 PDF مرجع و QR؛ T-015 OCR دست‌نویس؛ T-019 مستندات UX/شکاف‌ها با شواهد واقعی.
-4. پس از تثبیت: T-021 بامپ نسخه ۲ و RC، توقف برای تأیید انتشار.
+> شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
 
-## شواهد کلیدی
+## مرحله ۰ — ممیزی
 
-- `_work/flutter_test_v2.log` → 152 pass؛ `_work/v2_finance_test.log` → 11 pass؛ `_work/v2_revision_test.log` → 2 pass؛ `_work/auth_layout_test.log` → 10 pass.
-- `docs/audits/*.md` (۴ ممیزی).
-- `docs/RELEASE_VERIFICATION.md` (v1).
-- `docs/requirements/RECEIVED_DIRECTIVES.md` (بازسازی الزامات مالک).
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T0.1a | اجرای واقعی نسخهٔ فعلی: `flutter test` کامل روی working tree | — | خروجی «All tests passed» + تعداد | `flutter test --no-pub --reporter expanded` | `_work/v2-audit/flutter_test_baseline.log` → ۲۸۹ pass، ۹۹s | bbb3c52 (HEAD) + working tree | VERIFIED |
+| T0.1b | بازاجرای استخراج آذین/نیوپایپ از PDF رسمی و مقایسهٔ ساختاری با JSON مخزن | — | ۰ قلم تغییر | `extract_brand.py azin/newpipe` + diff ساختاری | `_work/v2-audit/pricing_reextract.log`، `_work/v2-audit/reextract/` → ۲۶۹+۵۵۱ قلم یکسان | bbb3c52 | VERIFIED |
+| T0.1c | `verify_catalogs.py` سبز + SHA-256 PDFهای منبع تأیید | — | exit 0 | `verify_catalogs.py` | همان لاگ → «All pricing checks passed» | bbb3c52 | VERIFIED |
+| T0.1d | تشخیص علت شکست CI آخر (`51635749199`) | — | علت مستند | لاگ job از API | ۴۲۹ Maven Central (موقتی، نه باگ کد) | — | VERIFIED |
+| T0.1e | ممیزی کد/پنل/CI/مستندات و فهرست نقص‌ها (UI→API→DB، Mock/Placeholder) | — | گزارش با شواهد | بازبینی دستی + اسکریپت | — | — | IN_PROGRESS |
+| T0.1f | نسخهٔ زندهٔ بک‌اند و پلاگین ثبت شود | — | عدد نسخه + health | GET health | `azin/v1/health` → `plugin_version 1.2.0`، `api_version 1` | — | VERIFIED |
+| T0.2a | GOAL.md ساخته شود | — | فایل موجود | — | `docs/project-management/GOAL.md` | این commit | COMPLETED |
+| T0.2b | TODO کامل (این فایل) | — | همهٔ بندهای پرامپت پوشش داده شود | — | این فایل | این commit | COMPLETED |
+| T0.2c | REQUIREMENTS_MATRIX با تک‌تک نیازمندی‌های پرامپت ۲ | T0.2b | هر بند §۵–§۱۴ ردیف داشته باشد | شمارش | `REQUIREMENTS_MATRIX.md` | — | NOT_STARTED |
+| T0.3 | اسکن Secret کل تاریخچه + آرتیفکت‌های عمومی + فهرست چرخش کلیدها | — | گزارش با مقادیر ماسک‌شده | `scripts/security/secret-scan.mjs` | `docs/audits/secret-scan-2026-12-25.md` | — | IN_PROGRESS |
+| T0.4 | ثبت بلاکرها/ریسک‌ها و تصمیم‌های نشست | — | فایل‌های DECISIONS و RISKS | — | `DECISIONS.md`، `RISKS_AND_BLOCKERS.md` | این commit | NOT_STARTED |
+| T0.5 | commit مستندات مرحلهٔ ۰ + push | T0.2a,b، T0.4 | SHA ثبت | `git log` | این فایل | — | NOT_STARTED |
+
+## مرحله ۱ — هستهٔ پیش‌فاکتور
+
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T1.1a | نصب تازهٔ APK روی دستگاه/امولاتور | T0.x | `adb install` موفق، لاگ بدون FATAL | adb + logcat | `_work/v2-audit/emu/` | — | BLOCKED (B-004 شتاب‌دهنده؛ در حال رفع) |
+| T1.1b | ورود با موبایل و OTP (روش واسطهٔ مدیر) | T1.1a | نشست معتبر | E2E | — | — | NOT_STARTED |
+| T1.1c | Rate limit/قفل OTP؛ نشست دارای انقضا | T1.1b | تست منفی | API | — | — | NOT_STARTED |
+| T1.2a | آذین/نیوپایپ: تطبیق قیمت/کد با PDF رسمی (منبع/صفحه/تاریخ) | — | ۱۰۰٪ ردیف‌ها | T0.1b | ✓ | bbb3c52 | VERIFIED |
+| T1.2b | ایران اتصال PL1405-08: استخراج با page/column، بازبینی تصویری، checksum هر جدول | — | ۰ عدد حدسی؛ needs_review مستند | `scripts/pricing/extract_iran_ettehad.py` + `verify_catalogs.py` | `_work/v2-audit/ie/verify_report.txt` → ۱۶۷ variant، ۳۴۳ سلول، ۵۹ ستاره، checksum PASS، header self-check ۱۱/۱۱، ۸۱۷/۸۱۷ span، ۴۰۲/۴۰۲ سلول rawdict==text، بازتولیدپذیر. **بازبینی تصویری: NOT TESTED** (مدل بدون vision؛ Tesseract نیست) | working tree (uncommitted) | COMPLETED |
+| T1.2c | diff گزارش PL1405-08 در برابر PL1405-02 | T1.2b | همهٔ ردیف‌ها matched یا flag | `scripts/pricing/diff_ie_versions.py` + `ie_ratio_check.py` | `_work/v2-audit/ie/PL1405-08_vs_PL1405-02-diff.md/.json` → ۱۶۷/۱۶۷ matched، added=0 removed=0، ۳۴۰ تغییر، star↔price=6، ۴ outlier از لایهٔ متن PDF تأیید (خطای لیست قدیم) | working tree (uncommitted) | VERIFIED |
+| T1.2d | افزودن PL1405-08 به‌عنوان **نسخهٔ جدید** (پس از رفع «بلاکر تأیید» توسط خودمختاری مالک) | T1.2b,c | نسخه منتشر در DB پنل؛ PL1405-02 حفظ | import + REST واقعی روی WP ایزولهٔ local (127.0.0.1:8099، SQLite، PHP 8.3) | `_work/v2-audit/t1_2d/_run6_final.txt` + `_run7_repeat.txt` → **۳۸/۳۸ ×۲** (OTP admin واقعی، 403/429، preview، create 201، dup 409، publish، `/catalog` از DB = PL1405-08 با ۴۰۲/۴۰۲ سلول == JSON، delete 409، rollback، delete)؛ `scripts/php-unit/run.php` ۱۲۰/۱۲۰. **روی سایت زنده: نیازمند تأیید مالک — اجرا نشد** | working tree (uncommitted) | VERIFIED |
+| T1.3a | جست‌وجوی دقیق کد و نام (سه برند) | — | ۲۰ کوئری طلایی | تست | — | — | NOT_STARTED |
+| T1.3b | ساخت پیش‌فاکتور ۱۰ قلمی از سه برند در UI | T1.3a | سند ذخیره/صدور | E2E | — | — | NOT_STARTED |
+| T1.3c | تخفیف درصدی/مبلغی، حمل، مالیات | T1.3b | محاسبهٔ مستقل برابر | تست مستقل | — | — | NOT_STARTED |
+| T1.4a | محاسبات Decimal/BigInt؛ سیاست گردکردن مستند؛ اپ = بک‌اند | — | ۰ اختلاف روی ۱۰۰۰ مورد تصادفی | تست متقاطع | — | — | NOT_STARTED |
+| T1.4b | Snapshot قیمت/مشخصات هنگام صدور | — | تغییر لیست، سند را عوض نکند | تست | — | — | NOT_STARTED |
+| T1.4c | سند صادرشده تغییرناپذیر؛ اصلاح = نسخهٔ جدید | — | PATCH رد شود | تست API | — | — | NOT_STARTED |
+| T1.4d | شمارهٔ یکتا، تاریخ اعتبار، جلوگیری از صدور تکراری (idempotency) | — | دو کلیک = یک سند | تست | — | — | NOT_STARTED |
+| T1.4e | پیش‌نویس آفلاین + همگام‌سازی | — | آفلاین ذخیره، آنلاین ارسال | تست | — | — | NOT_STARTED |
+| T1.5a | PDF: فونت Embedded، فارسی+لاتین، جدول چندصفحه‌ای بدون نصف‌شدن ردیف | — | ۳۰ ردیف، بدون بریدگی | تست + رندر | — | — | NOT_STARTED |
+| T1.5b | PDF: سربرگ، شمارهٔ صفحه، لوگو، مهر، امضا، QR، A4 | T1.5a | چک‌لیست کامل | تست + بازبین بصری | — | — | NOT_STARTED |
+| T1.5c | مقایسهٔ موتور PDF فعلی با PDFCN و جایگزین‌ها | — | جدول تصمیم | پژوهش + نمونه | `docs/PDF_ENGINE_COMPARISON.md` | — | NOT_STARTED |
+| T1.5d | آزمون PDF روی Android، Windows، مرورگر | T1.5b | باز شدن در هر سه | دستی | اسکرین‌شات | — | NOT_STARTED |
+| T1.6a | اشتراک/چاپ/کپی پیش‌فاکتور | T1.5b | مسیر کامل | E2E | — | — | NOT_STARTED |
+| T1.6b | بستن اپ و بازکردن از تاریخچه | T1.5b | سند همان snapshot | E2E | — | — | NOT_STARTED |
+| T1.6c | مسیر آزمون کامل مرحله ۱ روی دستگاه | T1.1…T1.6b | همهٔ گام‌ها | E2E | ویدیو/اسکرین‌شات | — | NOT_STARTED |
+| T1.6d | گزارش مرحله ۱ + APK آزمایشی + چک‌لیست گوشی + **توقف برای تأیید** | T1.6c | گزارش فارسی | — | `STAGE1_REPORT.md`، APK + SHA | — | NOT_STARTED |
+
+## مرحله ۲ — کاتالوگ و موتور سایز
+
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T2.1a | مدیریت نسخه‌های لیست قیمت (ایمپورت Excel/CSV/PDF/تصویر، پیش‌نمایش تغییرات غیرعادی، تأیید، انتشار، تاریخچه، بازگشت) | T1.2d | چرخهٔ کامل در پنل | E2E پنل | — | — | NOT_STARTED |
+| T2.1b | فیلدهای کاتالوگ: دستهٔ نامحدود، نام، کد، ابعاد، جنس، استاندارد، تصویر، واحد فروش، تبدیل واحد، حداقل سفارش | — | مدل + UI + API | تست | — | — | NOT_STARTED |
+| T2.1c | تفکیک قیمت کارخانه/خرید/فروش؛ قیمت خرید فقط نقش مجاز | — | ۴۰۳ برای غیرمجاز | تست امنیت | — | — | NOT_STARTED |
+| T2.1d | موجودی بدون منبع معتبر = «نامشخص» | — | UI/API | تست | — | — | NOT_STARTED |
+| T2.1e | افزودن برند جدید بدون تغییر کد | — | برند چهارم آزمایشی از پنل | E2E | — | — | NOT_STARTED |
+| T2.2 | استخراج همهٔ سایزهای همهٔ کاتالوگ‌ها (برند، گروه، کد، متن اصلی، نوع اندازه، DN/NPS/OD، استاندارد، منبع، صفحه، تأیید) | T1.2b | جدول مرجع + گزارش پوشش هر برند | اسکریپت | `docs/catalog/SIZE_MASTER_TABLE.md` | — | NOT_STARTED |
+| T2.3a | پارسر ورودی آزاد: «یک اینچ»، `1"`، «۲.۵ سانت»، `25mm`، `3/4`، `20×1/2`، «25 به 20»، ارقام فارسی/عربی/لاتین | T2.2 | ≥۶۰ مورد طلایی | تست واحد | — | — | NOT_STARTED |
+| T2.3b | جداسازی تبدیل ریاضی از معادل تجاری؛ تطبیق وابسته به برند/گروه؛ حفظ اختلاف برندها | T2.2 | موارد ابهام → چند گزینه، بدون انتخاب خودکار | تست | — | — | NOT_STARTED |
+| T2.3c | سایز خارج از جدول → Custom، فقط با تأیید مدیر وارد مرجع | T2.3a | مسیر تأیید | E2E | — | — | NOT_STARTED |
+| T2.3d | اتصال موتور سایز به جست‌وجو/فیلتر/پیش‌فاکتور/PDF/ورود گروهی/OCR/مقایسه/پنل/API (یک موتور، همه‌جا) | T2.3a,b,c | همهٔ ۹ مسیر | تست یکپارچه | — | — | NOT_STARTED |
+| T2.3e | گزارش هر برند: منابع، سایزهای استخراج/تطبیق، اختلاف‌ها، ابهام‌ها، درصد پوشش، نتیجهٔ تست | T2.2، T2.3b | سه گزارش | — | `docs/catalog/BRAND_SIZE_REPORT_*.md` | — | NOT_STARTED |
+
+## مرحله ۳ — طراحی، امنیت، پنل
+
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T3.1a | فهرست همهٔ صفحه‌ها، Dialogها، Bottom Sheetها | — | موجودی کامل، بدون صفحهٔ یتیم/بن‌بست | بازبینی | `PAGE_INVENTORY.md` به‌روزشده | — | NOT_STARTED |
+| T3.1b | Design System واحد: سرمه‌ای، آبی صنعتی، سفید، نقره‌ای، کمی طلایی | — | توکن‌ها + کامپوننت‌ها | تست تم | `DESIGN_SYSTEM.md` به‌روزشده | — | NOT_STARTED |
+| T3.2a | اصلاح همهٔ صفحه‌ها و Navigation؛ دکمهٔ بی‌عملکرد نماند | T3.1a,b | ۰ دکمهٔ بی‌عملکرد | بازبینی + تست | — | — | NOT_STARTED |
+| T3.2b | وضعیت‌های Loading/Empty/Error/Offline همهٔ صفحه‌ها | T3.2a | پوشش کامل | تست ویجت | — | — | NOT_STARTED |
+| T3.2c | دسترس‌پذیری + حفظ فرم نیمه‌کاره | T3.2a | سناریوها | تست ویجت | — | — | NOT_STARTED |
+| T3.2d | اسکرین‌شات قبل/بعد در ۳۶۰×۸۰۰، ۳۹۳×۸۷۳، ۴۱۲×۹۱۵، ۴۸۰×۹۶۰ | T3.2a | همهٔ صفحه‌ها × ۴ | `v2_screenshot_test` | `docs/screenshots/` | — | NOT_STARTED |
+| T3.3a | کنترل دسترسی همهٔ APIها؛ IDOR صفر | — | ماتریس نقش×اندپوینت | تست امنیت | — | — | NOT_STARTED |
+| T3.3b | SQLi/XSS/CSRF/OTP abuse/Replay؛ Rate Limit؛ نشست دارای انقضا | — | تست‌های منفی | تست امنیت | — | — | NOT_STARTED |
+| T3.3c | امنیت آپلود؛ فایل خصوصی؛ لاگ؛ بکاپ؛ وابستگی‌ها | — | چک‌لیست | اسکن | — | — | NOT_STARTED |
+| T3.3d | امضای APK و زنجیرهٔ به‌روزرسانی (امضای manifest، pin کردن Actions) | — | manifest امضاشده + verify | تست | — | — | NOT_STARTED |
+| T3.3e | محیط Dev/Staging/Prod؛ بکاپ خودکار و آزمون Restore؛ صف/Retry؛ مانیتورینگ؛ لاگ فعالیت مدیر | — | چرخهٔ restore | E2E | — | — | NOT_STARTED |
+| T3.4a | گزارش خطا از همهٔ صفحه‌ها (کاربر/صفحه/تاریخ/فنی/تصویر/خروجی) | — | ارسال از هر صفحه | E2E | — | — | NOT_STARTED |
+| T3.4b | پنل گزارش‌ها: فیلتر/ارجاع/علت/اصلاح/نسخهٔ رفع/بستن | T3.4a | چرخهٔ کامل | E2E پنل | — | — | NOT_STARTED |
+
+## مرحله ۴ — OCR و AI
+
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T4.1a | دیتاست ≥۱۰۰ تصویر دست‌نویس مستقل و دارای مجوز + نمونه‌های چاپی | — | manifest با منبع/مجوز | اسکریپت verify | `scripts/ocr-data/manifest.*` | — | NOT_STARTED |
+| T4.1b | Ground Truth با بازبینی دوبارهٔ اعداد؛ Train/Val/Test جدا؛ مصنوعی جدا | T4.1a | نشت صفر | verify | — | — | NOT_STARTED |
+| T4.2a | مقایسهٔ موتورها: فعلی، Unlimited OCR، FarsiOCR، Ketab OCR، PaddleOCR، Tesseract، موتور دست‌نویس — CER/WER/دقت قیمت و کد و جدول/زمان/حافظه/هزینه/نرخ ساختگی/مجوز | T4.1b | جدول کامل | بنچمارک | `docs/ocr/OCR_ENGINE_BENCHMARK.md` | — | NOT_STARTED |
+| T4.2b | آزمایشگاه: آپلود تکی/گروهی، جواب صحیح، یک نمونه×چند مدل، مقایسه، تاریخچهٔ Benchmark | T4.2a | پنل کامل | E2E | — | — | NOT_STARTED |
+| T4.2c | انتقال گزارش کاربر به آزمایشگاه فقط با مجوز | T3.4b، T4.2b | بدون مجوز رد شود | تست | — | — | NOT_STARTED |
+| T4.3a | جریان OCR: کیفیت/چرخش/پرسپکتیو → چاپی/دست‌نویس → متن/جدول → نرمال‌سازی اعداد → تطبیق کاتالوگ → اطمینان → تأیید انسانی | T4.1b | خروجی هر ردیف ۹ فیلد | تست | — | — | NOT_STARTED |
+| T4.3b | UI: دوربین، گالری، PDF چندصفحه‌ای، متن کنار تصویر، اصلاح دستی، تأیید هر ردیف، ذخیرهٔ پیش‌نویس | T4.3a | همهٔ مسیرها | E2E | — | — | NOT_STARTED |
+| T4.4a | AI Gateway سروری: Provider قابل تعویض، Timeout/Retry/سقف مصرف/ثبت هزینه؛ DeepSeek و GLM | — | fallback داخلی بدون آن‌ها | تست | — | — | NOT_STARTED |
+| T4.4b | بررسی OpenCode Go (API رسمی، مجاز بودن)؛ جایگزین در صورت عدم suitability | — | گزارش تصمیم | پژوهش | `docs/ocr/OPENCODE_GO_INTEGRATION.md` به‌روزشده | — | NOT_STARTED |
+| T4.4c | مدل‌های حجیم اختیاری، قابل دانلود و حذف | — | دانلود/حذف در UI | E2E | — | — | NOT_STARTED |
+
+## مرحله ۵ — تجارت
+
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T5.1a | CRM و پروندهٔ مشتری | T1.4x | CRUD + تاریخچه | E2E | — | — | NOT_STARTED |
+| T5.1b | قیمت گروهی/اختصاصی؛ تخفیف پلکانی و زمان‌دار؛ سقف تخفیف و تأیید مدیر | T2.1c | سناریوها | تست | — | — | NOT_STARTED |
+| T5.2a | تبدیل پیش‌فاکتور به سفارش؛ وضعیت‌ها و تاریخچه؛ اسناد؛ ارسال ناقص/مرجوعی | T1.4c | چرخهٔ کامل | E2E | — | — | NOT_STARTED |
+| T5.2b | QR اصالت بدون نمایش اطلاعات حساس | T1.5b | verify HMAC | تست | — | — | NOT_STARTED |
+| T5.2c | فرم دریافت لیست/مشاوره؛ اعلان داخل اپ؛ پیامک/واتساپ/بله؛ تبلیغ فقط با رضایت | — | ارسال تأییدنشده «موفق» نباشد | تست | — | — | NOT_STARTED |
+| T5.2d | نقش‌ها، نمایندگان و پورسانت؛ گزارش فروش؛ سود فقط با قیمت تمام‌شدهٔ واقعی | — | گزارش‌ها | E2E پنل | — | — | NOT_STARTED |
+| T5.3a | مقایسهٔ سه برند بر اساس مشخصات | T2.2 | مقایسهٔ فنی واقعی | تست | — | — | NOT_STARTED |
+| T5.3b | استعلام هوشمند | T2.3d | سناریوها | E2E | — | — | NOT_STARTED |
+| T5.3c | از ≥۱۰ شکاف واقعی، سه قابلیت برتر دیگر با دلیل انتخاب و کامل پیاده شود | — | سه قابلیت E2E | E2E | `PRODUCT_GAP_ANALYSIS.md` به‌روزشده | — | NOT_STARTED |
+| T5.4a | انبار | T1.4x | CRUD | E2E | — | — | NOT_STARTED |
+| T5.4b | پرداخت/چک/ماندهٔ حساب (بدون تأیید درگاه یا مدیر «موفق» نشود) | T5.4a | تست منفی | تست | — | — | NOT_STARTED |
+| T5.4c | اشتراک اختیاری | T5.4b | مسیر اشتراک | E2E | — | — | NOT_STARTED |
+| T5.4d | جداسازی کامل دادهٔ شرکت‌ها (multi-tenant) + هوش تجاری | T3.3a | تست نفوذ بین tenant | تست امنیت | — | — | NOT_STARTED |
+| T5.4e | گزارش تحلیل ماندن/مهاجرت وردپرس | T5.4d | هزینه/امنیت/ریسک | — | `docs/backend-v2-report.md` به‌روزشده | — | NOT_STARTED |
+
+## مرحله ۶ — تحویل
+
+| ID | نیازمندی | وابستگی | معیار پذیرش | تست | مدرک | Commit | وضعیت |
+|---|---|---|---|---|---|---|---|
+| T6.1a | رگرسیون کامل + بازبینی مستقل نتایج حیاتی | همهٔ مراحل | ۱۰۰٪ تست‌های بحرانی | اجرای دوباره | `TEST_REPORT.md` | — | NOT_STARTED |
+| T6.1b | ≥۱۰۰ سناریوی مستقل با Test ID/Requirement/محیط/Commit/ورودی/دستور/انتظار/نتیجه/مدرک/وضعیت | T6.1a | ≥۱۰۰ ردیف | — | `docs/testing/EVIDENCE_LEDGER.md` | — | NOT_STARTED |
+| T6.1c | حالت‌های سخت: قطع/ضعف اینترنت، دوبار کلیک، هم‌زمانی، فایل خراب/بزرگ، کمبود فضا، Timeout، Crash | T6.1a | همهٔ سناریوها | تست | — | — | NOT_STARTED |
+| T6.2a | مستندات کامل (API نسخه‌بندی، Migration قابل بازگشت، راهنماها) | — | به‌روز | بازبینی | `docs/` | — | NOT_STARTED |
+| T6.2b | بکاپ خودکار + آزمون Restore ثبت‌شده | — | restore موفق | E2E | لاگ restore | — | — | NOT_STARTED |
+| T6.3a | نسخه و Build هماهنگ؛ APK و AAB امضاشده با همان کلید قبلی؛ SHA-256 | T1.x | verify signer = v1 | apksigner | `.release-manifest.json` | — | NOT_STARTED |
+| T6.3b | آزمون نصب تازه، ارتقا از ۱، دانلود ناقص، بازیابی | T6.3a | همهٔ موارد | adb | — | — | NOT_STARTED |
+| T6.3c | Release فقط از Commit تست‌شده؛ ساخت RC؛ **توقف برای تأیید انتشار** | T6.3a,b | RC آماده | dry-run | RC + SHA | — | NOT_STARTED |
+
+## توقف‌های اجباری
+
+1. **پایان مرحلهٔ ۱ (T1.6d):** گزارش + APK آزمایشی + چک‌لیست گوشی → انتظار تأیید مالک.
+2. **پایان T6.3c:** نسخهٔ کاندید → تأیید انتشار.
+
+## ثبت تغییر وضعیت (زنده)
+
+| تاریخ | کار | از → به | مدرک |
+|---|---|---|---|
+| ۲۰۲۶-۱۲-۲۵ | T0.1a | — → VERIFIED | ۲۸۹ تست Flutter سبز |
+| ۲۰۲۶-۱۲-۲۵ | T0.1b، T0.1c، T0.1d، T0.1f، T1.2a | — → VERIFIED | بازاستخراج ۸۲۰ قلم یکسان؛ CI 429؛ health 1.2.0 |
+| ۲۰۲۶-۱۲-۲۵ | T1.2b | IN_PROGRESS → COMPLETED | استخراج/checksum/بازتولید سبز؛ بازبینی تصویری NOT TESTED (بدون vision) |
+| ۲۰۲۶-۱۲-۲۵ | T1.2c | NOT_STARTED → VERIFIED | `ie/PL1405-08_vs_PL1405-02-diff.md` ۱۶۷/۱۶۷ matched |
+| ۲۰۲۶-۱۲-۲۵ | T1.2d | NOT_STARTED → VERIFIED (local) | `t1_2d/_run6_final.txt` ۳۸/۳۸، `_run7_repeat.txt` ۳۸/۳۸؛ php-unit ۱۲۰/۱۲۰؛ تغییر importer: پذیرش `*` = بدون قیمت |
+| ۲۰۲۶-۱۲-۲۵ | B-004 (نمونه) | — → شاهد | OTP rate-limit واقعی: درخواست چهارم → 429 `azin_rate_limited` + `retry_after` (روی local) |
