@@ -9,11 +9,11 @@
 | وضعیت | تعداد |
 |---|---:|
 | VERIFIED | 8 |
-| COMPLETED | 3 |
+| COMPLETED | 4 |
 | IN_PROGRESS | 2 |
 | FAILED | 0 |
 | BLOCKED (B-004) | 1 |
-| NOT_STARTED | 77 |
+| NOT_STARTED | 76 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -41,11 +41,11 @@
 |---|---|---|---|---|---|---|---|
 | T1.1a | نصب تازهٔ APK روی دستگاه/امولاتور | T0.x | `adb install` موفق، لاگ بدون FATAL | adb + logcat | `_work/v2-audit/emu/` | — | BLOCKED (B-004 شتاب‌دهنده؛ در حال رفع) |
 | T1.1b | ورود با موبایل و OTP (روش واسطهٔ مدیر) | T1.1a | نشست معتبر | E2E | — | — | NOT_STARTED |
-| T1.1c | Rate limit/قفل OTP؛ نشست دارای انقضا | T1.1b | تست منفی | API | — | — | NOT_STARTED |
+| T1.1c | Rate limit/قفل OTP؛ نشست دارای انقضا | T1.1b | تست منفی | API (local) + E2E | `_work/v2-audit/t1_1c/_run1.txt` + `_run2_repeat.txt` → **۱۸/۱۸ ×۲** روی WP local (کد یک‌بارمصرف: verify دوم 401؛ ۵ کد غلط → `attempts_remaining` 4,3,2,1 سپس 410 و قفل ردیف؛ کد درست پس از قفل → 410؛ ردیف منقضی + کد درست → 410؛ درخواست ۴م → 429 + `Retry-After` 592 header==body؛ `/auth/me` بدون/با توکن جعلی → 401؛ logout → توکن قبلی 401) — `scripts/wp-local/t1_1c_otp_lockout_local.mjs`. **E2E روی دستگاه و انقضای ۶۰ روزهٔ توکن: NOT TESTED** | — | COMPLETED |
 | T1.2a | آذین/نیوپایپ: تطبیق قیمت/کد با PDF رسمی (منبع/صفحه/تاریخ) | — | ۱۰۰٪ ردیف‌ها | T0.1b | ✓ | bbb3c52 | VERIFIED |
-| T1.2b | ایران اتصال PL1405-08: استخراج با page/column، بازبینی تصویری، checksum هر جدول | — | ۰ عدد حدسی؛ needs_review مستند | `scripts/pricing/extract_iran_ettehad.py` + `verify_catalogs.py` | `_work/v2-audit/ie/verify_report.txt` → ۱۶۷ variant، ۳۴۳ سلول، ۵۹ ستاره، checksum PASS، header self-check ۱۱/۱۱، ۸۱۷/۸۱۷ span، ۴۰۲/۴۰۲ سلول rawdict==text، بازتولیدپذیر. **بازبینی تصویری: NOT TESTED** (مدل بدون vision؛ Tesseract نیست) | working tree (uncommitted) | COMPLETED |
-| T1.2c | diff گزارش PL1405-08 در برابر PL1405-02 | T1.2b | همهٔ ردیف‌ها matched یا flag | `scripts/pricing/diff_ie_versions.py` + `ie_ratio_check.py` | `_work/v2-audit/ie/PL1405-08_vs_PL1405-02-diff.md/.json` → ۱۶۷/۱۶۷ matched، added=0 removed=0، ۳۴۰ تغییر، star↔price=6، ۴ outlier از لایهٔ متن PDF تأیید (خطای لیست قدیم) | working tree (uncommitted) | VERIFIED |
-| T1.2d | افزودن PL1405-08 به‌عنوان **نسخهٔ جدید** (پس از رفع «بلاکر تأیید» توسط خودمختاری مالک) | T1.2b,c | نسخه منتشر در DB پنل؛ PL1405-02 حفظ | import + REST واقعی روی WP ایزولهٔ local (127.0.0.1:8099، SQLite، PHP 8.3) | `_work/v2-audit/t1_2d/_run6_final.txt` + `_run7_repeat.txt` → **۳۸/۳۸ ×۲** (OTP admin واقعی، 403/429، preview، create 201، dup 409، publish، `/catalog` از DB = PL1405-08 با ۴۰۲/۴۰۲ سلول == JSON، delete 409، rollback، delete)؛ `scripts/php-unit/run.php` ۱۲۰/۱۲۰. **روی سایت زنده: نیازمند تأیید مالک — اجرا نشد** | working tree (uncommitted) | VERIFIED |
+| T1.2b | ایران اتصال PL1405-08: استخراج با page/column، بازبینی تصویری، checksum هر جدول | — | ۰ عدد حدسی؛ needs_review مستند | `scripts/pricing/extract_iran_ettehad.py` + `verify_catalogs.py` | `_work/v2-audit/ie/verify_report.txt` → ۱۶۷ variant، ۳۴۳ سلول، ۵۹ ستاره، checksum PASS، header self-check ۱۱/۱۱، ۸۱۷/۸۱۷ span، ۴۰۲/۴۰۲ سلول rawdict==text، بازتولیدپذیر. **بازبینی تصویری: NOT TESTED** (مدل بدون vision؛ Tesseract نیست) | `9ece4b5` | COMPLETED |
+| T1.2c | diff گزارش PL1405-08 در برابر PL1405-02 | T1.2b | همهٔ ردیف‌ها matched یا flag | `scripts/pricing/diff_ie_versions.py` + `ie_ratio_check.py` | `_work/v2-audit/ie/PL1405-08_vs_PL1405-02-diff.md/.json` → ۱۶۷/۱۶۷ matched، added=0 removed=0، ۳۴۰ تغییر، star↔price=6، ۴ outlier از لایهٔ متن PDF تأیید (خطای لیست قدیم) | `9ece4b5` | VERIFIED |
+| T1.2d | افزودن PL1405-08 به‌عنوان **نسخهٔ جدید** (پس از رفع «بلاکر تأیید» توسط خودمختاری مالک) | T1.2b,c | نسخه منتشر در DB پنل؛ PL1405-02 حفظ | import + REST واقعی روی WP ایزولهٔ local (127.0.0.1:8099، SQLite، PHP 8.3) | `_work/v2-audit/t1_2d/_run6_final.txt` + `_run7_repeat.txt` → **۳۸/۳۸ ×۲** (OTP admin واقعی، 403/429، preview، create 201، dup 409، publish، `/catalog` از DB = PL1405-08 با ۴۰۲/۴۰۲ سلول == JSON، delete 409، rollback، delete)؛ **از نسخهٔ داخل مخزن `_run8_repo_copy.txt` + `_run9_repo_final.txt` → ۳۸/۳۸ ×۲** (`scripts/wp-local/`)؛ `scripts/php-unit/run.php` ۱۲۰/۱۲۰. **روی سایت زنده: نیازمند تأیید مالک — اجرا نشد** | `140b77a` + `92d3e39` | VERIFIED |
 | T1.3a | جست‌وجوی دقیق کد و نام (سه برند) | — | ۲۰ کوئری طلایی | تست | — | — | NOT_STARTED |
 | T1.3b | ساخت پیش‌فاکتور ۱۰ قلمی از سه برند در UI | T1.3a | سند ذخیره/صدور | E2E | — | — | NOT_STARTED |
 | T1.3c | تخفیف درصدی/مبلغی، حمل، مالیات | T1.3b | محاسبهٔ مستقل برابر | تست مستقل | — | — | NOT_STARTED |
@@ -159,3 +159,6 @@
 | ۲۰۲۶-۱۲-۲۵ | T1.2c | NOT_STARTED → VERIFIED | `ie/PL1405-08_vs_PL1405-02-diff.md` ۱۶۷/۱۶۷ matched |
 | ۲۰۲۶-۱۲-۲۵ | T1.2d | NOT_STARTED → VERIFIED (local) | `t1_2d/_run6_final.txt` ۳۸/۳۸، `_run7_repeat.txt` ۳۸/۳۸؛ php-unit ۱۲۰/۱۲۰؛ تغییر importer: پذیرش `*` = بدون قیمت |
 | ۲۰۲۶-۱۲-۲۵ | B-004 (نمونه) | — → شاهد | OTP rate-limit واقعی: درخواست چهارم → 429 `azin_rate_limited` + `retry_after` (روی local) |
+| ۲۰۲۶-۱۲-۲۵ | T1.2b/c/d | commit ثبت شد | `9ece4b5` (استخراج/diff)، `140b77a` (importer `*`)، `1256ac8` (گزارش import)؛ ستون Commit از «working tree» به hash واقعی اصلاح شد |
+| ۲۰۲۶-۱۲-۲۵ | T1.2d | هارنس در مخزن | `92d3e39` — `scripts/wp-local/` (schema/bootstrap/localadmin + تست + fixture CSV + README)؛ اجرا از داخل مخزن: `_run8_repo_copy.txt` و `_run9_repo_final.txt` هر دو ۳۸/۳۸ exit 0؛ نتایج به‌صورت پیش‌فرض بیرون مخزن (`_work/v2-audit/t1_2d/`) |
+| ۲۰۲۶-۱۲-۲۵ | T1.1c | NOT_STARTED → COMPLETED (backend) | `t1_1c/_run1.txt` و `_run2_repeat.txt` هر یک ۱۸/۱۸؛ `localadmin.php expire` اضافه شد؛ E2E دستگاه NOT TESTED |
