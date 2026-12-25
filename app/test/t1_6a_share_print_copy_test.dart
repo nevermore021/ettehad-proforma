@@ -11,6 +11,7 @@
 // user-visible result.
 import 'dart:io';
 
+import 'package:azin_proforma/core/api/api_client.dart';
 import 'package:azin_proforma/core/models/models.dart';
 import 'package:azin_proforma/core/providers.dart';
 import 'package:azin_proforma/core/services/invoice_pdf_service.dart';
@@ -99,6 +100,7 @@ class RecordingAppController extends FakeAppController {
   int uploads = 0;
   int historyFetches = 0;
   List<Invoice> history = const <Invoice>[];
+  Object? historyError;
 
   @override
   Future<Invoice> uploadInvoicePdf(int id, List<int> bytes) async {
@@ -109,6 +111,7 @@ class RecordingAppController extends FakeAppController {
   @override
   Future<List<Invoice>> fetchInvoiceHistory(int id) async {
     historyFetches += 1;
+    if (historyError != null) throw historyError!;
     return history;
   }
 }
@@ -470,5 +473,92 @@ void main() {
     expect(print.layoutCalls, 0);
     expect(find.text('فایل PDF آماده نیست.'), findsOneWidget);
     expect(share.calls, isEmpty);
+  });
+
+  // -------------------------------------------------------------------------
+  // T1.6b — 7. "Version history" fetches the chain and lists it newest-first
+  // -------------------------------------------------------------------------
+  testWidgets('history menu opens the revision sheet newest-first', (
+    tester,
+  ) async {
+    final invoice = issuedInvoice();
+    await pumpPreview(tester, invoice: invoice);
+    await settlePdf(tester);
+    final older = assembleInvoice(
+      id: 12,
+      number: 'AZ-20261224-0012',
+      revision: 1,
+      isCurrent: false,
+      items: normalItems().sublist(0, 2),
+    );
+    final current = assembleInvoice(
+      id: 15,
+      number: 'AZ-20261224-0012-R2',
+      revision: 2,
+      isCurrent: true,
+      items: normalItems(),
+      discountValue: 500000,
+      shipping: 250000,
+      taxPercent: 9,
+    );
+    controller.history = <Invoice>[older, current];
+
+    await chooseFromMoreMenu(tester, 'تاریخچه نسخه‌ها');
+
+    expect(controller.historyFetches, 1);
+    expect(find.text('تاریخچه نسخه‌های سند'), findsOneWidget);
+    // Scope to the sheet: the preview header also shows the document number.
+    final inSheet = find.byType(BottomSheet);
+    // Newest first: R2 (current) above R1.
+    final r2 = tester
+        .getTopLeft(
+          find.descendant(
+            of: inSheet,
+            matching: find.text('AZ-20261224-0012-R2'),
+          ),
+        )
+        .dy;
+    final r1 = tester
+        .getTopLeft(
+          find.descendant(of: inSheet, matching: find.text('AZ-20261224-0012')),
+        )
+        .dy;
+    expect(r2, lessThan(r1));
+    expect(
+      find.textContaining(
+        'نسخه ۲ • صادرشده • ${formatNumber(current.total)} تومان • نسخه جاری',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        'نسخه ۱ • صادرشده • ${formatNumber(older.total)} تومان',
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // -------------------------------------------------------------------------
+  // T1.6b — 8. History API failure → error snack, no sheet
+  // -------------------------------------------------------------------------
+  testWidgets('history API failure shows the error snack and no sheet', (
+    tester,
+  ) async {
+    final invoice = issuedInvoice();
+    await pumpPreview(tester, invoice: invoice);
+    await settlePdf(tester);
+    controller.historyError = ApiException(
+      'server_error',
+      'سرویس در دسترس نیست',
+      statusCode: 500,
+    );
+
+    await chooseFromMoreMenu(tester, 'تاریخچه نسخه‌ها');
+
+    expect(controller.historyFetches, 1);
+    expect(find.text('تاریخچه نسخه‌های سند'), findsNothing);
+    expect(find.text('سرویس در دسترس نیست'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
