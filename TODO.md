@@ -8,12 +8,12 @@
 
 | وضعیت | تعداد |
 |---|---:|
-| VERIFIED | 8 |
-| COMPLETED | 4 |
-| IN_PROGRESS | 2 |
+| VERIFIED | 13 |
+| COMPLETED | 6 |
+| IN_PROGRESS | 1 |
 | FAILED | 0 |
 | BLOCKED (B-004) | 1 |
-| NOT_STARTED | 76 |
+| NOT_STARTED | 70 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -31,8 +31,8 @@
 | T0.2a | GOAL.md ساخته شود | — | فایل موجود | — | `docs/project-management/GOAL.md` | این commit | COMPLETED |
 | T0.2b | TODO کامل (این فایل) | — | همهٔ بندهای پرامپت پوشش داده شود | — | این فایل | این commit | COMPLETED |
 | T0.2c | REQUIREMENTS_MATRIX با تک‌تک نیازمندی‌های پرامپت ۲ | T0.2b | هر بند §۵–§۱۴ ردیف داشته باشد | شمارش | `REQUIREMENTS_MATRIX.md` | — | NOT_STARTED |
-| T0.3 | اسکن Secret کل تاریخچه + آرتیفکت‌های عمومی + فهرست چرخش کلیدها | — | گزارش با مقادیر ماسک‌شده | `scripts/security/secret-scan.mjs` | `docs/audits/secret-scan-2026-12-25.md` | — | IN_PROGRESS |
-| T0.4 | ثبت بلاکرها/ریسک‌ها و تصمیم‌های نشست | — | فایل‌های DECISIONS و RISKS | — | `DECISIONS.md`، `RISKS_AND_BLOCKERS.md` | این commit | NOT_STARTED |
+| T0.3 | اسکن Secret کل تاریخچه + آرتیفکت‌های عمومی + فهرست چرخش کلیدها | — | گزارش با مقادیر ماسک‌شده | `scripts/security/secret-scan.mjs` | `docs/audits/secret-scan-2026-12-25.md`: CRITICAL 0 · HIGH 0 · MEDIUM 8 (۲ tracked = placeholder عمومی `…789`؛ ۶ فقط در تاریخچه) · INFO 109. HEAD و `backend/dist/azin-proforma-api.zip` پاک‌شده (`864f870`)، نصب ZIP روی WP local تأیید شد (۲۴ فایل، ۰ hit). **تاریخچهٔ گیت باز است → D-013 (WAITING_OWNER: rewrite + چرخش کلید F-10)** | `864f870`، `c38fbe8` | COMPLETED (تاریخچه → مالک) |
+| T0.4 | ثبت بلاکرها/ریسک‌ها و تصمیم‌های نشست | — | فایل‌های DECISIONS و RISKS | — | `docs/project-management/DECISIONS.md` (D-001…D-016)، `RISKS_AND_BLOCKERS.md` (B-001…B-016)، `BLOCKER_REGISTER.md` به‌روز | این commit | COMPLETED |
 | T0.5 | commit مستندات مرحلهٔ ۰ + push | T0.2a,b، T0.4 | SHA ثبت | `git log` | این فایل | — | NOT_STARTED |
 
 ## مرحله ۱ — هستهٔ پیش‌فاکتور
@@ -46,13 +46,13 @@
 | T1.2b | ایران اتصال PL1405-08: استخراج با page/column، بازبینی تصویری، checksum هر جدول | — | ۰ عدد حدسی؛ needs_review مستند | `scripts/pricing/extract_iran_ettehad.py` + `verify_catalogs.py` | `_work/v2-audit/ie/verify_report.txt` → ۱۶۷ variant، ۳۴۳ سلول، ۵۹ ستاره، checksum PASS، header self-check ۱۱/۱۱، ۸۱۷/۸۱۷ span، ۴۰۲/۴۰۲ سلول rawdict==text، بازتولیدپذیر. **بازبینی تصویری: NOT TESTED** (مدل بدون vision؛ Tesseract نیست) | `9ece4b5` | COMPLETED |
 | T1.2c | diff گزارش PL1405-08 در برابر PL1405-02 | T1.2b | همهٔ ردیف‌ها matched یا flag | `scripts/pricing/diff_ie_versions.py` + `ie_ratio_check.py` | `_work/v2-audit/ie/PL1405-08_vs_PL1405-02-diff.md/.json` → ۱۶۷/۱۶۷ matched، added=0 removed=0، ۳۴۰ تغییر، star↔price=6، ۴ outlier از لایهٔ متن PDF تأیید (خطای لیست قدیم) | `9ece4b5` | VERIFIED |
 | T1.2d | افزودن PL1405-08 به‌عنوان **نسخهٔ جدید** (پس از رفع «بلاکر تأیید» توسط خودمختاری مالک) | T1.2b,c | نسخه منتشر در DB پنل؛ PL1405-02 حفظ | import + REST واقعی روی WP ایزولهٔ local (127.0.0.1:8099، SQLite، PHP 8.3) | `_work/v2-audit/t1_2d/_run6_final.txt` + `_run7_repeat.txt` → **۳۸/۳۸ ×۲** (OTP admin واقعی، 403/429، preview، create 201، dup 409، publish، `/catalog` از DB = PL1405-08 با ۴۰۲/۴۰۲ سلول == JSON، delete 409، rollback، delete)؛ **از نسخهٔ داخل مخزن `_run8_repo_copy.txt` + `_run9_repo_final.txt` → ۳۸/۳۸ ×۲** (`scripts/wp-local/`)؛ `scripts/php-unit/run.php` ۱۲۰/۱۲۰. **روی سایت زنده: نیازمند تأیید مالک — اجرا نشد** | `140b77a` + `92d3e39` | VERIFIED |
-| T1.3a | جست‌وجوی دقیق کد و نام (سه برند) | — | ۲۰ کوئری طلایی | تست | — | — | NOT_STARTED |
+| T1.3a | جست‌وجوی دقیق کد و نام (سه برند) | — | ۲۰ کوئری طلایی | تست مستقل (Python oracle → fixture JSON) | `app/test/fixtures/t1_3a_golden_search.json` (۲۰ کوئری، oracle مستقل `_work/v2-audit/t1_3/golden_search_oracle.py`)، `t1_3a_golden_search_test.dart` ۹/۹ پاس؛ کل suite Flutter ۳۰۴/۳۰۴ (`t1_3/_flutter_full.txt`)؛ CI `807a039`→format در `80ab7ea`؛ CI سبز روی `c38fbe8` (run 51772861059) | `807a039` + `80ab7ea` | VERIFIED |
 | T1.3b | ساخت پیش‌فاکتور ۱۰ قلمی از سه برند در UI | T1.3a | سند ذخیره/صدور | E2E | — | — | NOT_STARTED |
-| T1.3c | تخفیف درصدی/مبلغی، حمل، مالیات | T1.3b | محاسبهٔ مستقل برابر | تست مستقل | — | — | NOT_STARTED |
+| T1.3c | تخفیف درصدی/مبلغی، حمل، مالیات | T1.3b | محاسبهٔ مستقل برابر | تست مستقل + parity PHP | `app/test/fixtures/t1_3c_totals.json` ۳۱ سناریو از قیمت‌های واقعی PL1405-08، oracle مستقل Python (`t1_3/totals_oracle.py`)؛ Dart ۶/۶ پاس (`t1_3/_t1_3c_run1.txt`)؛ همان ۳۱ سناریو روی helpers واقعی پلاگین = ۳۱/۳۱ (`t1_3/_t1_3c_php_parity.json`)؛ **UI روی دستگاه: NOT TESTED (B-004)** | `807a039` + `80ab7ea` | VERIFIED (محاسبات) |
 | T1.4a | محاسبات Decimal/BigInt؛ سیاست گردکردن مستند؛ اپ = بک‌اند | — | ۰ اختلاف روی ۱۰۰۰ مورد تصادفی | تست متقاطع | — | — | NOT_STARTED |
-| T1.4b | Snapshot قیمت/مشخصات هنگام صدور | — | تغییر لیست، سند را عوض نکند | تست | — | — | NOT_STARTED |
-| T1.4c | سند صادرشده تغییرناپذیر؛ اصلاح = نسخهٔ جدید | — | PATCH رد شود | تست API | — | — | NOT_STARTED |
-| T1.4d | شمارهٔ یکتا، تاریخ اعتبار، جلوگیری از صدور تکراری (idempotency) | — | دو کلیک = یک سند | تست | — | — | NOT_STARTED |
+| T1.4b | Snapshot قیمت/مشخصات هنگام صدور | — | تغییر لیست، سند را عوض نکند | تست واقعی روی WP local (REST + DB خام) | `scripts/wp-local/t1_4_invoice_integrity_local.mjs` → **۵۶/۵۶ ×۲** (`_work/v2-audit/t1_4/_run8_final.txt`, `_run9_final.txt`): انتشار لیست PL1405-09 پس از صدور → SHA-256 `items_json`/`meta_json`/جمع‌ها بدون تغییر؛ سند جدید لیست جدید را ارجاع می‌دهد؛ پیش‌نویس هنگام صدور لیست جاری را فریز می‌کند. **باگ واقعی رفع شد**: snapshot از لیست bundled پیش‌فرض (PL1405-02) گرفته می‌شد نه لیست مشتری (PL1405-08) → کنترل منفی HEAD = ۴۹/۵۶ (`_run7_negative_control_HEAD.txt`) | `be8a908` | VERIFIED (بک‌اند) |
+| T1.4c | سند صادرشده تغییرناپذیر؛ اصلاح = نسخهٔ جدید | — | PATCH رد شود | تست API (واقعی) | همان اسکریپت: PATCH/PUT/DELETE روی سند صادرشده → ۴۰۹ `azin_invoice_locked`، ردیف byte-identical بعد از ۵ نوشتن ردشده؛ revise → `-R2` (revision=2، supersedes، ریشهٔ یکسان)، **سند اصلی SHA یکسان**؛ revise از نسخهٔ superseded → ۴۰۹؛ پیش‌نویس قابل ویرایش، صدور → lock؛ جعل revision/number ممکن نیست. اپ: `app/test/v2_invoice_revision_test.dart` پاس (در suite ۳۰۴) | `be8a908` | VERIFIED (بک‌اند) |
+| T1.4d | شمارهٔ یکتا، تاریخ اعتبار، جلوگیری از صدور تکراری (idempotency) | — | دو کلیک = یک سند | تست API (واقعی) | همان اسکریپت: POST دوباره با همان `Idempotency-Key` → همان id + header `Idempotency-Replayed: true`، **۱ ردیف**؛ همان کلید + بدنهٔ متفاوت → ۴۰۹ `azin_idempotency_conflict`؛ کلید نامعتبر → ۴۰۰؛ شماره سروری `AZ-YYYYMMDD-NNNN` (NNNN = id)، شمارهٔ کلاینت نادیده گرفته می‌شود، دو سند دو شماره | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4e | پیش‌نویس آفلاین + همگام‌سازی | — | آفلاین ذخیره، آنلاین ارسال | تست | — | — | NOT_STARTED |
 | T1.5a | PDF: فونت Embedded، فارسی+لاتین، جدول چندصفحه‌ای بدون نصف‌شدن ردیف | — | ۳۰ ردیف، بدون بریدگی | تست + رندر | — | — | NOT_STARTED |
 | T1.5b | PDF: سربرگ، شمارهٔ صفحه، لوگو، مهر، امضا، QR، A4 | T1.5a | چک‌لیست کامل | تست + بازبین بصری | — | — | NOT_STARTED |
@@ -162,4 +162,8 @@
 | ۲۰۲۶-۱۲-۲۵ | T1.2b/c/d | commit ثبت شد | `9ece4b5` (استخراج/diff)، `140b77a` (importer `*`)، `1256ac8` (گزارش import)؛ ستون Commit از «working tree» به hash واقعی اصلاح شد |
 | ۲۰۲۶-۱۲-۲۵ | T1.2d | هارنس در مخزن | `92d3e39` — `scripts/wp-local/` (schema/bootstrap/localadmin + تست + fixture CSV + README)؛ اجرا از داخل مخزن: `_run8_repo_copy.txt` و `_run9_repo_final.txt` هر دو ۳۸/۳۸ exit 0؛ نتایج به‌صورت پیش‌فرض بیرون مخزن (`_work/v2-audit/t1_2d/`) |
 | ۲۰۲۶-۱۲-۲۵ | T1.1c | NOT_STARTED → COMPLETED (backend) | `t1_1c/_run1.txt` و `_run2_repeat.txt` هر یک ۱۸/۱۸؛ `localadmin.php expire` اضافه شد؛ E2E دستگاه NOT TESTED |
+| ۲۰۲۶-۱۲-۲۵ | T1.3a، T1.3c | NOT_STARTED → VERIFIED | تست‌های اوراکل مستقل (Python) + fixture در مخزن؛ Dart ۹/۹ و ۶/۶؛ parity PHP ۳۱/۳۱؛ CI سبز روی `c38fbe8` (run 51772861059: analyze+tests ✓، backend lint ✓، APK ✓) |
+| ۲۰۲۶-۱۲-۲۵ | T0.3 | IN_PROGRESS → COMPLETED (تاریخچه باز) | CRITICAL 0 · HIGH 0؛ HEAD/dist ZIP پاک (`864f870`)؛ گزارش `c38fbe8`؛ rewrite + چرخش کلید = WAITING_OWNER (D-013، F-10) |
+| ۲۰۲۶-۱۲-۲۵ | T0.4 | NOT_STARTED → COMPLETED | `DECISIONS.md` (D-011…D-016)، `RISKS_AND_BLOCKERS.md` (B-012…B-016)، `BLOCKER_REGISTER.md` به‌روز |
+| ۲۰۲۶-۱۲-۲۵ | T1.4b/c/d | NOT_STARTED → VERIFIED (بک‌اند) | `t1_4_invoice_integrity_local.mjs` ۵۶/۵۶ ×۲ روی WP local؛ کنترل منفی HEAD ۴۹/۵۶؛ باگ snapshot لیست bundled نسخه‌دار رفع شد (`be8a908`)؛ رگرسیون T1.1c ۱۸/۱۸، T1.2d ۳۸/۳۸، T1.3c ۳۱/۳۱، php-unit ۱۲۲/۱۲۲ |
 | ۲۰۲۶-۱۲-۲۵ | T1.1a | APK واقعی ثبت شد؛ نصب BLOCKED | artifact CI `azin-proforma-android-release` (zip SHA-256 `526c7410…a6bd1`) دانلود و extract شد؛ APK/AAB == SHA256SUMS، امضای v2 معتبر (cert `ee5ae5a9…f4f6`)؛ `native-code` فقط `arm64-v8a` → روی امولاتور x86_64 قابل نصب نیست |
