@@ -24,6 +24,8 @@ tested with real execution - never against the live site.
 | `t1_1c_otp_lockout_local.mjs` | T1.1c: OTP one-time use, attempt counter, lock-out, expiry, rate limit, session (18 checks). |
 | `t1_3c_totals_parity_local.php` | T1.3c: feeds the 31 oracle scenarios to the real plugin rounding helpers (`php t1_3c_totals_parity_local.php app/test/fixtures/t1_3c_totals.json`). |
 | `t1_4_invoice_integrity_local.mjs` | T1.4b/c/d: snapshot, immutability (PATCH/PUT/DELETE 409), revision chain, server-owned numbering, Idempotency-Key replay/conflict, path-traversal labels (56 checks). Needs the bundled `catalog.iran-ettehad*.json` next to the plugin (`AZIN_BUNDLED08`/`AZIN_BUNDLED02` override). |
+| `t1_4a_cross_totals_php.php` | T1.4a layer 1+2: replays the 1,065-case independent oracle fixture (`app/test/fixtures/t1_4a_cross_totals.json`, seed 20261225) through the real rounding helpers **and** the real `prepare_invoice()` (draft mode via a test subclass). No server needed: `php scripts\wp-local\t1_4a_cross_totals_php.php` → 2,072 PASS / 0 FAIL, 58 inputs rejected by contract. |
+| `t1_4a_cross_totals_rest_local.mjs` | T1.4a layer 3: 110 accepted oracle cases (60 edge + 50 random) as real `POST /invoices` on WP local, server totals vs oracle → 0 divergence; plus the contract rejections (qty 0, tax <0 / >100, shipping <0 → 400) and the fractional-quantity finding (F-11). Needs the running server. |
 
 ## Bootstrap sequence
 

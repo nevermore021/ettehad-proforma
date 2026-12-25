@@ -8,12 +8,12 @@
 
 | وضعیت | تعداد |
 |---|---:|
-| VERIFIED | 13 |
+| VERIFIED | 14 |
 | COMPLETED | 6 |
 | IN_PROGRESS | 1 |
 | FAILED | 0 |
 | BLOCKED (B-004) | 1 |
-| NOT_STARTED | 70 |
+| NOT_STARTED | 69 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -33,7 +33,7 @@
 | T0.2c | REQUIREMENTS_MATRIX با تک‌تک نیازمندی‌های پرامپت ۲ | T0.2b | هر بند §۵–§۱۴ ردیف داشته باشد | شمارش | `REQUIREMENTS_MATRIX.md` | — | NOT_STARTED |
 | T0.3 | اسکن Secret کل تاریخچه + آرتیفکت‌های عمومی + فهرست چرخش کلیدها | — | گزارش با مقادیر ماسک‌شده | `scripts/security/secret-scan.mjs` | `docs/audits/secret-scan-2026-12-25.md`: CRITICAL 0 · HIGH 0 · MEDIUM 8 (۲ tracked = placeholder عمومی `…789`؛ ۶ فقط در تاریخچه) · INFO 109. HEAD و `backend/dist/azin-proforma-api.zip` پاک‌شده (`864f870`)، نصب ZIP روی WP local تأیید شد (۲۴ فایل، ۰ hit). **تاریخچهٔ گیت باز است → D-013 (WAITING_OWNER: rewrite + چرخش کلید F-10)** | `864f870`، `c38fbe8` | COMPLETED (تاریخچه → مالک) |
 | T0.4 | ثبت بلاکرها/ریسک‌ها و تصمیم‌های نشست | — | فایل‌های DECISIONS و RISKS | — | `docs/project-management/DECISIONS.md` (D-001…D-016)، `RISKS_AND_BLOCKERS.md` (B-001…B-016)، `BLOCKER_REGISTER.md` به‌روز | این commit | COMPLETED |
-| T0.5 | commit مستندات مرحلهٔ ۰ + push | T0.2a,b، T0.4 | SHA ثبت | `git log` | این فایل | — | NOT_STARTED |
+| T0.5 | commit مستندات مرحلهٔ ۰ + push | T0.2a,b، T0.4 | SHA ثبت | `git log` | `9fc050a` (main == origin/main): DECISIONS D-001…D-016، RISKS B-001…B-016، BLOCKER_REGISTER، GOAL.md؛ کنترل کلید قبل از commit = ۰ hit (فقط run id های Actions و placeholder عمومی) | `9fc050a` | COMPLETED |
 
 ## مرحله ۱ — هستهٔ پیش‌فاکتور
 
@@ -49,7 +49,7 @@
 | T1.3a | جست‌وجوی دقیق کد و نام (سه برند) | — | ۲۰ کوئری طلایی | تست مستقل (Python oracle → fixture JSON) | `app/test/fixtures/t1_3a_golden_search.json` (۲۰ کوئری، oracle مستقل `_work/v2-audit/t1_3/golden_search_oracle.py`)، `t1_3a_golden_search_test.dart` ۹/۹ پاس؛ کل suite Flutter ۳۰۴/۳۰۴ (`t1_3/_flutter_full.txt`)؛ CI `807a039`→format در `80ab7ea`؛ CI سبز روی `c38fbe8` (run 51772861059) | `807a039` + `80ab7ea` | VERIFIED |
 | T1.3b | ساخت پیش‌فاکتور ۱۰ قلمی از سه برند در UI | T1.3a | سند ذخیره/صدور | E2E | — | — | NOT_STARTED |
 | T1.3c | تخفیف درصدی/مبلغی، حمل، مالیات | T1.3b | محاسبهٔ مستقل برابر | تست مستقل + parity PHP | `app/test/fixtures/t1_3c_totals.json` ۳۱ سناریو از قیمت‌های واقعی PL1405-08، oracle مستقل Python (`t1_3/totals_oracle.py`)؛ Dart ۶/۶ پاس (`t1_3/_t1_3c_run1.txt`)؛ همان ۳۱ سناریو روی helpers واقعی پلاگین = ۳۱/۳۱ (`t1_3/_t1_3c_php_parity.json`)؛ **UI روی دستگاه: NOT TESTED (B-004)** | `807a039` + `80ab7ea` | VERIFIED (محاسبات) |
-| T1.4a | محاسبات Decimal/BigInt؛ سیاست گردکردن مستند؛ اپ = بک‌اند | — | ۰ اختلاف روی ۱۰۰۰ مورد تصادفی | تست متقاطع | — | — | NOT_STARTED |
+| T1.4a | محاسبات Decimal/BigInt؛ سیاست گردکردن مستند؛ اپ = بک‌اند | — | ۰ اختلاف روی ۱۰۰۰ مورد تصادفی | تست متقاطع (۳ موتور) | oracle مستقل Python با `fractions.Fraction` و نیم‌بالا floor-based (الگوریتم متفاوت از پیاده‌سازی) → `app/test/fixtures/t1_4a_cross_totals.json` (۱۰۰۰ تصادفی seed 20261225 + ۶۵ مرزی = ۱۰۶۵). **Dart** `InvoiceTotals.calculate`: ۱۰۶۵/۱۰۶۵ + bps ۱۰۶۵/۱۰۶۵ (`t1_4a_cross_totals_test.dart` ۶/۶؛ suite کامل ۳۱۰/۳۱۰). **PHP** helpers واقعی + مسیر واقعی `prepare_invoice` (`t1_4a_cross_totals_php.php`): ۲۰۷۲ PASS / ۰ FAIL، ۵۸ رد قراردادی. **REST واقعی** WP local (`t1_4a_cross_totals_rest_local.mjs`): ۱۱۰ مورد = ۱۱/۱۱ PASS، ۰ اختلاف؛ هر سه ×۲ تکرار. شواهد `_work/v2-audit/t1_4a/`. سیاست گردکردن: پول = تومان صحیح؛ تخفیف درصدی = نیم‌بالا روی `S×p/100`؛ مالیات = نیم‌بالا روی `taxable×bps/10000`، bps = گردکردن نیم‌بالا درصد به ۲ اعشار؛ **اختلاف سیاست ورودی (نه محاسبه)**: سرور quantity اعشاری می‌پذیرد (`1.5×1000=1500`)، اپ فقط int؛ سرور qty=0/tax<0/tax>100/shipping<0 را ۴۰۰ می‌دهد، اپ clamp می‌کند → B-017 | `be8a908` + این commit | VERIFIED (محاسبات؛ اپ = بک‌اند) |
 | T1.4b | Snapshot قیمت/مشخصات هنگام صدور | — | تغییر لیست، سند را عوض نکند | تست واقعی روی WP local (REST + DB خام) | `scripts/wp-local/t1_4_invoice_integrity_local.mjs` → **۵۶/۵۶ ×۲** (`_work/v2-audit/t1_4/_run8_final.txt`, `_run9_final.txt`): انتشار لیست PL1405-09 پس از صدور → SHA-256 `items_json`/`meta_json`/جمع‌ها بدون تغییر؛ سند جدید لیست جدید را ارجاع می‌دهد؛ پیش‌نویس هنگام صدور لیست جاری را فریز می‌کند. **باگ واقعی رفع شد**: snapshot از لیست bundled پیش‌فرض (PL1405-02) گرفته می‌شد نه لیست مشتری (PL1405-08) → کنترل منفی HEAD = ۴۹/۵۶ (`_run7_negative_control_HEAD.txt`) | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4c | سند صادرشده تغییرناپذیر؛ اصلاح = نسخهٔ جدید | — | PATCH رد شود | تست API (واقعی) | همان اسکریپت: PATCH/PUT/DELETE روی سند صادرشده → ۴۰۹ `azin_invoice_locked`، ردیف byte-identical بعد از ۵ نوشتن ردشده؛ revise → `-R2` (revision=2، supersedes، ریشهٔ یکسان)، **سند اصلی SHA یکسان**؛ revise از نسخهٔ superseded → ۴۰۹؛ پیش‌نویس قابل ویرایش، صدور → lock؛ جعل revision/number ممکن نیست. اپ: `app/test/v2_invoice_revision_test.dart` پاس (در suite ۳۰۴) | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4d | شمارهٔ یکتا، تاریخ اعتبار، جلوگیری از صدور تکراری (idempotency) | — | دو کلیک = یک سند | تست API (واقعی) | همان اسکریپت: POST دوباره با همان `Idempotency-Key` → همان id + header `Idempotency-Replayed: true`، **۱ ردیف**؛ همان کلید + بدنهٔ متفاوت → ۴۰۹ `azin_idempotency_conflict`؛ کلید نامعتبر → ۴۰۰؛ شماره سروری `AZ-YYYYMMDD-NNNN` (NNNN = id)، شمارهٔ کلاینت نادیده گرفته می‌شود، دو سند دو شماره | `be8a908` | VERIFIED (بک‌اند) |
@@ -167,3 +167,5 @@
 | ۲۰۲۶-۱۲-۲۵ | T0.4 | NOT_STARTED → COMPLETED | `DECISIONS.md` (D-011…D-016)، `RISKS_AND_BLOCKERS.md` (B-012…B-016)، `BLOCKER_REGISTER.md` به‌روز |
 | ۲۰۲۶-۱۲-۲۵ | T1.4b/c/d | NOT_STARTED → VERIFIED (بک‌اند) | `t1_4_invoice_integrity_local.mjs` ۵۶/۵۶ ×۲ روی WP local؛ کنترل منفی HEAD ۴۹/۵۶؛ باگ snapshot لیست bundled نسخه‌دار رفع شد (`be8a908`)؛ رگرسیون T1.1c ۱۸/۱۸، T1.2d ۳۸/۳۸، T1.3c ۳۱/۳۱، php-unit ۱۲۲/۱۲۲ |
 | ۲۰۲۶-۱۲-۲۵ | T1.1a | APK واقعی ثبت شد؛ نصب BLOCKED | artifact CI `azin-proforma-android-release` (zip SHA-256 `526c7410…a6bd1`) دانلود و extract شد؛ APK/AAB == SHA256SUMS، امضای v2 معتبر (cert `ee5ae5a9…f4f6`)؛ `native-code` فقط `arm64-v8a` → روی امولاتور x86_64 قابل نصب نیست |
+| ۲۰۲۶-۱۲-۲۵ | T0.5 | NOT_STARTED → COMPLETED | commit `9fc050a` push شد (main == origin/main)؛ CI روی `be8a908` سبز (CI 51794449304، Security 51794449262) |
+| ۲۰۲۶-۱۲-۲۵ | T1.4a | NOT_STARTED → VERIFIED | ۱۰۶۵ مورد oracle مستقل (Fraction) → Dart ۱۰۶۵/۱۰۶۵، PHP helpers+prepare_invoice ۲۰۷۲/۰، REST واقعی ۱۱۰/۱۱۰؛ ×۲؛ suite Flutter ۳۱۰/۳۱۰، php-unit ۱۲۲/۱۲۲؛ یافتهٔ B-017 (quantity اعشاری) |
