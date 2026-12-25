@@ -21,18 +21,23 @@ void main() {
     test('oracle has 31 scenarios from the real catalog', () {
       expect(oracle['source'], 'catalog.iran-ettehad.PL1405-08.json');
       expect(scenarios.length, 31);
-      expect((oracle['prices_used'] as Map).values.every((p) => (p as int) > 0), isTrue);
+      expect(
+        (oracle['prices_used'] as Map).values.every((p) => (p as int) > 0),
+        isTrue,
+      );
     });
 
     test('every scenario matches the oracle field by field', () {
       final failures = <String>[];
       for (final s in scenarios) {
         final items = (s['items'] as List)
-            .map((e) => InvoiceItem(
-                  description: 'item',
-                  quantity: (e['qty'] as int),
-                  unitPrice: (e['price'] as int),
-                ))
+            .map(
+              (e) => InvoiceItem(
+                description: 'item',
+                quantity: (e['qty'] as int),
+                unitPrice: (e['price'] as int),
+              ),
+            )
             .toList();
         final t = InvoiceTotals.calculate(
           items: items,
@@ -54,7 +59,8 @@ void main() {
         for (final k in e.keys) {
           if (e[k] != got[k]) diffs.add('$k: expected ${e[k]} got ${got[k]}');
         }
-        if (diffs.isNotEmpty) failures.add('${s['name']} -> ${diffs.join('; ')}');
+        if (diffs.isNotEmpty)
+          failures.add('${s['name']} -> ${diffs.join('; ')}');
       }
       expect(failures, isEmpty, reason: failures.join('\n'));
     });
@@ -64,11 +70,19 @@ void main() {
         final e = Map<String, dynamic>.from(s['expected'] as Map);
         expect(
           e['total'],
-          (e['subtotal'] as int) - (e['discountAmount'] as int) + (e['shipping'] as int) + (e['taxAmount'] as int),
+          (e['subtotal'] as int) -
+              (e['discountAmount'] as int) +
+              (e['shipping'] as int) +
+              (e['taxAmount'] as int),
           reason: s['name'] as String,
         );
-        expect(e['taxable'], (e['subtotal'] as int) - (e['discountAmount'] as int) + (e['shipping'] as int),
-            reason: 'taxable ${s['name']}');
+        expect(
+          e['taxable'],
+          (e['subtotal'] as int) -
+              (e['discountAmount'] as int) +
+              (e['shipping'] as int),
+          reason: 'taxable ${s['name']}',
+        );
       }
     });
 
@@ -84,7 +98,9 @@ void main() {
 
     test('the documented example: 10% of 1,790,000 is exactly 179,000', () {
       final t = InvoiceTotals.calculate(
-        items: [const InvoiceItem(description: 'x', quantity: 1, unitPrice: 1790000)],
+        items: [
+          const InvoiceItem(description: 'x', quantity: 1, unitPrice: 1790000),
+        ],
         discountValue: 10,
         discountType: 'percent',
         taxPercent: 0,
@@ -95,7 +111,9 @@ void main() {
     });
 
     test('values beyond 2^53 stay exact (BigInt internally)', () {
-      final s = scenarios.firstWhere((e) => (e['name'] as String).contains('2^53'));
+      final s = scenarios.firstWhere(
+        (e) => (e['name'] as String).contains('2^53'),
+      );
       final e = Map<String, dynamic>.from(s['expected'] as Map);
       expect(e['subtotal'], 152000000000);
       expect(e['total'], 165528000000);

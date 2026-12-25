@@ -23,7 +23,9 @@ void main() {
   // The catalog under test is the PL1405-08 JSON in the backend plugin data
   // directory (the version imported by T1.2d), not the bundled PL1405-02 asset.
   final catalog = Catalog.fromJson(
-    _readJson('../backend/wordpress-plugin/data/catalog.iran-ettehad.PL1405-08.json'),
+    _readJson(
+      '../backend/wordpress-plugin/data/catalog.iran-ettehad.PL1405-08.json',
+    ),
   );
   final golden = _readJson('test/fixtures/t1_3a_golden_search.json');
   final queries = (golden['queries'] as List).cast<Map<String, dynamic>>();
@@ -41,7 +43,8 @@ void main() {
       for (final q in queries) {
         final query = q['query'] as String;
         final categoryId = q['categoryId'] as String?;
-        final expected = (q['expected'] as List).cast<String>().toList()..sort();
+        final expected = (q['expected'] as List).cast<String>().toList()
+          ..sort();
         final hits = searchCatalog(catalog, query, categoryId: categoryId);
         final actual = hits.map((h) => h.variant.id).toList()..sort();
         if (listEquals(actual, expected)) continue;
@@ -49,9 +52,11 @@ void main() {
         final extra = actual.where((id) => !expected.contains(id)).toList();
         const zwnj = '\u200c';
         final shownQuery = query.replaceAll(zwnj, '{ZWNJ}');
-        failures.add('$shownQuery cat=${categoryId ?? '-'}: '
-            'expected ${expected.length} got ${actual.length}; '
-            'missing=${missing.take(5)} extra=${extra.take(5)}');
+        failures.add(
+          '$shownQuery cat=${categoryId ?? '-'}: '
+          'expected ${expected.length} got ${actual.length}; '
+          'missing=${missing.take(5)} extra=${extra.take(5)}',
+        );
       }
       expect(failures, isEmpty, reason: failures.join('\n'));
     });
@@ -60,18 +65,29 @@ void main() {
       for (final q in queries) {
         final categoryId = q['categoryId'] as String?;
         if (categoryId == null || categoryId == 'all') continue;
-        final hits = searchCatalog(catalog, q['query'] as String, categoryId: categoryId);
+        final hits = searchCatalog(
+          catalog,
+          q['query'] as String,
+          categoryId: categoryId,
+        );
         for (final h in hits) {
-          expect(h.category.id, categoryId, reason: '${q['query']} leaked ${h.key}');
+          expect(
+            h.category.id,
+            categoryId,
+            reason: '${q['query']} leaked ${h.key}',
+          );
         }
       }
     });
 
-    test('empty query with no filter returns all 167 variants, one hit each', () {
-      final hits = searchCatalog(catalog, '');
-      expect(hits.length, catalog.variantCount);
-      expect(hits.map((h) => h.key).toSet().length, hits.length);
-    });
+    test(
+      'empty query with no filter returns all 167 variants, one hit each',
+      () {
+        final hits = searchCatalog(catalog, '');
+        expect(hits.length, catalog.variantCount);
+        expect(hits.map((h) => h.key).toSet().length, hits.length);
+      },
+    );
 
     test('unknown query returns an empty list, never fabricated hits', () {
       expect(searchCatalog(catalog, 'qqqq'), isEmpty);
@@ -97,16 +113,25 @@ void main() {
     });
 
     test('multi-token queries are AND-ed across tokens', () {
-      final both = searchCatalog(catalog, 'elbow 90').map((h) => h.variant.id).toSet();
-      final a = searchCatalog(catalog, 'elbow').map((h) => h.variant.id).toSet();
+      final both = searchCatalog(
+        catalog,
+        'elbow 90',
+      ).map((h) => h.variant.id).toSet();
+      final a = searchCatalog(
+        catalog,
+        'elbow',
+      ).map((h) => h.variant.id).toSet();
       final b = searchCatalog(catalog, '90').map((h) => h.variant.id).toSet();
       expect(both, a.intersection(b));
     });
 
-    test('normalizeSearch is applied to the query (half-spaces, Arabic forms)', () {
-      expect(normalizeSearch('سه‌راهی'), 'سه راهی');
-      expect(normalizeSearch('كپ'), 'کپ');
-      expect(normalizeSearch('۱۲'), '12');
-    });
+    test(
+      'normalizeSearch is applied to the query (half-spaces, Arabic forms)',
+      () {
+        expect(normalizeSearch('سه‌راهی'), 'سه راهی');
+        expect(normalizeSearch('كپ'), 'کپ');
+        expect(normalizeSearch('۱۲'), '12');
+      },
+    );
   });
 }
