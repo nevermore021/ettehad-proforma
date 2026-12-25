@@ -385,6 +385,12 @@ class Azin_Catalog {
 					$cat['list_no']     = (string) $row->list_no;
 					$cat['source_date'] = (string) $row->source_date;
 					$cat['active_source'] = 'db';
+					if ( ! empty( $row->effective_from ) && '0000-00-00' !== substr( (string) $row->effective_from, 0, 10 ) ) {
+						$cat['effective_from'] = (string) $row->effective_from;
+					}
+					if ( ! empty( $row->price_valid_until ) && '0000-00-00' !== substr( (string) $row->price_valid_until, 0, 10 ) ) {
+						$cat['price_valid_until'] = (string) $row->price_valid_until;
+					}
 					$chosen = array(
 						'catalog'          => $cat,
 						'source_sha256'    => (string) $row->source_sha256,
@@ -406,6 +412,20 @@ class Azin_Catalog {
 						'source_sha256' => isset( $bundled['source']['sha256'] ) ? (string) $bundled['source']['sha256'] : '',
 					);
 				}
+			}
+		}
+		// 2b) A version-specific bundled file shipped with the plugin
+		//     (`data/catalog.<slug>.<version>.json`) when the client's list is not
+		//     the default bundled one. Without this, a document issued from a
+		//     bundled-but-not-published list would be stamped with the OLDER
+		//     default list - a false price reference on the PDF.
+		if ( null === $chosen && '' !== $client_version ) {
+			$versioned = self::versioned_bundled_catalog( $brand, $client_version );
+			if ( is_array( $versioned ) ) {
+				$chosen = array(
+					'catalog'       => $versioned,
+					'source_sha256' => isset( $versioned['source']['sha256'] ) ? (string) $versioned['source']['sha256'] : '',
+				);
 			}
 		}
 
@@ -474,10 +494,57 @@ class Azin_Catalog {
 		if ( '' !== (string) $chosen['source_sha256'] ) {
 			$out['source_sha256'] = (string) $chosen['source_sha256'];
 		}
+		if ( ! empty( $cat['price_valid_until'] ) ) {
+			$out['price_valid_until'] = (string) $cat['price_valid_until'];
+		}
 		if ( ! empty( $chosen['price_version_id'] ) ) {
 			$out['price_version_id'] = (int) $chosen['price_version_id'];
 		}
 		return $out;
+	}
+
+	/**
+	 * Read a version-specific bundled catalog (`data/catalog.<slug>.<version>.json`).
+	 *
+	 * The version label is restricted to the same character set as version
+	 * labels accepted by the price-versions API (letters, digits, `.` `_` `-`),
+	 * so it can never escape the data directory. The file's own `list_no` /
+	 * `version` must match the requested label; otherwise null is returned
+	 * (no snapshot is fabricated from a mismatched file).
+	 *
+	 * @param string $brand   Brand slug.
+	 * @param string $version Version or list number the client says it used.
+	 * @return array<string,mixed>|null
+	 */
+	protected static function versioned_bundled_catalog( $brand, $version ) {
+		$brand   = self::sanitize_slug( $brand );
+		$version = trim( (string) $version );
+		if ( '' === $brand || '' === $version || ! preg_match( '/^[A-Za-z0-9._-]{1,64}$/', $version ) ) {
+			return null;
+		}
+		$file = AZIN_PROFORMA_DIR . 'data/catalog.' . $brand . '.' . $version . '.json';
+		if ( ! is_readable( $file ) ) {
+			return null;
+		}
+		$data = Azin_Config::read_json_file( $file );
+		if ( ! is_array( $data ) ) {
+			return null;
+		}
+		$f_version = isset( $data['version'] ) ? trim( (string) $data['version'] ) : '';
+		$f_list    = isset( $data['list_no'] ) ? trim( (string) $data['list_no'] ) : '';
+		if ( $version !== $f_version && ( '' === $f_list || $version !== $f_list ) ) {
+			return null;
+		}
+		$data['brand_id']         = $brand;
+		$data['price_version_id'] = null;
+		$data['active_source']    = 'bundled';
+		$data['effective_from']    = null;
+		$data['price_valid_until'] = null;
+		$data['published_at']      = null;
+		if ( empty( $data['currency'] ) ) {
+			$data['currency'] = 'IRT';
+		}
+		return $data;
 	}
 
 	/**

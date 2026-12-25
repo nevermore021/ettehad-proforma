@@ -512,34 +512,43 @@ class Azin_Invoices {
 		if ( ! is_array( $meta ) ) {
 			return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
 		}
+		// Freeze the price-list identity at issuance/revise so a PDF regenerated
+		// later never cites a newer list. The list the client says it used is
+		// resolved from `brand_id` + top-level `price_list_version`: a matching DB
+		// version (even archived), else the matching bundled list, else the
+		// active catalog. Drafts are left untouched until the document is issued.
+		$snapshot = 'issued' === $status ? self::price_list_snapshot( $brand_id, $price_list_version, $brand_name ) : null;
+		$snapshot_keys = array( 'price_list_no', 'price_list_date', 'active_source', 'seller_name', 'price_list_version', 'source_sha256', 'price_version_id', 'price_valid_until' );
+		$apply_snapshot = static function ( $meta_arr ) use ( $snapshot, $snapshot_keys, &$price_list_version ) {
+			if ( ! is_array( $snapshot ) ) {
+				return $meta_arr;
+			}
+			// Replace any previous snapshot keys (e.g. copied from the source
+			// revision on revise) so a stale list/date/source can never stick.
+			foreach ( $snapshot_keys as $snap_key ) {
+				unset( $meta_arr[ $snap_key ] );
+			}
+			if ( '' === $price_list_version && ! empty( $snapshot['price_list_version'] ) ) {
+				$price_list_version = (string) $snapshot['price_list_version'];
+			}
+			return array_merge( $meta_arr, $snapshot );
+		};
 		if ( $meta_was_supplied ) {
 			// Computed verification fields are never persisted in meta_json.
 			unset( $meta['verify_url'], $meta['verify_token'] );
-			// Freeze the active price-list identity into the document so a PDF
-			// regenerated later never cites a newer list (snapshot integrity).
-			if ( '' !== $brand_id ) {
-				$snapshot = self::price_list_snapshot( $brand_id );
-				if ( is_array( $snapshot ) ) {
-					foreach ( $snapshot as $snap_key => $snap_val ) {
-						if ( ! array_key_exists( $snap_key, $meta ) ) {
-							$meta[ $snap_key ] = $snap_val;
-						}
-					}
-					if ( '' === $price_list_version && ! empty( $snapshot['price_list_version'] ) ) {
-						$price_list_version = (string) $snapshot['price_list_version'];
-					}
-				}
-			}
+			$meta      = $apply_snapshot( $meta );
 			$meta_json = empty( $meta ) ? '{}' : wp_json_encode( $meta );
 			if ( ! is_string( $meta_json ) ) {
 				return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
 			}
 		} else {
 			// PATCH without `meta`: keep the stored object, but strip any
-			// computed verify fields a legacy client might have round-tripped.
+			// computed verify fields a legacy client might have round-tripped,
+			// and refresh the price snapshot if this write issues the document.
 			$existing_meta = json_decode( (string) $existing->meta_json, true );
 			if ( is_array( $existing_meta ) ) {
 				unset( $existing_meta['verify_url'], $existing_meta['verify_token'] );
+				$existing_meta = $apply_snapshot( $existing_meta );
 				$meta_json = empty( $existing_meta ) ? '{}' : wp_json_encode( $existing_meta );
 				if ( ! is_string( $meta_json ) ) {
 					return Azin_Rest::error( 'azin_invalid_input', 'ساختار meta نامعتبر است.', 400 );
@@ -713,39 +722,24 @@ class Azin_Invoices {
 	}
 
 	/**
-	 * Snapshot of the currently active price list for a brand.
+	 * Price-list snapshot to freeze into invoice `meta` at issue/revise.
 	 *
-	 * Returns the meta keys that must be frozen into a new document. Prefers
-	 * the published DB version (via Azin_Price_Versions) and falls back to the
-	 * bundled catalog file. Returns null when no list is available.
+	 * Delegates to Azin_Catalog::invoice_snapshot_meta(), which resolves the list
+	 * the client says it used (`$client_version` = top-level price_list_version)
+	 * against DB price versions (any status), the bundled list, then the active
+	 * catalog. See that method for the returned keys.
 	 *
-	 * @param string $brand_id Brand slug.
+	 * @param string $brand_id       Brand slug on the invoice.
+	 * @param string $client_version Client-supplied `price_list_version` (version or list_no).
+	 * @param string $brand_name     Brand name fallback.
 	 * @return array<string,mixed>|null
 	 */
-	protected static function price_list_snapshot( $brand_id ) {
-		$brand_id = (string) $brand_id;
-		if ( '' === $brand_id ) {
-			return null;
+	protected static function price_list_snapshot( $brand_id, $client_version = '', $brand_name = '' ) {
+		if ( class_exists( 'Azin_Catalog' ) && method_exists( 'Azin_Catalog', 'invoice_snapshot_meta' ) ) {
+			$snapshot = Azin_Catalog::invoice_snapshot_meta( (string) $brand_id, (string) $client_version, (string) $brand_name );
+			return is_array( $snapshot ) ? $snapshot : null;
 		}
-		$catalog = null;
-		if ( class_exists( 'Azin_Price_Versions' ) ) {
-			$catalog = Azin_Price_Versions::active_catalog( $brand_id );
-		}
-		if ( ! is_array( $catalog ) && class_exists( 'Azin_Catalog' ) ) {
-			$catalog = Azin_Catalog::catalog_for_slug( $brand_id );
-		}
-		if ( ! is_array( $catalog ) ) {
-			return null;
-		}
-		return array(
-			'price_list_no'      => isset( $catalog['list_no'] ) ? (string) $catalog['list_no'] : '',
-			'price_list_date'    => isset( $catalog['source_date'] ) ? (string) $catalog['source_date'] : '',
-			'price_list_version' => isset( $catalog['version'] ) ? (string) $catalog['version'] : '',
-			'active_source'      => isset( $catalog['active_source'] ) ? (string) $catalog['active_source'] : 'bundled',
-			'price_version_id'   => isset( $catalog['price_version_id'] ) ? (int) $catalog['price_version_id'] : null,
-			'price_valid_until'  => isset( $catalog['price_valid_until'] ) ? $catalog['price_valid_until'] : null,
-			'seller_name'        => 'آذین نیو پایپ ایران',
-		);
+		return null;
 	}
 
 	/**

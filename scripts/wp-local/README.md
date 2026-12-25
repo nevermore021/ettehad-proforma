@@ -19,8 +19,11 @@ tested with real execution - never against the live site.
 | --- | --- |
 | `schema.php` | Phase 1: `SHORTINIT` -> creates the 12 core tables + `siteurl` seed. Run once. |
 | `bootstrap.php` | Phase 2: populate options/roles, admin `id=1` + customers, activate plugin -> 9 `wp_azin_*` tables. Idempotent. |
-| `localadmin.php` | `mobile <num> [uid]` / `otp <num>` / `reset` helper (reads/writes the local DB only). |
+| `localadmin.php` | `mobile <num> [uid]` / `otp <num>` / `expire <num>` / `reset` helper (reads/writes the local DB only); `invoice <id>` / `invoices` print the RAW stored columns + SHA-256 of `items_json`/`meta_json` so a test can prove byte-for-byte immutability. |
 | `t1_2d_price_versions_local.mjs` | T1.2d: real REST import of PL1405-08 via real admin OTP token (38 checks). Refuses non-`127.0.0.1` base URLs. |
+| `t1_1c_otp_lockout_local.mjs` | T1.1c: OTP one-time use, attempt counter, lock-out, expiry, rate limit, session (18 checks). |
+| `t1_3c_totals_parity_local.php` | T1.3c: feeds the 31 oracle scenarios to the real plugin rounding helpers (`php t1_3c_totals_parity_local.php app/test/fixtures/t1_3c_totals.json`). |
+| `t1_4_invoice_integrity_local.mjs` | T1.4b/c/d: snapshot, immutability (PATCH/PUT/DELETE 409), revision chain, server-owned numbering, Idempotency-Key replay/conflict, path-traversal labels (56 checks). Needs the bundled `catalog.iran-ettehad*.json` next to the plugin (`AZIN_BUNDLED08`/`AZIN_BUNDLED02` override). |
 
 ## Bootstrap sequence
 
