@@ -42,6 +42,8 @@ class AppState {
     this.notifications = const [],
     this.errorMessage,
     this.lastSync,
+    this.pendingInvoiceCount = 0,
+    this.syncingPending = false,
   });
 
   final bool booting;
@@ -56,6 +58,13 @@ class AppState {
   final List<AppNotification> notifications;
   final String? errorMessage;
   final DateTime? lastSync;
+
+  /// Documents saved on the device while offline and not yet accepted by the
+  /// server. They are re-sent automatically once a refresh succeeds.
+  final int pendingInvoiceCount;
+
+  /// True while the pending queue is being uploaded.
+  final bool syncingPending;
 
   bool get isSignedIn => user != null;
   bool get isGuest => user == null;
@@ -98,6 +107,8 @@ class AppState {
     String? errorMessage,
     bool clearError = false,
     DateTime? lastSync,
+    int? pendingInvoiceCount,
+    bool? syncingPending,
   }) => AppState(
     booting: booting ?? this.booting,
     refreshing: refreshing ?? this.refreshing,
@@ -111,5 +122,7 @@ class AppState {
     notifications: notifications ?? this.notifications,
     errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     lastSync: lastSync ?? this.lastSync,
+    pendingInvoiceCount: pendingInvoiceCount ?? this.pendingInvoiceCount,
+    syncingPending: syncingPending ?? this.syncingPending,
   );
 }

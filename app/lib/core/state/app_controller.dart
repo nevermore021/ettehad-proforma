@@ -35,6 +35,81 @@ int _asInt(dynamic value, [int fallback = 0]) {
   return int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
+/// A document saved on the device while offline, waiting to be sent.
+class PendingInvoice {
+  const PendingInvoice({
+    required this.key,
+    required this.draft,
+    required this.queuedAt,
+    required this.ownerId,
+    this.lastError,
+    this.attempts = 0,
+  });
+
+  /// Stable `Idempotency-Key`: a retry after reconnect can never create a
+  /// second copy of the same queued document.
+  final String key;
+  final InvoiceDraft draft;
+  final DateTime queuedAt;
+
+  /// Id of the signed-in user who saved the row. The queue is only sent while
+  /// that same user is signed in, so one account's drafts are never uploaded
+  /// with another account's token.
+  final int ownerId;
+
+  /// Last server rejection message (4xx). Keeps the row for the user to fix.
+  final String? lastError;
+  final int attempts;
+
+  bool get needsReview => lastError != null;
+
+  Map<String, dynamic> toJson() => {
+    'key': key,
+    'draft': draft.toJson(),
+    'queued_at': queuedAt.toIso8601String(),
+    'owner_id': ownerId,
+    'last_error': lastError,
+    'attempts': attempts,
+  };
+
+  static PendingInvoice fromJson(Map<String, dynamic> json) => PendingInvoice(
+    key: json['key'] as String,
+    draft: InvoiceDraft.fromJson(_asMap(json['draft'])),
+    queuedAt:
+        DateTime.tryParse(json['queued_at'] as String? ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0),
+    ownerId: _asInt(json['owner_id'], -1),
+    lastError: json['last_error'] as String?,
+    attempts: _asInt(json['attempts']),
+  );
+
+  PendingInvoice copyWith({
+    String? lastError,
+    bool clearError = false,
+    int? attempts,
+  }) => PendingInvoice(
+    key: key,
+    draft: draft,
+    queuedAt: queuedAt,
+    ownerId: ownerId,
+    lastError: clearError ? null : (lastError ?? this.lastError),
+    attempts: attempts ?? this.attempts,
+  );
+}
+
+/// Thrown by [AppController.saveInvoice] when the device is offline and the
+/// new document was stored locally instead. It is a *success* from the user's
+/// point of view (nothing is lost); the message says so.
+class InvoiceQueuedOffline implements Exception {
+  const InvoiceQueuedOffline(this.pending);
+  final PendingInvoice pending;
+
+  String get message =>
+      'اینترنت در دسترس نیست؛ پیش‌فاکتور روی دستگاه ذخیره شد و با اتصال بعدی خودکار ارسال می‌شود.';
+  @override
+  String toString() => 'InvoiceQueuedOffline(${pending.key})';
+}
+
 /// Owns the app session, remote sync and offline caches.
 ///
 /// All money arithmetic lives in [InvoiceTotals]; this class only persists
@@ -66,6 +141,10 @@ class AppController extends StateNotifier<AppState> {
   /// key and cannot create a duplicate invoice.
   final Map<String, String> _createKeys = {};
 
+  /// Documents saved offline, sent again on the first successful refresh.
+  List<PendingInvoice> _pending = const [];
+  bool _syncingPending = false;
+
   // Cache keys are namespaced to avoid collisions with model/download state.
   static const _kConfig = 'azin.cache.config.v1';
   static const _kBrands = 'azin.cache.brands.v1';
@@ -76,6 +155,7 @@ class AppController extends StateNotifier<AppState> {
   static const _kNotificationsPrefix = 'azin.cache.notifications.v1.';
   static const _kSelectedBrand = 'azin.selected_brand.v1';
   static const _kLastSync = 'azin.last_sync.v1';
+  static const _kPendingInvoices = 'azin.pending_invoices.v1';
 
   String? get token => _token;
   bool get isAuthenticated => _token != null && state.user != null;
@@ -143,6 +223,7 @@ class AppController extends StateNotifier<AppState> {
         );
       }
     }
+    _loadPending();
 
     try {
       await _refreshFromServer(includeSession: _token != null);
@@ -155,6 +236,7 @@ class AppController extends StateNotifier<AppState> {
         ),
       );
       await _prefs.setInt(_kLastSync, DateTime.now().millisecondsSinceEpoch);
+      await syncPendingInvoices();
     } on ApiException catch (error) {
       if (error.isUnauthorized && _token != null) {
         await _clearSession(
@@ -212,6 +294,7 @@ class AppController extends StateNotifier<AppState> {
           lastSync: DateTime.now(),
         ),
       );
+      await syncPendingInvoices();
     } on ApiException catch (error) {
       if (error.isUnauthorized && _token != null) {
         await _clearSession(
@@ -370,7 +453,13 @@ class AppController extends StateNotifier<AppState> {
     _token = newToken;
     await _tokenStore.write(newToken);
     await _cache(_kUser, user.toJson());
-    _set(state.copyWith(user: user, clearError: true));
+    _set(
+      state.copyWith(
+        user: user,
+        clearError: true,
+        pendingInvoiceCount: _ownedPending.length,
+      ),
+    );
 
     try {
       await _refreshFromServer(includeSession: true);
@@ -382,6 +471,7 @@ class AppController extends StateNotifier<AppState> {
         ),
       );
       await _prefs.setInt(_kLastSync, DateTime.now().millisecondsSinceEpoch);
+      await syncPendingInvoices();
     } on ApiException catch (error) {
       if (error.isUnauthorized) {
         await _clearSession(message: 'ورود ناموفق بود؛ دوباره تلاش کنید.');
@@ -432,6 +522,8 @@ class AppController extends StateNotifier<AppState> {
         notifications: const [],
         selectedBrand: selected,
         offline: false,
+        pendingInvoiceCount: 0,
+        syncingPending: false,
         errorMessage: message,
       ),
     );
@@ -538,6 +630,15 @@ class AppController extends StateNotifier<AppState> {
   // Invoices
   // -------------------------------------------------------------------------
 
+  /// Saves a draft or issues a document.
+  ///
+  /// New documents (`draft.id == null`) created while the network is down are
+  /// NOT lost: they are appended to a persistent on-device queue and an
+  /// [InvoiceQueuedOffline] is thrown so the UI can confirm "saved on device,
+  /// will be sent later". The queue keeps a stable `Idempotency-Key` per row,
+  /// so a later retry (or a double tap) still produces exactly one document.
+  /// Edits of an existing document (`draft.id != null`) need the server and
+  /// surface the network error as before.
   Future<Invoice> saveInvoice(InvoiceDraft draft) async {
     if (_token == null) {
       throw ApiException(
@@ -555,12 +656,26 @@ class AppController extends StateNotifier<AppState> {
         () =>
             'mob-${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(payload)}',
       );
-      json = await _api.post(
-        'invoices',
-        token: _token,
-        body: payload,
-        headers: {'Idempotency-Key': key},
-      );
+      try {
+        json = await _api.post(
+          'invoices',
+          token: _token,
+          body: payload,
+          headers: {'Idempotency-Key': key},
+        );
+      } on ApiException catch (error) {
+        if (!error.isNetwork) rethrow;
+        // Offline: keep the document on the device instead of losing it.
+        final queued = PendingInvoice(
+          key: key,
+          draft: draft,
+          queuedAt: DateTime.now(),
+          ownerId: state.user?.id ?? -1,
+        );
+        await _enqueuePending(queued);
+        _createKeys.remove(fingerprint);
+        throw InvoiceQueuedOffline(queued);
+      }
       _createKeys.remove(fingerprint);
     } else {
       json = await _api.put(
@@ -580,6 +695,154 @@ class AppController extends StateNotifier<AppState> {
     if (state.user != null) await _cacheInvoices(state.user!.id, updated);
     return invoice;
   }
+
+  // -------------------------------------------------------------------------
+  // Offline queue (documents saved without a connection)
+  // -------------------------------------------------------------------------
+
+  Future<void> _enqueuePending(PendingInvoice pending) async {
+    await _persistPending([..._pending, pending]);
+  }
+
+  Future<void> _persistPending(List<PendingInvoice> next) async {
+    _pending = List<PendingInvoice>.unmodifiable(next);
+    _set(state.copyWith(pendingInvoiceCount: _ownedPending.length));
+    await _cache(_kPendingInvoices, _pending.map((p) => p.toJson()).toList());
+  }
+
+  List<PendingInvoice> get pendingInvoices => _pending;
+
+  /// Rows belonging to the currently signed-in user (the only ones shown and
+  /// sent). Rows of other accounts stay dormant on the device.
+  List<PendingInvoice> get _ownedPending {
+    final uid = state.user?.id;
+    return uid == null
+        ? const []
+        : _pending.where((p) => p.ownerId == uid).toList(growable: false);
+  }
+
+  /// Reads the persisted queue. Called from [init] before any network call so
+  /// the counter is right even when the app starts offline.
+  void _loadPending() {
+    final raw = _readList(_kPendingInvoices) ?? const [];
+    final loaded = <PendingInvoice>[];
+    for (final item in raw) {
+      if (item is! Map) continue;
+      try {
+        loaded.add(PendingInvoice.fromJson(Map<String, dynamic>.from(item)));
+      } catch (_) {
+        // A corrupt row must never block startup; it is skipped.
+      }
+    }
+    _pending = List<PendingInvoice>.unmodifiable(loaded);
+    _set(state.copyWith(pendingInvoiceCount: _ownedPending.length));
+  }
+
+  /// Sends every queued document of the signed-in user, oldest first.
+  ///
+  /// - 201 → removed from the queue, added to the invoice list.
+  /// - 4xx (validation/lock/auth) → the row stays, flagged with the server
+  ///   message so the user can edit and retry it; nothing is dropped silently.
+  /// - network / 5xx / 429 → stop; the queue is retried on the next refresh.
+  ///
+  /// Returns the number of documents the server accepted in this run.
+  Future<int> syncPendingInvoices() async {
+    final owned = _ownedPending;
+    if (_syncingPending || owned.isEmpty || _token == null) return 0;
+    _syncingPending = true;
+    _set(state.copyWith(syncingPending: true));
+    var accepted = 0;
+    try {
+      for (final pending in owned) {
+        Map<String, dynamic> json;
+        try {
+          json = await _api.post(
+            'invoices',
+            token: _token,
+            body: pending.draft.toPayload(),
+            headers: {'Idempotency-Key': pending.key},
+          );
+        } on ApiException catch (error) {
+          if (error.isNetwork ||
+              error.statusCode >= 500 ||
+              error.isRateLimited) {
+            break; // still offline or server busy: keep the rest for later
+          }
+          await _persistPending(
+            _pending
+                .map(
+                  (p) => p.key == pending.key
+                      ? p.copyWith(
+                          lastError: error.message,
+                          attempts: p.attempts + 1,
+                        )
+                      : p,
+                )
+                .toList(),
+          );
+          continue;
+        }
+        final invoice = Invoice.fromJson(
+          json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
+        );
+        accepted++;
+        await _persistPending(
+          _pending.where((p) => p.key != pending.key).toList(),
+        );
+        final updated = [
+          invoice,
+          ...state.invoices.where((item) => item.id != invoice.id),
+        ]..sort(_invoiceSort);
+        _set(state.copyWith(invoices: updated, clearError: true));
+        if (state.user != null) await _cacheInvoices(state.user!.id, updated);
+      }
+    } finally {
+      _syncingPending = false;
+      _set(state.copyWith(syncingPending: false));
+    }
+    return accepted;
+  }
+
+  /// Re-sends a single queued row after the user edited it. The row keeps its
+  /// original `Idempotency-Key` so it can never duplicate on the server.
+  Future<Invoice> retryPendingInvoice(String key, InvoiceDraft draft) async {
+    if (_token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای ارسال پیش‌فاکتور ابتدا وارد شوید.',
+        statusCode: 401,
+      );
+    }
+    final pending = _ownedPending.where((p) => p.key == key).firstOrNull;
+    if (pending == null) {
+      throw ApiException(
+        'not_found',
+        'این پیش‌نویس در صف ارسال نیست.',
+        statusCode: 404,
+      );
+    }
+    final json = await _api.post(
+      'invoices',
+      token: _token,
+      body: draft.toPayload(),
+      headers: {'Idempotency-Key': key},
+    );
+    final invoice = Invoice.fromJson(
+      json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
+    );
+    await _persistPending(_pending.where((p) => p.key != key).toList());
+    final updated = [
+      invoice,
+      ...state.invoices.where((item) => item.id != invoice.id),
+    ]..sort(_invoiceSort);
+    _set(state.copyWith(invoices: updated, clearError: true));
+    if (state.user != null) await _cacheInvoices(state.user!.id, updated);
+    return invoice;
+  }
+
+  /// Removes a queued row the user no longer wants to send.
+  Future<void> discardPendingInvoice(String key) =>
+      _persistPending(_pending.where((p) => p.key != key).toList());
 
   /// Creates a new revision of a current invoice via `POST /invoices/{id}/revise`.
   ///

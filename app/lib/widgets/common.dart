@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/utils/formatters.dart' show faDigits;
 
 Color colorFromHex(String value, {Color fallback = AppColors.blue500}) {
   final cleaned = value.replaceAll('#', '').trim();
@@ -918,6 +919,37 @@ class OfflineBanner extends StatelessWidget {
       color: AppColors.warning,
       actionLabel: onRetry == null ? null : 'تلاش دوباره',
       onAction: onRetry,
+    );
+  }
+}
+
+/// Shown when documents were saved on the device without a connection and are
+/// still waiting to be sent. [count] is the number of queued documents,
+/// [syncing] is true while the upload is in progress.
+class PendingInvoicesBanner extends StatelessWidget {
+  const PendingInvoicesBanner({
+    super.key,
+    required this.count,
+    this.syncing = false,
+    this.onRetry,
+  });
+
+  final int count;
+  final bool syncing;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 0) return const SizedBox.shrink();
+    return InfoBanner(
+      key: const Key('pending-invoices-banner'),
+      message: syncing
+          ? 'در حال ارسال ${faDigits(count)} پیش‌فاکتور ذخیره‌شده روی دستگاه…'
+          : '${faDigits(count)} پیش‌فاکتور روی دستگاه ذخیره شده و در انتظار ارسال است؛ با اتصال اینترنت خودکار ارسال می‌شود.',
+      icon: Icons.outbox_rounded,
+      color: AppColors.blue300,
+      actionLabel: syncing || onRetry == null ? null : 'ارسال شود',
+      onAction: syncing ? null : onRetry,
     );
   }
 }

@@ -30,7 +30,11 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
 
   Future<void> _refresh() async {
     try {
-      await ref.read(appControllerProvider.notifier).refreshInvoices();
+      final controller = ref.read(appControllerProvider.notifier);
+      // Send documents queued offline first, then reload the list so the
+      // freshly accepted ones appear.
+      await controller.syncPendingInvoices();
+      await controller.refreshInvoices();
     } catch (_) {
       if (mounted)
         showAppSnack(
@@ -149,6 +153,14 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                           children: [
                             if (state.offline) ...[
                               OfflineBanner(onRetry: _refresh),
+                              const SizedBox(height: 10),
+                            ],
+                            if (state.pendingInvoiceCount > 0) ...[
+                              PendingInvoicesBanner(
+                                count: state.pendingInvoiceCount,
+                                syncing: state.syncingPending,
+                                onRetry: state.offline ? null : _refresh,
+                              ),
                               const SizedBox(height: 10),
                             ],
                             Row(

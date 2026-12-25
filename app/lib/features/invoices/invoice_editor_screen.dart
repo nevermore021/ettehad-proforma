@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
+import '../../core/state/app_controller.dart' show InvoiceQueuedOffline;
 import '../../core/services/invoice_parser.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
@@ -275,6 +276,14 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
           ),
         ),
       );
+    } on InvoiceQueuedOffline catch (queued) {
+      // Saved on the device; it will be sent automatically on reconnect.
+      if (!mounted) return;
+      setState(() {
+        _savingDraft = false;
+        _issuing = false;
+      });
+      showAppSnack(context, queued.message, success: true);
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {

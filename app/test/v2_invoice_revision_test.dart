@@ -201,12 +201,19 @@ void main() {
       validUntil: DateTime(2027, 1, 5),
     );
 
+    // A lost response is a network error from the client's point of view.
+    // Since T1.4e the document is not thrown away: it is queued on the device
+    // (InvoiceQueuedOffline) with the SAME Idempotency-Key, so the automatic
+    // re-send after reconnect still cannot create a duplicate.
     await expectLater(
       controller.saveInvoice(draft),
-      throwsA(isA<ApiException>()),
+      throwsA(isA<InvoiceQueuedOffline>()),
     );
-    final second = await controller.saveInvoice(draft);
-    expect(second.id, 7);
+    expect(controller.state.pendingInvoiceCount, 1);
+    final accepted = await controller.syncPendingInvoices();
+    expect(accepted, 1);
+    expect(controller.state.pendingInvoiceCount, 0);
+    expect(controller.state.invoices.map((i) => i.id).toList(), [7]);
     final createCalls = requests
         .where((r) => r.method == 'POST' && r.url.path.endsWith('/invoices'))
         .toList();
