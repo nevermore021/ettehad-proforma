@@ -8,12 +8,12 @@
 
 | وضعیت | تعداد |
 |---|---:|
-| VERIFIED | 14 |
+| VERIFIED | 15 |
 | COMPLETED | 6 |
 | IN_PROGRESS | 1 |
 | FAILED | 0 |
 | BLOCKED (B-004) | 1 |
-| NOT_STARTED | 69 |
+| NOT_STARTED | 68 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -53,7 +53,7 @@
 | T1.4b | Snapshot قیمت/مشخصات هنگام صدور | — | تغییر لیست، سند را عوض نکند | تست واقعی روی WP local (REST + DB خام) | `scripts/wp-local/t1_4_invoice_integrity_local.mjs` → **۵۶/۵۶ ×۲** (`_work/v2-audit/t1_4/_run8_final.txt`, `_run9_final.txt`): انتشار لیست PL1405-09 پس از صدور → SHA-256 `items_json`/`meta_json`/جمع‌ها بدون تغییر؛ سند جدید لیست جدید را ارجاع می‌دهد؛ پیش‌نویس هنگام صدور لیست جاری را فریز می‌کند. **باگ واقعی رفع شد**: snapshot از لیست bundled پیش‌فرض (PL1405-02) گرفته می‌شد نه لیست مشتری (PL1405-08) → کنترل منفی HEAD = ۴۹/۵۶ (`_run7_negative_control_HEAD.txt`) | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4c | سند صادرشده تغییرناپذیر؛ اصلاح = نسخهٔ جدید | — | PATCH رد شود | تست API (واقعی) | همان اسکریپت: PATCH/PUT/DELETE روی سند صادرشده → ۴۰۹ `azin_invoice_locked`، ردیف byte-identical بعد از ۵ نوشتن ردشده؛ revise → `-R2` (revision=2، supersedes، ریشهٔ یکسان)، **سند اصلی SHA یکسان**؛ revise از نسخهٔ superseded → ۴۰۹؛ پیش‌نویس قابل ویرایش، صدور → lock؛ جعل revision/number ممکن نیست. اپ: `app/test/v2_invoice_revision_test.dart` پاس (در suite ۳۰۴) | `be8a908` | VERIFIED (بک‌اند) |
 | T1.4d | شمارهٔ یکتا، تاریخ اعتبار، جلوگیری از صدور تکراری (idempotency) | — | دو کلیک = یک سند | تست API (واقعی) | همان اسکریپت: POST دوباره با همان `Idempotency-Key` → همان id + header `Idempotency-Replayed: true`، **۱ ردیف**؛ همان کلید + بدنهٔ متفاوت → ۴۰۹ `azin_idempotency_conflict`؛ کلید نامعتبر → ۴۰۰؛ شماره سروری `AZ-YYYYMMDD-NNNN` (NNNN = id)، شمارهٔ کلاینت نادیده گرفته می‌شود، دو سند دو شماره | `be8a908` | VERIFIED (بک‌اند) |
-| T1.4e | پیش‌نویس آفلاین + همگام‌سازی | — | آفلاین ذخیره، آنلاین ارسال | تست | — | — | NOT_STARTED |
+| T1.4e | پیش‌نویس آفلاین + همگام‌سازی | T1.4a | آفلاین ذخیره، آنلاین ارسال | تست | **نقص واقعی**: `saveInvoice` هیچ ذخیرهٔ آفلاینی نداشت → پیش‌نویس آفلاین از دست می‌رفت. اصلاح: صف پایدار `azin.pending_invoices.v1` (`PendingInvoice`: key/draft/queuedAt/ownerId/lastError/attempts)؛ سند جدید + خطای network → صف + `InvoiceQueuedOffline` (پیام «روی دستگاه ذخیره شد»)؛ ویرایش سند موجود → همان خطای سرور؛ `syncPendingInvoices` با **همان Idempotency-Key** (۲۰۱ → حذف از صف، ۴xx → می‌ماند با lastError، network/5xx/429 → توقف)، گارد double-sync، **scope مالک** (حساب دیگر ارسال نمی‌شود)، بنر `PendingInvoicesBanner`. تست: `t1_4e_offline_queue_test.dart` (۸) + `v2_invoice_revision_test.dart` به‌روزشده → **۱۰/۱۰ PASS در worktree تمیز با فقط فایل‌های همین commit** (`_work/v2-audit/t1_4e/_staged_tests.txt`)؛ suite کامل working tree ۳۱۸/۳۱۸؛ format 0 changed؛ analyze ۰ error. روی گوشی واقعی: NOT TESTED (B-004). نبودِ ذخیرهٔ آفلاین = B-018 (رفع شد) | `68b8b52` | VERIFIED (منطق؛ بدون دستگاه) |
 | T1.5a | PDF: فونت Embedded، فارسی+لاتین، جدول چندصفحه‌ای بدون نصف‌شدن ردیف | — | ۳۰ ردیف، بدون بریدگی | تست + رندر | — | — | NOT_STARTED |
 | T1.5b | PDF: سربرگ، شمارهٔ صفحه، لوگو، مهر، امضا، QR، A4 | T1.5a | چک‌لیست کامل | تست + بازبین بصری | — | — | NOT_STARTED |
 | T1.5c | مقایسهٔ موتور PDF فعلی با PDFCN و جایگزین‌ها | — | جدول تصمیم | پژوهش + نمونه | `docs/PDF_ENGINE_COMPARISON.md` | — | NOT_STARTED |
@@ -169,3 +169,4 @@
 | ۲۰۲۶-۱۲-۲۵ | T1.1a | APK واقعی ثبت شد؛ نصب BLOCKED | artifact CI `azin-proforma-android-release` (zip SHA-256 `526c7410…a6bd1`) دانلود و extract شد؛ APK/AAB == SHA256SUMS، امضای v2 معتبر (cert `ee5ae5a9…f4f6`)؛ `native-code` فقط `arm64-v8a` → روی امولاتور x86_64 قابل نصب نیست |
 | ۲۰۲۶-۱۲-۲۵ | T0.5 | NOT_STARTED → COMPLETED | commit `9fc050a` push شد (main == origin/main)؛ CI روی `be8a908` سبز (CI 51794449304، Security 51794449262) |
 | ۲۰۲۶-۱۲-۲۵ | T1.4a | NOT_STARTED → VERIFIED | ۱۰۶۵ مورد oracle مستقل (Fraction) → Dart ۱۰۶۵/۱۰۶۵، PHP helpers+prepare_invoice ۲۰۷۲/۰، REST واقعی ۱۱۰/۱۱۰؛ ×۲؛ suite Flutter ۳۱۰/۳۱۰، php-unit ۱۲۲/۱۲۲؛ یافتهٔ B-017 (quantity اعشاری) |
+| ۲۰۲۶-۱۲-۲۵ | T1.4e | NOT_STARTED → VERIFIED | commit `68b8b52` push شد؛ نقص واقعی (نبودِ ذخیرهٔ آفلاین) رفع شد؛ ۱۰/۱۰ در worktree تمیز، suite ۳۱۸/۳۱۸؛ CI Security سبز، CI در حال اجرا |
