@@ -6,9 +6,13 @@
  * Security model:
  * - A report and its screenshot/OCR/technical payload are visible only to its
  *   owner or to a `manage_options` administrator. Other users get 404.
- * - Screenshots live under uploads/azin-proforma/private/reports/ (deny rules
- *   written by Azin_DB::ensure_upload_dirs()) and are only streamed through
- *   owner/admin authenticated endpoints (REST image route or admin-post).
+ * - Screenshots are stored OUTSIDE the web root (a sibling `azin-private`
+ *   folder next to the WordPress directory, or the path set by the
+ *   `azin_private_reports_dir` filter / AZIN_PRIVATE_STORAGE_DIR constant) so
+ *   no web server (Apache, Nginx, IIS) can serve them by URL. Only when the
+ *   parent directory is not writable does the plugin fall back to
+ *   uploads/azin-proforma/private/reports with deny rules. Files are only
+ *   streamed through owner/admin authenticated endpoints.
  * - Admin write actions (triage + consent transfer) are `manage_options` +
  *   nonce protected REST routes / admin-post handlers.
  * - A report can enter the lab only when the user set `consent_to_dataset=1`
@@ -713,21 +717,73 @@ class Azin_Reports {
 	 * ================================================================== */
 
 	/**
+	 * Create a writable private directory if needed.
+	 *
+	 * @param string $dir Absolute directory.
+	 * @return bool
+	 */
+	protected static function prepare_private_dir( $dir ) {
+		$dir = untrailingslashit( (string) $dir );
+		if ( '' === $dir ) {
+			return false;
+		}
+		if ( ! is_dir( $dir ) && ! wp_mkdir_p( $dir ) ) {
+			return false;
+		}
+		return is_dir( $dir ) && is_writable( $dir );
+	}
+
+	/**
 	 * Absolute private reports directory.
+	 *
+	 * Primary location is OUTSIDE the web root, so direct HTTP access is
+	 * impossible on any web server regardless of .htaccess / Nginx rules:
+	 *   - AZIN_PRIVATE_STORAGE_DIR constant (if defined in wp-config.php),
+	 *   - `azin_private_reports_dir` filter,
+	 *   - `dirname(ABSPATH)/azin-private/reports` (sibling of the WP folder).
+	 * Only if none is writable (some locked-down hosts) it falls back to the
+	 * uploads private directory, which has deny rules plus the documented
+	 * Nginx location block.
 	 *
 	 * @return string
 	 */
 	public static function private_reports_dir() {
+		if ( defined( 'AZIN_PRIVATE_STORAGE_DIR' ) && '' !== trim( (string) AZIN_PRIVATE_STORAGE_DIR ) ) {
+			$dir = untrailingslashit( trim( (string) AZIN_PRIVATE_STORAGE_DIR ) ) . '/reports';
+			if ( self::prepare_private_dir( $dir ) ) {
+				return $dir;
+			}
+		}
+		$override = apply_filters( 'azin_private_reports_dir', '' );
+		if ( is_string( $override ) && '' !== trim( $override ) ) {
+			$dir = untrailingslashit( trim( $override ) );
+			if ( self::prepare_private_dir( $dir ) ) {
+				return $dir;
+			}
+		}
+		$outside = untrailingslashit( dirname( untrailingslashit( ABSPATH ) ) . '/azin-private/reports' );
+		if ( self::prepare_private_dir( $outside ) ) {
+			return $outside;
+		}
 		$uploads = wp_upload_dir();
 		if ( ! empty( $uploads['error'] ) || empty( $uploads['basedir'] ) ) {
 			return '';
 		}
-		return trailingslashit( $uploads['basedir'] ) . 'azin-proforma/private/reports';
+		$fallback = trailingslashit( $uploads['basedir'] ) . 'azin-proforma/private/reports';
+		if ( self::prepare_private_dir( $fallback ) ) {
+			Azin_DB::write_private_deny_rules( dirname( $fallback ) );
+			Azin_DB::write_private_deny_rules( $fallback );
+		}
+		return $fallback;
 	}
 
 	/**
-	 * Resolve a stored relative image path to an absolute path inside the
-	 * private reports directory. Rejects traversal and anything outside.
+	 * Resolve a stored relative image path to an absolute file inside a known
+	 * private root. Rejects traversal and anything outside the allowed roots.
+	 *
+	 * New rows store `private-reports/<random>.<ext>` (outside web root). Old
+	 * rows store `azin-proforma/private/reports/<name>` (uploads fallback) and
+	 * remain readable after the upgrade.
 	 *
 	 * @param string $rel Stored relative path.
 	 * @return string Absolute path or ''.
@@ -737,23 +793,39 @@ class Azin_Reports {
 		if ( '' === $rel || false !== strpos( $rel, "\0" ) || false !== strpos( $rel, '..' ) ) {
 			return '';
 		}
-		if ( 0 !== strpos( $rel, 'azin-proforma/private/reports/' ) ) {
-			return '';
+		$candidates = array();
+		if ( 0 === strpos( $rel, 'private-reports/' ) ) {
+			$name = basename( substr( $rel, strlen( 'private-reports/' ) ) );
+			$dir  = self::private_reports_dir();
+			if ( '' !== $name && '' !== $dir ) {
+				$candidates[] = array( trailingslashit( $dir ) . $name, $dir );
+			}
+		} elseif ( 0 === strpos( $rel, 'azin-proforma/private/reports/' ) ) {
+			$name = basename( $rel );
+			if ( '' !== $name ) {
+				$uploads = wp_upload_dir();
+				if ( empty( $uploads['error'] ) && ! empty( $uploads['basedir'] ) ) {
+					$legacy_dir = trailingslashit( $uploads['basedir'] ) . 'azin-proforma/private/reports';
+					$candidates[] = array( trailingslashit( $legacy_dir ) . $name, $legacy_dir );
+				}
+				$dir = self::private_reports_dir();
+				if ( '' !== $dir ) {
+					$candidates[] = array( trailingslashit( $dir ) . $name, $dir );
+				}
+			}
 		}
-		$dir = self::private_reports_dir();
-		if ( '' === $dir ) {
-			return '';
+		foreach ( $candidates as $pair ) {
+			list( $abs, $root_dir ) = $pair;
+			if ( ! is_file( $abs ) ) {
+				continue;
+			}
+			$root = realpath( $root_dir );
+			$real = realpath( $abs );
+			if ( false !== $root && false !== $real && 0 === strpos( $real, $root . DIRECTORY_SEPARATOR ) ) {
+				return $real;
+			}
 		}
-		$abs = trailingslashit( dirname( $dir ) ) . ltrim( $rel, '/' );
-		if ( ! is_file( $abs ) ) {
-			return '';
-		}
-		$root = realpath( $dir );
-		$real = realpath( $abs );
-		if ( false === $root || false === $real || 0 !== strpos( $real, $root . DIRECTORY_SEPARATOR ) ) {
-			return '';
-		}
-		return $real;
+		return '';
 	}
 
 	/**
@@ -924,7 +996,7 @@ class Azin_Reports {
 			if ( ! move_uploaded_file( $image['tmp'], $abs ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				return Azin_Rest::error( 'azin_server_error', 'ذخیرهٔ تصویر گزارش ناموفق بود.', 500 );
 			}
-			$rel_path = 'azin-proforma/private/reports/' . $name;
+			$rel_path = 'private-reports/' . $name;
 			$abs_path = $abs;
 			$mime     = $image['mime'];
 			$size     = (int) $image['size'];

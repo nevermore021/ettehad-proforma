@@ -4,6 +4,7 @@
 
 1. **پایگاه داده وردپرس** — جدول‌های `wp_azin_otp_requests`, `wp_azin_invoices`, `wp_azin_contact_requests`, `wp_azin_notifications`, `wp_azin_ocr_jobs`، جدول کاربران/متادیتا (نقش `azin_customer`) و گزینه `azin_settings`/`azin_db_version`. (پیشوند جدول ممکن است متفاوت باشد.)
 2. **`wp-content/uploads/azin-proforma/`** — مدل‌های OCR، `update.json`، APK/AAB یا قطعات انتشار، PDFهای پیش‌فاکتورها (مسیر واقعی ذخیره‌سازی فاکتورها زیر uploads افزونه است؛ کل پوشه `wp-content/uploads/azin-proforma` و در صورت وجود پوشه PDFها را کامل بگیرید).
+2b. **`azin-private/` بیرون از web root** — تصاویر پیوست گزارش‌های کاربران از نسخهٔ ۲ در پوشهٔ کنار پوشهٔ وردپرس (`dirname(ABSPATH)/azin-private/reports`) ذخیره می‌شوند تا هیچ سروری نتواند مستقیم آن‌ها را سرو کند. این پوشه را هم در بکاپ فایل‌ها بگیرید (مثال: `tar -czf azin-private-$(date +%F).tar.gz ../azin-private`). اگر `AZIN_PRIVATE_STORAGE_DIR` تعریف شده باشد، همان مسیر را بکاپ بگیرید.
 3. **افزونه** — `wp-content/plugins/azin-proforma-api/` (نسخه ۱٫۱٫۰) و در مخزن `backend/wordpress-plugin/` + `backend/dist/azin-proforma-api.zip`.
 4. **سورس و کلیدها** — مخزن Git/Release؛ کلید امضای APK و `key.properties` به‌صورت آفلاین رمزنگاری‌شده (نه در بکاپ عمومی).
 
@@ -45,7 +46,7 @@ wp db import full-backup-YYYY-MM-DD.sql
 mysql -u USER -p DB < azin-backup-YYYY-MM-DD.sql
 ```
 
-پس از بازگردانی، `wp-content/uploads/azin-proforma` را از آرشیو همان تاریخ برگردانید (PDFها، update.json، مدل‌ها) و اگر نسخه افزونه تغییر کرده بود، ZIP متناسب را نصب/فعال کنید. سپس:
+پس از بازگردانی، `wp-content/uploads/azin-proforma` و پوشهٔ خصوصی `azin-private` (کنار پوشهٔ وردپرس) را از آرشیو همان تاریخ برگردانید (PDFها، update.json، مدل‌ها، تصاویر گزارش‌ها) و اگر نسخه افزونه تغییر کرده بود، ZIP متناسب را نصب/فعال کنید. سپس:
 
 ```bash
 php -l wp-content/plugins/azin-proforma-api/azin-proforma-api.php

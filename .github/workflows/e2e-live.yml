@@ -1,0 +1,194 @@
+name: Live E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report-image-privacy:
+    name: Report image privacy (${{ matrix.server }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [apache, nginx]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start WordPress + MySQL (${{ matrix.server }})
+        run: |
+          if [ "${{ matrix.server }}" = "nginx" ]; then
+            docker compose -f scripts/e2e/compose.nginx.yml up -d db wp nginx
+          else
+            docker compose -f scripts/e2e/compose.apache.yml up -d db wp
+          fi
+      - name: Run report image privacy E2E
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          COMPOSE_FILE: scripts/e2e/compose.${{ matrix.server }}.yml
+        run: bash scripts/e2e/report_privacy_e2e.sh
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose -f scripts/e2e/compose.${{ matrix.server }}.yml logs --tail=250
+      - name: Stop stack
+        if: always()
+        run: docker compose -f scripts/e2e/compose.${{ matrix.server }}.yml down -v
+
+  db-upgrade-restore:
+    name: DB upgrade 1.1.0 -> 2.1.0 + backup/restore
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: mysqli, pdo_mysql, mbstring, curl, dom, xmlwriter, zip
+          coverage: none
+      - name: Install WP-CLI
+        run: |
+          set -e
+          curl -sSL -o /usr/local/bin/wp https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          chmod +x /usr/local/bin/wp
+          wp --info | head -5
+      - name: Run upgrade + restore test
+        env:
+          WP_DIR: /tmp/azin-wp
+          DB_NAME: wordpress
+          DB_USER: wordpress
+          DB_PASS: wordpress
+          DB_HOST: 127.0.0.1
+          SITE_URL: http://127.0.0.1:8080
+        run: bash scripts/e2e/db_upgrade_restore.sh
+
+  api-panel-e2e:
+    name: Live API + admin panel E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start WordPress + MySQL (Apache)
+        run: docker compose -f scripts/e2e/compose.apache.yml up -d db wp
+      - name: Install WordPress, activate plugin, seed admin
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=scripts/e2e/compose.apache.yml
+          wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
+          for i in $(seq 1 80); do
+            if wpcli core is-installed >/dev/null 2>&1; then break; fi
+            if wpcli core version >/dev/null 2>&1; then
+              wpcli core install --url=http://127.0.0.1:8080 --title="Azin E2E" \
+                --admin_user=admin --admin_password='E2eAdminPass!2026' \
+                --admin_email=admin@example.test --skip-email >/dev/null 2>&1 && break
+            fi
+            sleep 3
+          done
+          wpcli option update permalink_structure '/%postname%/' >/dev/null || true
+          wpcli plugin activate azin-proforma-api >/dev/null 2>&1 || true
+          wpcli user meta update admin azin_mobile 09120000009 >/dev/null 2>&1 || true
+          wpcli user meta get admin azin_mobile
+      - name: Run API + panel E2E
+        env:
+          BASE_URL: http://127.0.0.1:8080
+          AZIN_WP_CMD: docker compose -f scripts/e2e/compose.apache.yml run --rm -T --no-deps --entrypoint wp cli
+          ADMIN_PASSWORD: E2eAdminPass!2026
+        run: node scripts/e2e/api_panel_e2e.mjs
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose -f scripts/e2e/compose.apache.yml logs --tail=250
+      - name: Stop stack
+        if: always()
+        run: docker compose -f scripts/e2e/compose.apache.yml down -v
+
+  android-emulator-e2e:
+    name: App E2E on Android emulator (x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Start WordPress + MySQL (Apache)
+        run: docker compose -f scripts/e2e/compose.apache.yml up -d db wp
+      - name: Install WordPress, activate plugin, install CI-only OTP helper
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=scripts/e2e/compose.apache.yml
+          wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
+          for i in $(seq 1 80); do
+            if wpcli core is-installed >/dev/null 2>&1; then break; fi
+            if wpcli core version >/dev/null 2>&1; then
+              wpcli core install --url=http://127.0.0.1:8080 --title="Azin E2E" \
+                --admin_user=admin --admin_password='E2eAdminPass!2026' \
+                --admin_email=admin@example.test --skip-email >/dev/null 2>&1 && break
+            fi
+            sleep 3
+          done
+          wpcli option update permalink_structure '/%postname%/' >/dev/null || true
+          wpcli plugin activate azin-proforma-api >/dev/null 2>&1 || true
+          docker compose -f "$COMPOSE_FILE" exec -T wp bash -c 'mkdir -p /var/www/html/wp-content/mu-plugins'
+          docker compose -f "$COMPOSE_FILE" cp scripts/e2e/azin-e2e-otp.php wp:/var/www/html/wp-content/mu-plugins/azin-e2e-otp.php
+          curl -fsS -o /dev/null -w 'WP REST index HTTP %{http_code}\n' http://127.0.0.1:8080/wp-json/
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Android SDK packages for the app build
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Run real app E2E against live WordPress on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: |
+            adb reverse tcp:8080 tcp:8080
+            cd app
+            flutter pub get
+            flutter test integration_test/live_e2e_test.dart -d emulator-5554 \
+              --dart-define=AZIN_API_BASE=http://127.0.0.1:8080/wp-json/azin/v1 \
+              --dart-define=AZIN_E2E_BASE=http://127.0.0.1:8080
+      - name: Container logs on failure
+        if: failure()
+        run: docker compose -f scripts/e2e/compose.apache.yml logs --tail=250
+      - name: Stop stack
+        if: always()
+        run: docker compose -f scripts/e2e/compose.apache.yml down -v
