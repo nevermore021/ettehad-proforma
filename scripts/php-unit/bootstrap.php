@@ -14,6 +14,52 @@
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'AZIN_PROFORMA_REST_NS', 'azin/v1' );
 define( 'AZIN_PROFORMA_DIR', dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/' );
+if ( ! defined( 'WP_CONTENT_DIR' ) ) {
+	define( 'WP_CONTENT_DIR', rtrim( sys_get_temp_dir(), '/\\' ) . '/azin-php-unit-wp-content' );
+}
+
+if ( ! function_exists( 'trailingslashit' ) ) {
+	function trailingslashit( $value ) {
+		return rtrim( (string) $value, '/\\' ) . '/';
+	}
+}
+if ( ! function_exists( 'wp_parse_url' ) ) {
+	function wp_parse_url( $url, $component = -1 ) {
+		return parse_url( $url, $component );
+	}
+}
+if ( ! class_exists( 'WP_REST_Response' ) ) {
+	class WP_REST_Response {
+		public $data;
+		public $status;
+		public function __construct( $data = null, $status = 200 ) {
+			$this->data   = $data;
+			$this->status = (int) $status;
+		}
+		public function get_data() {
+			return $this->data;
+		}
+		public function get_status() {
+			return $this->status;
+		}
+	}
+}
+if ( ! class_exists( 'WP_REST_Request' ) ) {
+	class WP_REST_Request {
+		protected $params = array();
+		public function __construct( $params = array() ) {
+			$this->params = is_array( $params ) ? $params : array();
+		}
+		public function get_param( $key ) {
+			return isset( $this->params[ $key ] ) ? $this->params[ $key ] : null;
+		}
+	}
+}
+if ( ! function_exists( 'register_rest_route' ) ) {
+	function register_rest_route( $namespace, $route, $args = array() ) {
+		return true;
+	}
+}
 
 if ( ! isset( $GLOBALS['azin_test_options'] ) ) {
 	$GLOBALS['azin_test_options'] = array();
@@ -190,3 +236,4 @@ require_once $azin_root . 'class-azin-orders.php';
 require_once $azin_root . 'class-azin-reports.php';
 require_once $azin_root . 'class-azin-custom-sizes.php';
 require_once $azin_root . 'class-azin-lab.php';
+require_once $azin_root . 'class-azin-update.php';

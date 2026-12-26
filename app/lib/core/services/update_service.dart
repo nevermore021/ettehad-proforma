@@ -30,15 +30,27 @@ class AppVersionInfo {
 class UpdateLogic {
   const UpdateLogic._();
 
+  /// Only a strictly higher versionCode is a new version. Equal or lower
+  /// builds are never offered.
   static bool isNewer(int remote, int local) => remote > local;
+
   static bool isForced(UpdateInfo info, int localBuild) =>
       info.mandatory ||
       (info.minSupportedBuild > 0 && localBuild < info.minSupportedBuild);
+
+  /// An update can be offered only when the platform is supported, downloads
+  /// are enabled and every artifact safety precondition is present.
+  static bool canOffer(UpdateInfo info, int localBuild, String platform) =>
+      isNewer(info.effectiveVersionCode, localBuild) &&
+      info.supportsPlatform(platform) &&
+      info.isInstallable;
 }
 
-/// Checks the manifest hosted on the WordPress site, downloads the APK (direct
-/// file or ordered parts for shared-host upload limits), verifies SHA-256 and
-/// hands the artifact to Android's package installer.
+/// Checks the versioned manifest on the WordPress site, downloads the APK
+/// (direct file or ordered parts for shared-host upload limits) with HTTP
+/// Range resume, verifies size + SHA-256 and hands the artifact to Android's
+/// package installer. The installer enforces signature compatibility with the
+/// installed app; a mismatching signature is rejected by Android itself.
 class UpdateService {
   UpdateService({
     required AzinApi api,
@@ -91,12 +103,16 @@ class UpdateService {
     final UpdateInfo? latest = latestRaw is Map
         ? UpdateInfo.fromJson(Map<String, dynamic>.from(latestRaw))
         : null;
-    final serverAvailable = json['update_available'] == true;
-    final available =
+    final offer =
         latest != null &&
-        (serverAvailable ||
-            UpdateLogic.isNewer(latest.buildNumber, current.buildNumber)) &&
-        UpdateLogic.isNewer(latest.buildNumber, current.buildNumber);
+        UpdateLogic.canOffer(latest, current.buildNumber, 'android');
+    final available =
+        offer &&
+        (json['update_available'] == true ||
+            UpdateLogic.isNewer(
+              latest.effectiveVersionCode,
+              current.buildNumber,
+            ));
     final forced =
         available && UpdateLogic.isForced(latest, current.buildNumber);
     return UpdateStatus(
@@ -111,16 +127,44 @@ class UpdateService {
   void cancel() => _cancelled = true;
 
   /// Downloads and verifies the APK. Returns the verified local file.
+  ///
+  /// A partial `.part` file is kept when the connection drops or the user
+  /// cancels; the next call resumes from the current offset with an HTTP
+  /// `Range` request. A response that ignores the range (HTTP 200) restarts
+  /// the affected part cleanly. A file with a wrong size or SHA-256 is deleted
+  /// and never offered for installation.
   Future<File> downloadUpdate(
     UpdateInfo info, {
     required void Function(int received, int total) onProgress,
+    void Function()? onVerifying,
   }) async {
     _cancelled = false;
+    if (!info.downloadEnabled) {
+      throw UpdateException('دانلود به‌روزرسانی از سوی سرور غیرفعال است.');
+    }
+    if (!info.supportsPlatform('android')) {
+      throw UpdateException('این نسخه برای دستگاه‌های اندروید منتشر نشده است.');
+    }
     if (info.sha256.trim().isEmpty) {
       throw UpdateException(
         'فایل به‌روزرسانی چکسام معتبر ندارد؛ برای امنیت نصب متوقف شد.',
       );
     }
+    if (!info.hasValidSha256) {
+      throw UpdateException(
+        'چکسام فایل به‌روزرسانی معتبر نیست؛ برای امنیت نصب متوقف شد.',
+      );
+    }
+    final sources = info.downloadSources;
+    if (sources.isEmpty) {
+      throw UpdateException('نشانی دانلود فایل به‌روزرسانی در دسترس نیست.');
+    }
+    if (sources.any((url) => !UpdateInfo.isHttpsUrl(url))) {
+      throw UpdateException(
+        'نشانی دانلود فایل به‌روزرسانی معتبر و امن (HTTPS) نیست؛ دانلود متوقف شد.',
+      );
+    }
+
     final directory = await _directoryProvider();
     if (!await directory.exists()) await directory.create(recursive: true);
     final safeVersion = info.version.replaceAll(
@@ -130,62 +174,139 @@ class UpdateService {
     final target = File(
       p.join(
         directory.path,
-        'azin-proforma-$safeVersion+${info.buildNumber}.apk',
+        'azin-proforma-$safeVersion+${info.effectiveVersionCode}.apk',
       ),
     );
     final temp = File('${target.path}.part');
 
-    final sources = info.apkParts.isNotEmpty
-        ? info.apkParts.map((part) => part.url).toList(growable: false)
-        : [info.apkUrl];
-    if (sources.isEmpty || sources.any((url) => url.trim().isEmpty)) {
-      throw UpdateException('نشانی دانلود فایل به‌روزرسانی در دسترس نیست.');
-    }
+    final partSizes = info.apkUrl.trim().isNotEmpty
+        ? <int>[info.size]
+        : info.apkParts.map((part) => part.size).toList(growable: false);
+    final partsTotal = partSizes.fold<int>(0, (sum, size) => sum + size);
     final declaredTotal = info.size > 0
         ? info.size
-        : info.apkParts.fold<int>(0, (sum, part) => sum + part.size);
+        : (partSizes.every((size) => size > 0) ? partsTotal : 0);
 
-    if (await temp.exists()) await temp.delete();
-    final sink = temp.openWrite();
-    var received = 0;
-    try {
-      for (final source in sources) {
-        if (_cancelled) throw UpdateException('دانلود به‌روزرسانی لغو شد.');
-        final request = http.Request('GET', Uri.parse(source))
-          ..headers['User-Agent'] = 'AzinProformaUpdater/1.0';
-        final response = await _http.send(request);
-        if (response.statusCode != 200) {
-          throw UpdateException(
-            'دانلود فایل با خطای ${response.statusCode} متوقف شد.',
-          );
+    var existing = await temp.exists() ? await temp.length() : 0;
+    if (declaredTotal > 0 && existing > declaredTotal) {
+      await temp.delete();
+      existing = 0;
+    }
+    if (declaredTotal > 0 && existing == declaredTotal) {
+      onProgress(existing, declaredTotal);
+      return _verifyAndFinalize(temp, target, info, onVerifying);
+    }
+
+    var startPart = 0;
+    var startOffset = existing;
+    if (existing > 0 && sources.length > 1) {
+      startOffset = 0;
+      var cumulative = 0;
+      var located = false;
+      for (var i = 0; i < sources.length; i++) {
+        final size = partSizes[i];
+        if (size <= 0) break;
+        if (existing < cumulative + size) {
+          startPart = i;
+          startOffset = existing - cumulative;
+          located = true;
+          break;
         }
+        cumulative += size;
+      }
+      if (!located) {
+        await temp.delete();
+        existing = 0;
+        startPart = 0;
+      }
+    }
+
+    var received = existing > 0 ? existing : 0;
+    IOSink? sink;
+    try {
+      for (var i = startPart; i < sources.length; i++) {
+        if (_cancelled) throw UpdateException('دانلود به‌روزرسانی لغو شد.');
+        var partStart = 0;
+        if (sources.length > 1) {
+          for (var j = 0; j < i; j++) {
+            partStart += partSizes[j];
+          }
+        }
+        final offset = i == startPart ? startOffset : 0;
+        final request = http.Request('GET', Uri.parse(sources[i]))
+          ..headers['User-Agent'] = 'AzinProformaUpdater/3.0';
+        if (offset > 0) {
+          request.headers['Range'] = 'bytes=$offset-';
+        }
+        final response = await _http.send(request);
+        final status = response.statusCode;
+
+        if (offset > 0 && status == 200) {
+          // Server ignored the Range header: restart this part from its start.
+          await sink?.close();
+          sink = null;
+          final raf = await temp.open(mode: FileMode.append);
+          await raf.truncate(partStart);
+          await raf.close();
+          received = partStart;
+        } else if (status == 206 && offset > 0) {
+          final contentRange = response.headers['content-range'] ?? '';
+          if (contentRange.isNotEmpty &&
+              !contentRange.startsWith('bytes $offset-')) {
+            await response.stream.drain<void>();
+            throw UpdateException(
+              'پاسخ ادامهٔ دانلود با موقعیت فایل هم‌خوان نیست؛ دوباره تلاش کنید.',
+            );
+          }
+        } else if (status != 200 && status != 206) {
+          await response.stream.drain<void>();
+          throw UpdateException('دانلود فایل با خطای $status متوقف شد.');
+        }
+
+        final append = received > 0;
+        sink = temp.openWrite(mode: append ? FileMode.append : FileMode.write);
         await for (final chunk in response.stream) {
           if (_cancelled) throw UpdateException('دانلود به‌روزرسانی لغو شد.');
           sink.add(chunk);
           received += chunk.length;
           onProgress(received, declaredTotal > 0 ? declaredTotal : received);
         }
+        await sink.flush();
+        await sink.close();
+        sink = null;
       }
-      await sink.flush();
-      await sink.close();
     } catch (error) {
       try {
-        await sink.close();
+        await sink?.close();
       } catch (_) {}
-      if (await temp.exists()) await temp.delete();
       if (error is UpdateException) rethrow;
       throw UpdateException(
-        'دانلود به‌روزرسانی قطع شد؛ اتصال را بررسی و دوباره تلاش کنید.',
+        'دانلود به‌روزرسانی قطع شد؛ اتصال را بررسی و دوباره تلاش کنید. بخش دانلودشده حفظ می‌شود و از همان‌جا ادامه می‌یابد.',
       );
     }
 
     if (declaredTotal > 0 && received != declaredTotal) {
-      if (await temp.exists()) await temp.delete();
+      if (received > declaredTotal) {
+        if (await temp.exists()) await temp.delete();
+        throw UpdateException(
+          'حجم فایل دانلودشده با نسخه منتشرشده مطابقت ندارد؛ فایل نامعتبر حذف شد.',
+        );
+      }
       throw UpdateException(
-        'حجم فایل دانلودشده کامل نیست؛ لطفاً دوباره تلاش کنید.',
+        'حجم فایل دانلودشده کامل نیست؛ اتصال را بررسی و دوباره تلاش کنید (دانلود از همان‌جا ادامه می‌یابد).',
       );
     }
 
+    return _verifyAndFinalize(temp, target, info, onVerifying);
+  }
+
+  Future<File> _verifyAndFinalize(
+    File temp,
+    File target,
+    UpdateInfo info,
+    void Function()? onVerifying,
+  ) async {
+    onVerifying?.call();
     final digest = await _sha256OfFile(temp);
     if (digest.toLowerCase() != info.sha256.trim().toLowerCase()) {
       if (await temp.exists()) await temp.delete();
@@ -204,11 +325,33 @@ class UpdateService {
         'فایل به‌روزرسانی پیدا نشد؛ لطفاً دوباره دانلود کنید.',
       );
     }
+    if (!await _looksLikeApk(file)) {
+      throw UpdateException(
+        'فایل به‌روزرسانی معتبر نیست؛ نصب متوقف شد. لطفاً دوباره دانلود کنید.',
+      );
+    }
     final result = await _opener(file.path);
     if (result.type != ResultType.done) {
       throw UpdateException(
         'نصب‌کننده اندروید باز نشد. اجازه «نصب برنامه‌های ناشناس» را برای پیش‌فاکتور فعال کنید و دوباره تلاش کنید.',
       );
+    }
+  }
+
+  /// A real APK is a ZIP archive (`PK\x03\x04`) with an AndroidManifest.xml.
+  static Future<bool> _looksLikeApk(File file) async {
+    final length = await file.length();
+    if (length < 4) return false;
+    final raf = await file.open();
+    try {
+      final head = await raf.read(4);
+      return head.length == 4 &&
+          head[0] == 0x50 &&
+          head[1] == 0x4B &&
+          head[2] == 0x03 &&
+          head[3] == 0x04;
+    } finally {
+      await raf.close();
     }
   }
 
@@ -332,7 +475,8 @@ class UpdateController extends StateNotifier<UpdateUiState> {
     if (info == null ||
         !state.hasUpdate ||
         state.downloading ||
-        state.verifying)
+        state.verifying ||
+        state.installing)
       return;
     if (state.readyPath != null) {
       await _install();
@@ -351,7 +495,16 @@ class UpdateController extends StateNotifier<UpdateUiState> {
         info,
         onProgress: (received, total) {
           if (!mounted) return;
-          state = state.copyWith(received: received, total: total);
+          state = state.copyWith(
+            downloading: true,
+            verifying: false,
+            received: received,
+            total: total,
+          );
+        },
+        onVerifying: () {
+          if (!mounted) return;
+          state = state.copyWith(downloading: false, verifying: true);
         },
       );
       if (!mounted) return;
@@ -405,7 +558,9 @@ class UpdateController extends StateNotifier<UpdateUiState> {
     service.cancel();
     state = state.copyWith(
       downloading: false,
-      error: 'دانلود به‌روزرسانی لغو شد.',
+      verifying: false,
+      error:
+          'دانلود به‌روزرسانی لغو شد؛ بخش دانلودشده برای ادامه نگه داشته شد.',
     );
   }
 

@@ -766,6 +766,100 @@ $src_create = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/word
 azin_check( 'create_from_report calls the consent gate and checks existing sample', false !== strpos( $src_create, 'Azin_Reports::transfer_gate' ) && false !== strpos( $src_create, 'sample_by_report' ) );
 
 
+echo "\n== Update manifest contract (V3 in-app update) ==\n";
+
+$upd_path = Azin_Update::manifest_path();
+$upd_dir  = dirname( $upd_path );
+if ( ! is_dir( $upd_dir ) ) {
+	mkdir( $upd_dir, 0777, true );
+}
+@unlink( $upd_path );
+
+$upd_missing = Azin_Update::rest_update( new WP_REST_Request( array( 'platform' => 'android', 'version_code' => 3 ) ) )->get_data();
+azin_check( 'missing manifest -> no update and update_type none', false === $upd_missing['update_available'] && 'none' === $upd_missing['update_type'] && null === $upd_missing['latest'] );
+
+$upd_sha = str_repeat( 'a', 64 );
+$upd_base = array(
+	'version'                  => '3.0.0',
+	'version_code'             => 4,
+	'minimum_supported_version'=> '2.0.0',
+	'release_notes'            => "line one\nline two",
+	'apk_download_url'         => 'https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/3.0.0/app.apk',
+	'apk_size'                 => 12345,
+	'sha256'                   => $upd_sha,
+	'release_date'             => '2026-12-27T00:00:00Z',
+	'supported_platform'       => 'android',
+	'download_enabled'         => true,
+	'changelog'                => array( 'line one', 'line two' ),
+	'mandatory'                => false,
+	'min_supported_build'      => 3,
+	'release_url'              => 'https://github.com/nevermore021/ettehad-proforma/releases/tag/v3.0.0',
+);
+file_put_contents( $upd_path, json_encode( $upd_base ) );
+
+$req  = function ( $version_code, $platform = 'android' ) {
+	return Azin_Update::rest_update( new WP_REST_Request( array( 'platform' => $platform, 'version_code' => $version_code ) ) )->get_data();
+};
+$upd_old    = $req( 3 );
+$upd_latest = $upd_old['latest'];
+azin_check(
+	'V3 manifest exposes versioned contract fields',
+	true === $upd_old['update_available'] && 'optional' === $upd_old['update_type'] &&
+	4 === $upd_latest['version_code'] && '3.0.0' === $upd_latest['version'] &&
+	'2.0.0' === $upd_latest['minimum_supported_version'] &&
+	"line one\nline two" === $upd_latest['release_notes'] &&
+	'https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/3.0.0/app.apk' === $upd_latest['apk_download_url'] &&
+	12345 === $upd_latest['apk_size'] && $upd_sha === $upd_latest['sha256'] &&
+	'2026-12-27T00:00:00Z' === $upd_latest['release_date'] &&
+	'android' === $upd_latest['supported_platform'] && true === $upd_latest['download_enabled']
+);
+azin_check( 'equal versionCode is never offered', false === $req( 4 )['update_available'] && 'none' === $req( 4 )['update_type'] && 4 === $req( 4 )['latest']['version_code'] );
+azin_check( 'local newer than manifest is not offered', false === $req( 5 )['update_available'] );
+azin_check( 'local below min_supported_build is forced', 'mandatory' === $req( 2 )['update_type'] && true === $req( 2 )['update_available'] );
+azin_check( 'non-android platform is not offered', false === $req( 3, 'ios' )['update_available'] && 'none' === $req( 3, 'ios' )['update_type'] );
+
+$upd_parts_https = $upd_base;
+unset( $upd_parts_https['apk_download_url'] );
+$upd_parts_https['apk_parts'] = array(
+	array( 'url' => 'https://mohsenfathiai.ir/a.part', 'size' => 6000 ),
+	array( 'url' => 'https://mohsenfathiai.ir/b.part', 'size' => 6345 ),
+);
+$upd_parts_https['apk_size'] = 0;
+file_put_contents( $upd_path, json_encode( $upd_parts_https ) );
+$upd_parts = $req( 3 );
+azin_check( 'HTTPS parts with sizes keep download enabled', true === $upd_parts['latest']['download_enabled'] && 12345 === $upd_parts['latest']['apk_size'] && 2 === count( $upd_parts['latest']['apk_parts'] ) );
+
+$upd_http = $upd_base;
+$upd_http['apk_download_url'] = 'http://mohsenfathiai.ir/app.apk';
+file_put_contents( $upd_path, json_encode( $upd_http ) );
+$upd_http_res = $req( 3 );
+azin_check( 'non-HTTPS download URL is dropped and disables download', '' === $upd_http_res['latest']['apk_download_url'] && false === $upd_http_res['latest']['download_enabled'] && false === $upd_http_res['update_available'] );
+
+$upd_http_parts = $upd_parts_https;
+$upd_http_parts['apk_parts'][1]['url'] = 'http://mohsenfathiai.ir/b.part';
+file_put_contents( $upd_path, json_encode( $upd_http_parts ) );
+azin_check( 'non-HTTPS part is dropped; fewer parts cannot match declared size', false === $req( 3 )['latest']['download_enabled'] );
+
+$upd_bad_sha = $upd_base;
+$upd_bad_sha['sha256'] = 'not-a-sha';
+file_put_contents( $upd_path, json_encode( $upd_bad_sha ) );
+azin_check( 'invalid SHA-256 disables download', '' === $req( 3 )['latest']['sha256'] && false === $req( 3 )['latest']['download_enabled'] && false === $req( 3 )['update_available'] );
+
+$upd_disabled = $upd_base;
+$upd_disabled['download_enabled'] = false;
+file_put_contents( $upd_path, json_encode( $upd_disabled ) );
+azin_check( 'download_enabled=false is respected', false === $req( 3 )['latest']['download_enabled'] && false === $req( 3 )['update_available'] );
+
+$upd_mandatory = $upd_base;
+$upd_mandatory['mandatory'] = true;
+file_put_contents( $upd_path, json_encode( $upd_mandatory ) );
+azin_check( 'mandatory manifest yields update_type mandatory', 'mandatory' === $req( 3 )['update_type'] );
+
+$upd_summary = Azin_Update::manifest_summary();
+azin_check( 'admin summary exposes version_code and download_enabled', is_array( $upd_summary ) && 4 === $upd_summary['version_code'] && true === $upd_summary['download_enabled'] );
+
+@unlink( $upd_path );
+
 echo "\n== Distribution hygiene: no live Telegram chat id in plugin/dist ==\n";
 
 // The admin settings field used to carry the owner's REAL Telegram chat id as its

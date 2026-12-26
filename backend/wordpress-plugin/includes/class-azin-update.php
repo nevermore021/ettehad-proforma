@@ -61,53 +61,167 @@ class Azin_Update {
 	}
 
 	/**
+	 * Whether a download URL is an absolute HTTPS URL.
+	 *
+	 * @param mixed $url Candidate URL.
+	 * @return bool
+	 */
+	public static function is_https_url( $url ) {
+		if ( ! is_string( $url ) ) {
+			return false;
+		}
+		$url = trim( $url );
+		if ( '' === $url ) {
+			return false;
+		}
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) ) {
+			return false;
+		}
+		$scheme = isset( $parts['scheme'] ) ? strtolower( (string) $parts['scheme'] ) : '';
+		$host   = isset( $parts['host'] ) ? (string) $parts['host'] : '';
+		return 'https' === $scheme && '' !== $host;
+	}
+
+	/**
 	 * Normalize the manifest to the public `latest` object.
 	 *
 	 * Only contract fields are exposed (unknown manifest keys are ignored).
+	 * Download URLs that are not HTTPS are dropped so an app can never be
+	 * pointed at an insecure or malformed artifact. `download_enabled` is false
+	 * when the artifact is missing, not HTTPS, has no valid SHA-256 or has no
+	 * positive size.
 	 *
 	 * @param array<string, mixed> $manifest Raw manifest.
 	 * @return array<string, mixed>
 	 */
 	protected static function normalize_manifest( $manifest ) {
-		$normalized = array(
-			'version'             => isset( $manifest['version'] ) && is_scalar( $manifest['version'] ) ? (string) $manifest['version'] : '',
-			'build_number'        => isset( $manifest['build_number'] ) ? (int) $manifest['build_number'] : 0,
-			'published_at'        => isset( $manifest['published_at'] ) && is_scalar( $manifest['published_at'] ) ? (string) $manifest['published_at'] : '',
-			'changelog'           => array(),
-			'mandatory'           => isset( $manifest['mandatory'] ) ? Azin_Util::to_bool( $manifest['mandatory'] ) : false,
-			'min_supported_build' => isset( $manifest['min_supported_build'] ) ? (int) $manifest['min_supported_build'] : 0,
-			'size'                => isset( $manifest['size'] ) ? (int) $manifest['size'] : 0,
-			'sha256'              => isset( $manifest['sha256'] ) && is_scalar( $manifest['sha256'] ) ? (string) $manifest['sha256'] : '',
-			'apk_url'             => isset( $manifest['apk_url'] ) && is_scalar( $manifest['apk_url'] ) ? (string) $manifest['apk_url'] : '',
-			'apk_parts'           => array(),
-			'release_url'         => isset( $manifest['release_url'] ) && is_scalar( $manifest['release_url'] ) ? (string) $manifest['release_url'] : '',
-		);
+		$build_number = isset( $manifest['version_code'] ) && is_numeric( $manifest['version_code'] )
+			? (int) $manifest['version_code']
+			: ( isset( $manifest['build_number'] ) ? (int) $manifest['build_number'] : 0 );
+		if ( $build_number < 0 ) {
+			$build_number = 0;
+		}
 
+		$published_at = isset( $manifest['release_date'] ) && is_scalar( $manifest['release_date'] )
+			? (string) $manifest['release_date']
+			: ( isset( $manifest['published_at'] ) && is_scalar( $manifest['published_at'] ) ? (string) $manifest['published_at'] : '' );
+
+		$apk_url = isset( $manifest['apk_download_url'] ) && is_scalar( $manifest['apk_download_url'] )
+			? (string) $manifest['apk_download_url']
+			: ( isset( $manifest['apk_url'] ) && is_scalar( $manifest['apk_url'] ) ? (string) $manifest['apk_url'] : '' );
+		if ( ! self::is_https_url( $apk_url ) ) {
+			$apk_url = '';
+		}
+
+		$sha256 = isset( $manifest['sha256'] ) && is_scalar( $manifest['sha256'] )
+			? strtolower( trim( (string) $manifest['sha256'] ) )
+			: '';
+		$sha_ok = (bool) preg_match( '/^[0-9a-f]{64}$/', $sha256 );
+
+		$size = isset( $manifest['apk_size'] ) && is_numeric( $manifest['apk_size'] )
+			? (int) $manifest['apk_size']
+			: ( isset( $manifest['size'] ) ? (int) $manifest['size'] : 0 );
+
+		$min_supported = isset( $manifest['min_supported_build'] ) ? (int) $manifest['min_supported_build'] : 0;
+		if ( $min_supported < 0 ) {
+			$min_supported = 0;
+		}
+		$min_supported_version = isset( $manifest['minimum_supported_version'] ) && is_scalar( $manifest['minimum_supported_version'] )
+			? (string) $manifest['minimum_supported_version']
+			: '';
+
+		$platform = isset( $manifest['supported_platform'] ) && is_scalar( $manifest['supported_platform'] )
+			? strtolower( trim( (string) $manifest['supported_platform'] ) )
+			: 'android';
+		if ( '' === $platform ) {
+			$platform = 'android';
+		}
+
+		$changelog = array();
 		if ( isset( $manifest['changelog'] ) ) {
 			if ( is_array( $manifest['changelog'] ) ) {
 				foreach ( $manifest['changelog'] as $line ) {
 					if ( is_scalar( $line ) ) {
-						$normalized['changelog'][] = (string) $line;
+						$changelog[] = (string) $line;
 					}
 				}
 			} elseif ( is_scalar( $manifest['changelog'] ) && '' !== (string) $manifest['changelog'] ) {
-				$normalized['changelog'][] = (string) $manifest['changelog'];
+				$changelog[] = (string) $manifest['changelog'];
 			}
 		}
+		$release_notes = isset( $manifest['release_notes'] ) && is_scalar( $manifest['release_notes'] )
+			? (string) $manifest['release_notes']
+			: implode( "\n", $changelog );
 
-		if ( isset( $manifest['apk_parts'] ) && is_array( $manifest['apk_parts'] ) ) {
+		$apk_parts   = array();
+		$parts_bad   = false;
+		if ( '' === $apk_url && isset( $manifest['apk_parts'] ) && is_array( $manifest['apk_parts'] ) ) {
 			foreach ( $manifest['apk_parts'] as $part ) {
 				if ( ! is_array( $part ) ) {
+					$parts_bad = true;
 					continue;
 				}
-				$normalized['apk_parts'][] = array(
-					'url'  => isset( $part['url'] ) && is_scalar( $part['url'] ) ? (string) $part['url'] : '',
+				$url = isset( $part['url'] ) && is_scalar( $part['url'] ) ? (string) $part['url'] : '';
+				if ( ! self::is_https_url( $url ) ) {
+					$parts_bad = true;
+					continue;
+				}
+				$apk_parts[] = array(
+					'url'  => $url,
 					'size' => isset( $part['size'] ) ? (int) $part['size'] : 0,
 				);
 			}
+			// A partial part list would concatenate to a corrupt APK: drop all
+			// parts when any part is missing or not HTTPS.
+			if ( $parts_bad ) {
+				$apk_parts = array();
+			}
 		}
 
-		return $normalized;
+		$has_source = '' !== $apk_url || ! empty( $apk_parts );
+		$parts_total = 0;
+		$parts_sized = true;
+		foreach ( $apk_parts as $part ) {
+			if ( $part['size'] <= 0 ) {
+				$parts_sized = false;
+				break;
+			}
+			$parts_total += $part['size'];
+		}
+		$effective_size = $size > 0 ? $size : ( $parts_sized ? $parts_total : 0 );
+		$computed_enabled = $has_source && $sha_ok && $effective_size > 0;
+
+		$download_enabled = isset( $manifest['download_enabled'] )
+			? ( Azin_Util::to_bool( $manifest['download_enabled'] ) && $computed_enabled )
+			: $computed_enabled;
+
+		$mandatory = isset( $manifest['mandatory'] ) ? Azin_Util::to_bool( $manifest['mandatory'] ) : false;
+
+		return array(
+			// v1 contract fields (kept for backward compatibility).
+			'version'             => isset( $manifest['version'] ) && is_scalar( $manifest['version'] ) ? (string) $manifest['version'] : '',
+			'build_number'        => $build_number,
+			'published_at'        => $published_at,
+			'changelog'           => $changelog,
+			'mandatory'           => $mandatory,
+			'min_supported_build' => $min_supported,
+			'size'                => $effective_size,
+			'sha256'              => $sha_ok ? $sha256 : '',
+			'apk_url'             => $apk_url,
+			'apk_parts'           => $apk_parts,
+			'release_url'         => isset( $manifest['release_url'] ) && is_scalar( $manifest['release_url'] ) ? (string) $manifest['release_url'] : '',
+			// V3 versioned contract fields.
+			'version_code'                    => $build_number,
+			'minimum_supported_version'       => $min_supported_version,
+			'minimum_supported_version_code'  => $min_supported,
+			'release_notes'                   => $release_notes,
+			'apk_download_url'                => $apk_url,
+			'apk_size'                        => $effective_size,
+			'release_date'                    => $published_at,
+			'supported_platform'              => $platform,
+			'download_enabled'                => (bool) $download_enabled,
+		);
 	}
 
 	/**
@@ -131,6 +245,7 @@ class Azin_Update {
 			return new WP_REST_Response(
 				array(
 					'update_available'     => false,
+					'update_type'          => 'none',
 					'current_version_code' => $version_code,
 					'latest'               => null,
 				),
@@ -138,12 +253,25 @@ class Azin_Update {
 			);
 		}
 
-		$latest           = self::normalize_manifest( $manifest );
-		$update_available = ( 'android' === $platform ) && ( (int) $latest['build_number'] > $version_code );
+		$latest = self::normalize_manifest( $manifest );
+
+		$platform_supported = ( 'android' === $platform ) && false !== strpos( (string) $latest['supported_platform'], 'android' );
+		$download_ready     = ! empty( $latest['download_enabled'] );
+		$newer              = (int) $latest['version_code'] > $version_code;
+		$update_available   = $platform_supported && $download_ready && $newer;
+
+		$forced = $update_available && (
+			! empty( $latest['mandatory'] ) ||
+			( (int) $latest['min_supported_build'] > 0 && $version_code < (int) $latest['min_supported_build'] )
+		);
+		$update_type = ! $update_available ? 'none' : ( $forced ? 'mandatory' : 'optional' );
+
+		$latest['update_type'] = $update_type;
 
 		return new WP_REST_Response(
 			array(
 				'update_available'     => $update_available,
+				'update_type'          => $update_type,
 				'current_version_code' => $version_code,
 				'latest'               => $latest,
 			),
@@ -163,13 +291,15 @@ class Azin_Update {
 		}
 		$latest = self::normalize_manifest( $manifest );
 		return array(
-			'version'      => $latest['version'],
-			'build_number' => $latest['build_number'],
-			'published_at' => $latest['published_at'],
-			'size'         => $latest['size'],
-			'mandatory'    => $latest['mandatory'],
-			'has_apk'      => '' !== $latest['apk_url'],
-			'parts_count'  => count( $latest['apk_parts'] ),
+			'version'          => $latest['version'],
+			'build_number'     => $latest['build_number'],
+			'version_code'     => $latest['version_code'],
+			'published_at'     => $latest['published_at'],
+			'size'             => $latest['size'],
+			'mandatory'        => $latest['mandatory'],
+			'has_apk'          => '' !== $latest['apk_url'],
+			'parts_count'      => count( $latest['apk_parts'] ),
+			'download_enabled' => $latest['download_enabled'],
 		);
 	}
 }

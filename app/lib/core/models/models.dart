@@ -1442,6 +1442,12 @@ class UpdateInfo {
     this.minSupportedBuild = 0,
     this.publishedAt,
     this.releaseUrl = '',
+    this.versionCode = 0,
+    this.minimumSupportedVersion = '',
+    this.releaseNotes = '',
+    this.updateType = '',
+    this.supportedPlatform = 'android',
+    this.downloadEnabled = true,
   });
 
   final String version;
@@ -1456,25 +1462,79 @@ class UpdateInfo {
   final DateTime? publishedAt;
   final String releaseUrl;
 
+  /// V3 contract fields (`version_code`, `minimum_supported_version`,
+  /// `release_notes`, `update_type`, `supported_platform`, `download_enabled`).
+  final int versionCode;
+  final String minimumSupportedVersion;
+  final String releaseNotes;
+  final String updateType;
+  final String supportedPlatform;
+  final bool downloadEnabled;
+
+  int get effectiveVersionCode => versionCode > 0 ? versionCode : buildNumber;
+
   bool get hasParts => apkParts.isNotEmpty && apkUrl.trim().isEmpty;
 
-  factory UpdateInfo.fromJson(Map<String, dynamic> json) => UpdateInfo(
-    version: _str(json['version']),
-    buildNumber: _int(json['build_number']),
-    apkUrl: _str(json['apk_url']),
-    apkParts: _list(json['apk_parts'])
-        .map((e) => ApkPart.fromJson(_map(e)))
-        .toList(growable: false),
-    sha256: _str(json['sha256']).toLowerCase(),
-    size: _int(json['size']),
-    changelog: _list(json['changelog'])
-        .map((e) => _str(e))
-        .toList(growable: false),
-    mandatory: json['mandatory'] == true,
-    minSupportedBuild: _int(json['min_supported_build']),
-    publishedAt: _date(json['published_at']),
-    releaseUrl: _str(json['release_url']),
-  );
+  bool supportsPlatform(String platform) =>
+      supportedPlatform.trim().isEmpty ||
+      supportedPlatform.toLowerCase().contains(platform.toLowerCase());
+
+  List<String> get downloadSources => apkUrl.trim().isNotEmpty
+      ? [apkUrl.trim()]
+      : apkParts
+            .map((part) => part.url.trim())
+            .where((url) => url.isNotEmpty)
+            .toList(growable: false);
+
+  static bool isHttpsUrl(String url) {
+    final uri = Uri.tryParse(url.trim());
+    return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+  }
+
+  bool get hasValidSha256 =>
+      RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256.trim().toLowerCase());
+
+  bool get hasHttpsDownload {
+    final sources = downloadSources;
+    return downloadEnabled && sources.isNotEmpty && sources.every(isHttpsUrl);
+  }
+
+  /// True only when every safety precondition for an installable artifact is
+  /// present: enabled download, HTTPS source(s), valid SHA-256 and a known size.
+  bool get isInstallable => hasHttpsDownload && hasValidSha256 && size > 0;
+
+  factory UpdateInfo.fromJson(Map<String, dynamic> json) {
+    final build = _int(json['version_code'], _int(json['build_number']));
+    final type = _str(json['update_type']);
+    return UpdateInfo(
+      version: _str(json['version']),
+      buildNumber: build,
+      versionCode: build,
+      apkUrl: _str(json['apk_url'], _str(json['apk_download_url'])),
+      apkParts: _list(json['apk_parts'])
+          .map((e) => ApkPart.fromJson(_map(e)))
+          .toList(growable: false),
+      sha256: _str(json['sha256']).toLowerCase(),
+      size: _int(json['size'], _int(json['apk_size'])),
+      changelog: _list(json['changelog'])
+          .map((e) => _str(e))
+          .toList(growable: false),
+      mandatory: json['mandatory'] == true || type == 'mandatory',
+      minSupportedBuild: _int(
+        json['min_supported_build'],
+        _int(json['minimum_supported_version_code']),
+      ),
+      publishedAt: _date(json['published_at'] ?? json['release_date']),
+      releaseUrl: _str(json['release_url']),
+      minimumSupportedVersion: _str(json['minimum_supported_version']),
+      releaseNotes: _str(json['release_notes']),
+      updateType: type,
+      supportedPlatform: _str(json['supported_platform'], 'android'),
+      downloadEnabled: json['download_enabled'] is bool
+          ? json['download_enabled'] as bool
+          : true,
+    );
+  }
 }
 
 class UpdateStatus {
@@ -1527,6 +1587,12 @@ Map<String, dynamic> _updateToJson(UpdateInfo u) => {
   'min_supported_build': u.minSupportedBuild,
   'published_at': u.publishedAt?.toIso8601String(),
   'release_url': u.releaseUrl,
+  'version_code': u.effectiveVersionCode,
+  'minimum_supported_version': u.minimumSupportedVersion,
+  'release_notes': u.releaseNotes,
+  'update_type': u.updateType,
+  'supported_platform': u.supportedPlatform,
+  'download_enabled': u.downloadEnabled,
 };
 
 String prettyJson(Object? value) =>

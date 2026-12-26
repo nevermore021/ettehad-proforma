@@ -21,6 +21,11 @@ void main() {
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('azin_update_test_');
     apk = List<int>.generate(30000, (i) => (i * 13 + 7) % 256);
+    // A real APK starts with the ZIP local file header magic `PK\x03\x04`.
+    apk[0] = 0x50;
+    apk[1] = 0x4B;
+    apk[2] = 0x03;
+    apk[3] = 0x04;
   });
 
   tearDown(() {
