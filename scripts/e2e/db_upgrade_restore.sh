@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live DB upgrade + backup/restore test: plugin 1.1.0 (tag v1.0.0) -> current 2.x (DB 2.1.0).
+# Live DB upgrade + backup/restore test: plugin 1.1.0 (tag v1.0.0) -> current 2.x (DB 2.2.0).
 #
 # Real WordPress + MySQL. Seeds a legacy customer + issued invoice with the
 # OLD plugin code, takes a real DB dump + uploads archive, upgrades the
@@ -112,14 +112,14 @@ sha256sum /tmp/azin-backup.sql /tmp/azin-uploads-backup.tar.gz | tee /tmp/backup
 test -s /tmp/azin-backup.sql && ok "DB backup dump created ($(wc -c < /tmp/azin-backup.sql) bytes)" || bad "DB backup dump created"
 test -s /tmp/azin-uploads-backup.tar.gz && ok "uploads backup archive created" || bad "uploads backup archive created"
 
-echo "== Upgrade to current plugin (v1.1.0 -> 2.x, DB 2.1.0) =="
+echo "== Upgrade to current plugin (v1.1.0 -> 2.x, DB 2.2.0) =="
 rm -rf "$PLUGIN_DIR"
 cp -R backend/wordpress-plugin "$PLUGIN_DIR"
 UPGRADED_DB_VER=$(wpc eval 'Azin_DB::maybe_upgrade(); echo get_option("azin_db_version");' | tr -d '\r\n')
-check "$([ "$UPGRADED_DB_VER" = "2.1.0" ] && echo 1 || echo 0)" "maybe_upgrade brings DB to 2.1.0 (got $UPGRADED_DB_VER)"
+check "$([ "$UPGRADED_DB_VER" = "2.2.0" ] && echo 1 || echo 0)" "maybe_upgrade brings DB to 2.2.0 (got $UPGRADED_DB_VER)"
 
 TABLES=$(sql_lines "SHOW TABLES LIKE 'wp_azin_%'" | tr -d '\r')
-for t in user_reports lab_samples lab_runs price_versions orders order_status_history; do
+for t in user_reports report_events lab_samples lab_runs price_versions orders order_status_history; do
   case "$TABLES" in *"wp_azin_$t"*) ok "new table wp_azin_$t exists" ;; *) bad "new table wp_azin_$t exists" ;; esac
 done
 COLS=$(sql_lines "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wp_azin_invoices'" | tr '\n' ' ')
@@ -167,7 +167,7 @@ test -f "$SONG_MARKER" && ok "restore recovers uploads file" || bad "restore rec
 
 # The restored DB is the 1.1.0 backup; current plugin code auto-upgrades it.
 RESTORED_DB_VER=$(wpc eval 'Azin_DB::maybe_upgrade(); echo get_option("azin_db_version");' | tr -d '\r\n')
-check "$([ "$RESTORED_DB_VER" = "2.1.0" ] && echo 1 || echo 0)" "restored 1.1.0 DB upgrades cleanly to 2.1.0 again (got $RESTORED_DB_VER)"
+check "$([ "$RESTORED_DB_VER" = "2.2.0" ] && echo 1 || echo 0)" "restored 1.1.0 DB upgrades cleanly to 2.2.0 again (got $RESTORED_DB_VER)"
 FINAL_HASH=$(sql_scalar "$INV_HASH_QUERY")
 check "$([ "$FINAL_HASH" = "$BEFORE_INV_HASH" ] && echo 1 || echo 0)" "restored+upgraded invoice hash still matches original"
 

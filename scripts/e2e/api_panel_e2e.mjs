@@ -137,14 +137,30 @@ async function main() {
   });
   check('admin triage sets resolved + cause + fixed version', upd.status === 200 && upd.data?.status === 'resolved' && upd.data?.cause === 'خطای OCR در تشخیص رقم' && upd.data?.fixed_in_version === '2.0.1', `status=${upd.status} body=${upd.text.slice(0, 200)}`);
 
+  const eventsRes = await call('GET', `/admin/reports/${reportId}/events`, { token: adminToken });
+  const evItems = eventsRes.data?.items || [];
+  check('admin report events returns created + status_changed history', eventsRes.status === 200 && evItems.length >= 2 && evItems[0].action === 'created' && evItems[0].actor_type === 'user' && evItems[0].from_status === '' && evItems[0].to_status === 'new', `status=${eventsRes.status} body=${eventsRes.text.slice(0, 250)}`);
+  const statusEv = evItems.find((e) => e.action === 'status_changed');
+  check('status change event records new -> resolved and admin actor', !!statusEv && statusEv.from_status === 'new' && statusEv.to_status === 'resolved' && statusEv.actor_type === 'admin' && Number(statusEv.actor_id) > 0 && Array.isArray(statusEv.meta?.changed) && statusEv.meta.changed.includes('status') && statusEv.note === 'E2E', `event=${JSON.stringify(statusEv || {})}`);
+  const eventsNonAdmin = await call('GET', `/admin/reports/${reportId}/events`, { token: ownerToken });
+  check('non-admin report events denied (403)', eventsNonAdmin.status === 403, `status=${eventsNonAdmin.status}`);
+  const ownerDetail = await call('GET', `/reports/${reportId}`, { token: ownerToken });
+  const ownerHistory = ownerDetail.data?.history || [];
+  check('owner report detail includes status history without internal notes', ownerDetail.status === 200 && ownerHistory.some((e) => e.action === 'status_changed' && e.to_status === 'resolved') && !ownerHistory.some((e) => e.note === 'E2E' || Number(e.actor_id) > 0), `status=${ownerDetail.status} history=${JSON.stringify(ownerHistory).slice(0, 250)}`);
+
   const earlyTransfer = await call('POST', '/admin/reports', { token: adminToken, body: {} }); // 404/405 route guard probe
   check('unknown admin report route is not 200', earlyTransfer.status >= 400, `status=${earlyTransfer.status}`);
 
   const transfer = await call('POST', `/admin/reports/${reportId}/consent-dataset`, { token: adminToken });
   const sampleId = Number(transfer.data?.sample?.id || transfer.data?.sample?.sample?.id || 0);
   check('consented+resolved report transfers to lab sample', [200, 201].includes(transfer.status) && sampleId > 0, `status=${transfer.status} body=${transfer.text.slice(0, 250)}`);
+  const eventsAfter = await call('GET', `/admin/reports/${reportId}/events`, { token: adminToken });
+  const transferEv = (eventsAfter.data?.items || []).find((e) => e.action === 'transferred_to_lab');
+  check('lab transfer recorded once in report history', !!transferEv && Number(transferEv.meta?.sample_id) === sampleId, `body=${eventsAfter.text.slice(0, 250)}`);
   const transferAgain = await call('POST', `/admin/reports/${reportId}/consent-dataset`, { token: adminToken });
   check('lab transfer is idempotent (same sample id)', [200, 201].includes(transferAgain.status) && Number(transferAgain.data?.sample?.id || 0) === sampleId, `status=${transferAgain.status}`);
+  const eventsAgain = await call('GET', `/admin/reports/${reportId}/events`, { token: adminToken });
+  check('idempotent transfer does not duplicate history event', (eventsAgain.data?.items || []).filter((e) => e.action === 'transferred_to_lab').length === 1, `count=${(eventsAgain.data?.items || []).filter((e) => e.action === 'transferred_to_lab').length}`);
 
   const labCustomerList = await call('GET', '/admin/lab/samples', { token: ownerToken });
   check('non-admin lab list denied (403)', labCustomerList.status === 403, `status=${labCustomerList.status}`);
@@ -230,6 +246,10 @@ async function main() {
   check('admin panel lists the new report id', panelHtml.includes(`>${reportId}<`) || panelHtml.includes(`#${reportId}`) || panelHtml.includes(`${reportId}`));
   check('admin panel has no PHP fatal/parse error', !/Fatal error|Parse error|There has been a critical error/i.test(panelHtml));
   check('admin panel includes price versions section', /قیمت|price/i.test(panelHtml));
+  const detail = await adminPanelFetch(`/wp-admin/options-general.php?page=azin-proforma&azin_report=${reportId}`, cookieHeader);
+  const detailHtml = await detail.text();
+  check('admin report detail renders status history table', detail.status === 200 && detailHtml.includes('id="azin-report-history"') && detailHtml.includes('id="azin-report-history-table"') && detailHtml.includes('تغییر وضعیت') && detailHtml.includes('انتقال به آزمایشگاه'), `status=${detail.status}`);
+  check('admin report detail has no PHP fatal/parse error', !/Fatal error|Parse error|There has been a critical error/i.test(detailHtml));
 
   console.log(`\nRESULT api_panel_e2e: PASS=${pass} FAIL=${fail}`);
   process.exit(fail === 0 ? 0 : 1);

@@ -107,6 +107,15 @@ class Azin_DB {
 	}
 
 	/**
+	 * Report status/audit events table name (V2 report history).
+	 *
+	 * @return string
+	 */
+	public static function report_events_table() {
+		return self::table( 'report_events' );
+	}
+
+	/**
 	 * Activation routine. Safe to run on reactivation.
 	 *
 	 * @return void
@@ -152,6 +161,7 @@ class Azin_DB {
 		$reports         = self::reports_table();
 		$lab_samples     = self::lab_samples_table();
 		$lab_runs        = self::lab_runs_table();
+		$report_events   = self::report_events_table();
 
 		$invoices_sql = "CREATE TABLE {$invoices} (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -427,6 +437,23 @@ class Azin_DB {
   KEY created_at (created_at)
 ) ENGINE=InnoDB {$charset_collate};";
 
+		$report_events_sql = "CREATE TABLE {$report_events} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_id BIGINT UNSIGNED NOT NULL,
+  actor_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  actor_type VARCHAR(20) NOT NULL DEFAULT 'system',
+  action VARCHAR(30) NOT NULL DEFAULT 'updated',
+  from_status VARCHAR(20) NOT NULL DEFAULT '',
+  to_status VARCHAR(20) NOT NULL DEFAULT '',
+  note TEXT NULL,
+  meta_json LONGTEXT NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  KEY report_id (report_id),
+  KEY action (action),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
 		dbDelta( $invoices_sql );
 		dbDelta( $otp_sql );
 		dbDelta( $leads_sql );
@@ -439,6 +466,7 @@ class Azin_DB {
 		dbDelta( $reports_sql );
 		dbDelta( $lab_samples_sql );
 		dbDelta( $lab_runs_sql );
+		dbDelta( $report_events_sql );
 	}
 
 	/**

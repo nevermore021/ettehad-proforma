@@ -107,6 +107,15 @@ class Azin_Reports {
 		);
 		register_rest_route(
 			$ns,
+			'/admin/reports/(?P<id>\d+)/events',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_events' ),
+				'permission_callback' => array( 'Azin_Rest', 'require_admin' ),
+			)
+		);
+		register_rest_route(
+			$ns,
 			'/admin/reports/(?P<id>\d+)/consent-dataset',
 			array(
 				'methods'             => 'POST',
@@ -501,6 +510,164 @@ class Azin_Reports {
 		}
 		$decoded = json_decode( $value, true );
 		return JSON_ERROR_NONE === json_last_error() ? $decoded : null;
+	}
+
+
+	/**
+	 * Report events (status history) table name.
+	 *
+	 * @return string
+	 */
+	public static function events_table() {
+		return Azin_DB::report_events_table();
+	}
+
+	/**
+	 * Human labels for audit actions.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function action_labels() {
+		return array(
+			'created'            => 'ثبت گزارش',
+			'updated'            => 'ویرایش اطلاعات',
+			'status_changed'     => 'تغییر وضعیت',
+			'transferred_to_lab' => 'انتقال به آزمایشگاه',
+		);
+	}
+
+	/**
+	 * Label for an audit action.
+	 *
+	 * @param string $action Action key.
+	 * @return string
+	 */
+	public static function action_label( $action ) {
+		$labels = self::action_labels();
+		$action = (string) $action;
+		return isset( $labels[ $action ] ) ? $labels[ $action ] : $action;
+	}
+
+	/**
+	 * Fields tracked for audit diffs.
+	 *
+	 * @param object               $row    Old report row.
+	 * @param array<string, mixed> $update Validated update payload.
+	 * @return string[] Changed field names.
+	 */
+	public static function changed_fields( $row, $update ) {
+		$changed = array();
+		$tracked = array( 'status', 'priority', 'assignee_id', 'cause', 'corrective_action', 'admin_note', 'fixed_in_version' );
+		foreach ( $tracked as $key ) {
+			if ( ! array_key_exists( $key, $update ) ) {
+				continue;
+			}
+			$old = isset( $row->$key ) ? $row->$key : null;
+			$new = $update[ $key ];
+			if ( 'assignee_id' === $key ) {
+				if ( (int) $old !== (int) $new ) {
+					$changed[] = $key;
+				}
+				continue;
+			}
+			if ( (string) ( null === $old ? '' : $old ) !== (string) ( null === $new ? '' : $new ) ) {
+				$changed[] = $key;
+			}
+		}
+		return $changed;
+	}
+
+	/**
+	 * Shape one event row for API output.
+	 *
+	 * @param object $row           Event row.
+	 * @param bool   $include_note  Include internal admin note + actor id/meta.
+	 * @return array<string, mixed>
+	 */
+	public static function event_to_array( $row, $include_note = true ) {
+		return array(
+			'id'          => isset( $row->id ) ? (int) $row->id : 0,
+			'report_id'   => isset( $row->report_id ) ? (int) $row->report_id : 0,
+			'actor_id'    => $include_note && isset( $row->actor_id ) ? (int) $row->actor_id : 0,
+			'actor_type'  => isset( $row->actor_type ) ? (string) $row->actor_type : 'system',
+			'action'      => isset( $row->action ) ? (string) $row->action : 'updated',
+			'from_status' => isset( $row->from_status ) ? (string) $row->from_status : '',
+			'to_status'   => isset( $row->to_status ) ? (string) $row->to_status : '',
+			'note'        => $include_note && isset( $row->note ) ? (string) $row->note : '',
+			'meta'        => $include_note ? self::decode_json( isset( $row->meta_json ) ? $row->meta_json : null ) : array(),
+			'created_at'  => isset( $row->created_at ) ? Azin_Util::iso_from_mysql( $row->created_at ) : '',
+		);
+	}
+
+	/**
+	 * Append one audit event for a report.
+	 *
+	 * @param int                  $report_id   Report id.
+	 * @param string               $action      Action key.
+	 * @param string               $from_status Previous status.
+	 * @param string               $to_status   New status.
+	 * @param int                  $actor       Acting user id (0 = system).
+	 * @param string|null          $note        Note.
+	 * @param array<string, mixed> $meta        Extra metadata.
+	 * @param string               $actor_type  Explicit actor type (user/admin/system).
+	 * @return bool
+	 */
+	public static function log_event( $report_id, $action, $from_status, $to_status, $actor = 0, $note = null, $meta = null, $actor_type = '' ) {
+		global $wpdb;
+		$report_id = (int) $report_id;
+		if ( $report_id <= 0 ) {
+			return false;
+		}
+		if ( '' === $actor_type ) {
+			$actor_type = (int) $actor > 0 ? 'admin' : 'system';
+		}
+		$meta_json = null;
+		if ( is_array( $meta ) && ! empty( $meta ) ) {
+			$meta_json = wp_json_encode( $meta );
+		} elseif ( is_string( $meta ) && '' !== $meta ) {
+			$meta_json = $meta;
+		}
+		$data = array(
+			'report_id'   => $report_id,
+			'actor_id'    => max( 0, (int) $actor ),
+			'actor_type'  => in_array( $actor_type, array( 'user', 'admin', 'system' ), true ) ? $actor_type : 'system',
+			'action'      => Azin_Util::str_cut( sanitize_key( (string) $action ), 30 ),
+			'from_status' => Azin_Util::str_cut( sanitize_key( (string) $from_status ), 20 ),
+			'to_status'   => Azin_Util::str_cut( sanitize_key( (string) $to_status ), 20 ),
+			'note'        => null === $note ? null : Azin_Util::str_cut( sanitize_textarea_field( (string) $note ), self::MAX_TEXT ),
+			'meta_json'   => $meta_json,
+			'created_at'  => Azin_Util::now_mysql(),
+		);
+		$formats = array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
+		return (bool) $wpdb->insert( self::events_table(), $data, $formats );
+	}
+
+	/**
+	 * Fetch all events of a report in chronological order.
+	 *
+	 * @param int $report_id Report id.
+	 * @return object[]
+	 */
+	public static function get_events( $report_id ) {
+		global $wpdb;
+		$table = self::events_table();
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE report_id = %d ORDER BY id ASC", (int) $report_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Events formatted for API output; non-admins do not receive internal notes.
+	 *
+	 * @param int  $report_id  Report id.
+	 * @param bool $is_admin   Whether the viewer is an admin.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function events_for_api( $report_id, $is_admin = false ) {
+		$out = array();
+		foreach ( self::get_events( $report_id ) as $ev ) {
+			$out[] = self::event_to_array( $ev, (bool) $is_admin );
+		}
+		return $out;
 	}
 
 	/**
@@ -1050,6 +1217,7 @@ class Azin_Reports {
 		if ( ! $row ) {
 			return Azin_Rest::error( 'azin_server_error', 'ثبت گزارش ناموفق بود.', 500 );
 		}
+		self::log_event( $id, 'created', '', 'new', $user_id, null, null, 'user' );
 		$response = new WP_REST_Response( self::report_to_array( $row, true ), 201 );
 		$response->header( 'Location', rest_url( AZIN_PROFORMA_REST_NS . '/reports/' . $id ) );
 		return $response;
@@ -1113,10 +1281,13 @@ class Azin_Reports {
 	public static function rest_get( $request ) {
 		$id  = absint( $request->get_param( 'id' ) );
 		$row = self::get_report( $id );
-		if ( ! $row || ! self::can_view_report( $row, (int) get_current_user_id(), current_user_can( 'manage_options' ) ) ) {
+		$is_admin = current_user_can( 'manage_options' );
+		if ( ! $row || ! self::can_view_report( $row, (int) get_current_user_id(), $is_admin ) ) {
 			return Azin_Rest::error( 'azin_report_not_found', 'گزارش مورد نظر یافت نشد.', 404 );
 		}
-		return new WP_REST_Response( self::report_to_array( $row, true ), 200 );
+		$data            = self::report_to_array( $row, true );
+		$data['history'] = self::events_for_api( $id, $is_admin );
+		return new WP_REST_Response( $data, 200 );
 	}
 
 	/**
@@ -1153,7 +1324,30 @@ class Azin_Reports {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return new WP_REST_Response( self::report_to_array( $result, true ), 200 );
+		$data            = self::report_to_array( $result, true );
+		$data['history'] = self::events_for_api( $id, true );
+		return new WP_REST_Response( $data, 200 );
+	}
+
+	/**
+	 * GET /admin/reports/{id}/events — full audit/status history (admin only).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function rest_events( $request ) {
+		$id  = absint( $request->get_param( 'id' ) );
+		$row = self::get_report( $id );
+		if ( ! $row ) {
+			return Azin_Rest::error( 'azin_report_not_found', 'گزارش مورد نظر یافت نشد.', 404 );
+		}
+		return new WP_REST_Response(
+			array(
+				'report_id' => $id,
+				'items'     => self::events_for_api( $id, true ),
+			),
+			200
+		);
 	}
 
 	/**
@@ -1214,6 +1408,7 @@ class Azin_Reports {
 				$update['resolved_at'] = null;
 			}
 		}
+		$changed = self::changed_fields( $row, $update );
 		$update['updated_at'] = $now;
 		$formats = array();
 		foreach ( array_keys( $update ) as $key ) {
@@ -1228,7 +1423,25 @@ class Azin_Reports {
 			return self::err( 'azin_server_error', 'به‌روزرسانی گزارش ناموفق بود.', 500 );
 		}
 		$fresh = self::get_report( $id );
-		return $fresh ? $fresh : self::err( 'azin_server_error', 'خواندن گزارش پس از به‌روزرسانی ناموفق بود.', 500 );
+		if ( ! $fresh ) {
+			return self::err( 'azin_server_error', 'خواندن گزارش پس از به‌روزرسانی ناموفق بود.', 500 );
+		}
+		if ( ! empty( $changed ) ) {
+			$from  = isset( $row->status ) ? (string) $row->status : '';
+			$to    = isset( $fresh->status ) ? (string) $fresh->status : $from;
+			$note  = isset( $update['admin_note'] ) && '' !== trim( (string) $update['admin_note'] ) ? (string) $update['admin_note'] : null;
+			self::log_event(
+				$id,
+				$from !== $to ? 'status_changed' : 'updated',
+				$from,
+				$to,
+				(int) $actor,
+				$note,
+				array( 'changed' => $changed ),
+				(int) $actor > 0 ? 'admin' : 'system'
+			);
+		}
+		return $fresh;
 	}
 
 	/**
@@ -1250,7 +1463,21 @@ class Azin_Reports {
 		if ( ! class_exists( 'Azin_Lab' ) ) {
 			return self::err( 'azin_server_error', 'کلاس آزمایشگاه بارگذاری نشده است.', 500 );
 		}
-		return Azin_Lab::create_from_report( $row, $actor );
+		$existing  = method_exists( 'Azin_Lab', 'sample_by_report' ) ? Azin_Lab::sample_by_report( (int) $row->id ) : null;
+		$result    = Azin_Lab::create_from_report( $row, $actor );
+		if ( ! is_wp_error( $result ) && ! $existing ) {
+			self::log_event(
+				(int) $row->id,
+				'transferred_to_lab',
+				isset( $row->status ) ? (string) $row->status : '',
+				isset( $row->status ) ? (string) $row->status : '',
+				(int) $actor,
+				null,
+				array( 'sample_id' => isset( $result['id'] ) ? (int) $result['id'] : 0 ),
+				(int) $actor > 0 ? 'admin' : 'system'
+			);
+		}
+		return $result;
 	}
 
 	/* =====================================================================
@@ -1809,6 +2036,37 @@ class Azin_Reports {
 				</table>
 				<p><button type="submit" class="button button-primary">ذخیرهٔ تغییرات</button></p>
 			</form>
+
+			<h4 id="azin-report-history">تاریخچهٔ تغییر وضعیت گزارش</h4>
+			<?php $events = self::get_events( (int) $row->id ); ?>
+			<div style="background:#fff;border:1px solid #dcdcde;padding:12px;margin-bottom:16px">
+				<?php if ( empty( $events ) ) : ?>
+					<p>هنوز رویدادی برای این گزارش ثبت نشده است.</p>
+				<?php else : ?>
+					<table class="widefat striped" id="azin-report-history-table">
+						<thead><tr><th>زمان</th><th>اقدام</th><th>از وضعیت</th><th>به وضعیت</th><th>انجام‌دهنده</th><th>یادداشت</th></tr></thead>
+						<tbody>
+						<?php
+						$status_labels = self::status_labels();
+						foreach ( $events as $ev ) :
+							$ev_arr = self::event_to_array( $ev, true );
+							$from_l = isset( $status_labels[ $ev_arr['from_status'] ] ) ? $status_labels[ $ev_arr['from_status'] ] : $ev_arr['from_status'];
+							$to_l   = isset( $status_labels[ $ev_arr['to_status'] ] ) ? $status_labels[ $ev_arr['to_status'] ] : $ev_arr['to_status'];
+							$who    = 'admin' === $ev_arr['actor_type'] ? 'مدیر #' : ( 'user' === $ev_arr['actor_type'] ? 'کاربر #' : 'سیستم #' );
+							?>
+							<tr>
+								<td dir="ltr"><?php echo esc_html( $ev_arr['created_at'] ); ?></td>
+								<td><?php echo esc_html( self::action_label( $ev_arr['action'] ) ); ?></td>
+								<td><?php echo esc_html( '' !== $from_l ? $from_l : '—' ); ?></td>
+								<td><?php echo esc_html( '' !== $to_l ? $to_l : '—' ); ?></td>
+								<td><?php echo esc_html( $who . $ev_arr['actor_id'] ); ?></td>
+								<td><?php echo esc_html( (string) $ev_arr['note'] ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+						</tbody>
+					</table>
+				<?php endif; ?>
+			</div>
 
 			<h4>انتقال به آزمایشگاه ارزیابی AI</h4>
 			<div style="background:#fff;border:1px solid #dcdcde;padding:12px">

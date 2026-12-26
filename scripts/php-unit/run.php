@@ -608,6 +608,49 @@ azin_check( 'report visibility: owner and admin yes, other user no', true === Az
 $rep_types = Azin_Reports::ERROR_TYPES;
 azin_check( 'report error types cover OCR/UI/price/product/crash/other', array( 'ocr_wrong', 'ui_bug', 'wrong_price', 'wrong_product', 'app_crash', 'other' ) === $rep_types );
 
+// Report status history / audit events (REP-1): pure helpers + insert payload.
+$ev_old = (object) array(
+	'id' => 55, 'status' => 'new', 'priority' => 'normal', 'assignee_id' => 0,
+	'cause' => '', 'corrective_action' => '', 'admin_note' => null, 'fixed_in_version' => '',
+);
+$ev_changed = Azin_Reports::changed_fields( $ev_old, array(
+	'status' => 'reviewing', 'priority' => 'high', 'assignee_id' => 0,
+	'cause' => 'خطای OCR', 'admin_note' => 'یادداشت', 'fixed_in_version' => '2.0.1',
+) );
+azin_check( 'changed_fields reports only real changes', array( 'status', 'priority', 'cause', 'admin_note', 'fixed_in_version' ) === $ev_changed );
+$ev_same = Azin_Reports::changed_fields( $ev_old, array( 'status' => 'new', 'priority' => 'normal', 'assignee_id' => 0, 'cause' => '', 'admin_note' => '' ) );
+azin_check( 'changed_fields returns empty for no-op update', array() === $ev_same );
+azin_check( 'action labels cover created/updated/status_changed/lab transfer', 'تغییر وضعیت' === Azin_Reports::action_label( 'status_changed' ) && 'ثبت گزارش' === Azin_Reports::action_label( 'created' ) && 'انتقال به آزمایشگاه' === Azin_Reports::action_label( 'transferred_to_lab' ) );
+
+$wpdb = $GLOBALS['wpdb'];
+$wpdb->insert_calls = array();
+$wpdb->insert_handler = static function ( $table, $data, $format ) {
+	return 1;
+};
+$ev_log_ok = Azin_Reports::log_event( 55, 'status_changed', 'new', 'reviewing', 3, 'بررسی شد', array( 'changed' => array( 'status' ) ), 'admin' );
+$ev_call   = end( $wpdb->insert_calls );
+azin_check( 'log_event inserts into report_events with actor/status/note/meta', true === $ev_log_ok && is_array( $ev_call ) && Azin_DB::report_events_table() === $ev_call['table'] && 55 === $ev_call['data']['report_id'] && 3 === $ev_call['data']['actor_id'] && 'admin' === $ev_call['data']['actor_type'] && 'status_changed' === $ev_call['data']['action'] && 'new' === $ev_call['data']['from_status'] && 'reviewing' === $ev_call['data']['to_status'] && 'بررسی شد' === $ev_call['data']['note'] && false !== strpos( (string) $ev_call['data']['meta_json'], 'status' ) );
+$wpdb->insert_calls = array();
+$ev_user_ok = Azin_Reports::log_event( 55, 'created', '', 'new', 7, null, null, 'user' );
+$ev_user_call = end( $wpdb->insert_calls );
+azin_check( 'log_event records user-created event without note', true === $ev_user_ok && 'user' === $ev_user_call['data']['actor_type'] && 'created' === $ev_user_call['data']['action'] && null === $ev_user_call['data']['note'] );
+$wpdb->insert_calls = array();
+Azin_Reports::log_event( 55, 'updated', 'new', 'new', 0, null, null );
+$ev_sys_call = end( $wpdb->insert_calls );
+azin_check( 'log_event defaults actor_type to system for actor 0', 'system' === $ev_sys_call['data']['actor_type'] );
+azin_check( 'log_event rejects invalid report id', false === Azin_Reports::log_event( 0, 'created', '', 'new', 1 ) );
+$wpdb->insert_handler = null;
+
+$ev_row = (object) array(
+	'id' => 9, 'report_id' => 55, 'actor_id' => 3, 'actor_type' => 'admin',
+	'action' => 'status_changed', 'from_status' => 'new', 'to_status' => 'resolved',
+	'note' => 'یادداشت داخلی', 'meta_json' => '{"changed":["status"]}', 'created_at' => '2026-12-26 10:00:00',
+);
+$ev_admin_arr = Azin_Reports::event_to_array( $ev_row, true );
+$ev_user_arr  = Azin_Reports::event_to_array( $ev_row, false );
+azin_check( 'event_to_array exposes note/meta/actor to admin only', 3 === $ev_admin_arr['actor_id'] && 'یادداشت داخلی' === $ev_admin_arr['note'] && array( 'changed' => array( 'status' ) ) === $ev_admin_arr['meta'] && 0 === $ev_user_arr['actor_id'] && '' === $ev_user_arr['note'] && array() === $ev_user_arr['meta'] );
+azin_check( 'event_to_array keeps status transition and timestamp', 'new' === $ev_user_arr['from_status'] && 'resolved' === $ev_user_arr['to_status'] && '' !== $ev_user_arr['created_at'] );
+
 // Wiring checks: the reports + lab classes must be loaded by the plugin and
 // registered on REST/admin hooks (a feature that is not wired is not shipped).
 $plugin_main = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/azin-proforma-api.php' );
@@ -617,7 +660,10 @@ $db_php      = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wor
 azin_check( 'plugin main requires reports + lab classes', false !== strpos( $plugin_main, 'class-azin-reports.php' ) && false !== strpos( $plugin_main, 'class-azin-lab.php' ) );
 azin_check( 'Azin_Rest registers reports + lab routes', false !== strpos( $rest_php, 'Azin_Reports::register_routes()' ) && false !== strpos( $rest_php, 'Azin_Lab::register_routes()' ) );
 azin_check( 'admin renders reports + lab sections and inits handlers', false !== strpos( $admin_php2, 'Azin_Reports::render_admin_section()' ) && false !== strpos( $admin_php2, 'Azin_Lab::render_admin_section()' ) && false !== strpos( $admin_php2, 'Azin_Reports::init_admin()' ) && false !== strpos( $admin_php2, 'Azin_Lab::init_admin()' ) );
-azin_check( 'DB schema creates user_reports + lab tables', false !== strpos( $db_php, 'user_reports' ) && false !== strpos( $db_php, 'lab_samples' ) && false !== strpos( $db_php, 'lab_runs' ) && false !== strpos( $db_php, 'private/reports' ) );
+azin_check( 'DB schema creates user_reports + lab + report_events tables', false !== strpos( $db_php, 'user_reports' ) && false !== strpos( $db_php, 'lab_samples' ) && false !== strpos( $db_php, 'lab_runs' ) && false !== strpos( $db_php, 'report_events' ) && false !== strpos( $db_php, 'private/reports' ) );
+$reports_src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-reports.php' );
+azin_check( 'report events wired into create/update/transfer/REST/admin detail', false !== strpos( $reports_src, "'/admin/reports/(?P<id>\\d+)/events'" ) && false !== strpos( $reports_src, 'self::log_event( $id' ) && false !== strpos( $reports_src, "self::log_event(" ) && false !== strpos( $reports_src, "'transferred_to_lab'" ) && false !== strpos( $reports_src, 'id="azin-report-history"' ) );
+azin_check( 'DB version bumped for report_events schema', version_compare( AZIN_PROFORMA_DB_VERSION, '2.2.0', '>=' ) );
 
 // Admin UI must never print raw secrets: the reports/lab admin sections only
 // render masked/normal fields (no remote_ai_key / token output).

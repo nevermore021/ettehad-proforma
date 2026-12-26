@@ -134,6 +134,9 @@ function current_user_can( $capability ) {
 class Azin_Test_WPDB {
 	public $prefix = 'wp_';
 	public $get_row_handler = null;
+	public $get_results_handler = null;
+	public $insert_handler = null;
+	public $insert_calls = array();
 	public function prepare( $query, ...$args ) {
 		return (string) $query;
 	}
@@ -144,6 +147,9 @@ class Azin_Test_WPDB {
 		return null;
 	}
 	public function get_results( $query = '' ) {
+		if ( is_callable( $this->get_results_handler ) ) {
+			return call_user_func( $this->get_results_handler, $query );
+		}
 		return array();
 	}
 	public function get_var( $query = '' ) {
@@ -156,6 +162,10 @@ class Azin_Test_WPDB {
 		return 0;
 	}
 	public function insert( $table, $data, $format = null ) {
+		$this->insert_calls[] = array( 'table' => $table, 'data' => $data, 'format' => $format );
+		if ( is_callable( $this->insert_handler ) ) {
+			return call_user_func( $this->insert_handler, $table, $data, $format );
+		}
 		return false;
 	}
 	public function update( $table, $data, $where, $format = null, $where_format = null ) {

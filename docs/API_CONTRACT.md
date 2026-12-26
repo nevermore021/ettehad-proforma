@@ -974,3 +974,14 @@ and `docs/backend-v2-report.md` for the evidence/limitations of this change.
   OTP `delivery` object assertions were refreshed. It still contains stale
   pre-v2 expectations (mutable issued invoices, client numbers, PDF deletion,
   etc.) and must not be treated as v2 evidence.
+
+
+## Report status history (audit events)
+
+- هر گزارش کاربر رویدادهای تغییر وضعیت/ویرایش/انتقال به آزمایشگاه را در جدول `wp_azin_report_events` نگه می‌دارد (DB schema `2.2.0`).
+- `POST /reports` (کاربر): رکورد `created` با `actor_type=user`، `from_status=""`، `to_status="new"` ثبت می‌کند.
+- `POST|PATCH /admin/reports/{id}` (مدیر): اگر فیلدی تغییر کند، رویداد `status_changed` (در تغییر وضعیت) یا `updated` با `from_status`/`to_status`، `note` (یادداشت مدیر) و `meta.changed` (فهرست فیلدهای عوض‌شده) ثبت می‌شود. درخواست بدون تغییر، رویداد نمی‌سازد.
+- `POST /admin/reports/{id}/consent-dataset` (مدیر): فقط بار اول که نمونه ساخته می‌شود رویداد `transferred_to_lab` با `meta.sample_id` ثبت می‌شود؛ فراخوانی تکراری رویداد جدید نمی‌سازد.
+- `GET /reports/{id}` (مالک یا مدیر): پاسخ شامل `history` است. برای غیرمدیر، `note`، `actor_id` و `meta` حذف/صفر می‌شوند.
+- `GET /admin/reports/{id}/events` (فقط مدیر؛ غیرمدیر 403): `{ report_id, items: [ { id, report_id, actor_id, actor_type, action, from_status, to_status, note, meta, created_at } ] }` به ترتیب زمانی. اقدام‌ها: `created`, `updated`, `status_changed`, `transferred_to_lab`.
+- پنل مدیر در صفحهٔ جزئیات گزارش جدول `#azin-report-history` را نمایش می‌دهد.

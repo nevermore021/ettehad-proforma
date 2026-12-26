@@ -19,7 +19,7 @@ if ( ! defined( 'AZIN_PROFORMA_API_VERSION' ) ) {
 	define( 'AZIN_PROFORMA_API_VERSION', 2 );
 }
 if ( ! defined( 'AZIN_PROFORMA_DB_VERSION' ) ) {
-	define( 'AZIN_PROFORMA_DB_VERSION', '2.1.0' );
+	define( 'AZIN_PROFORMA_DB_VERSION', '2.2.0' );
 }
 if ( ! defined( 'AZIN_PROFORMA_REST_NS' ) ) {
 	define( 'AZIN_PROFORMA_REST_NS', 'azin/v1' );

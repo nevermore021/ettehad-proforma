@@ -12,3 +12,4 @@
 - تست‌ها: Flutter **۳۳۹/۳۳۹** pass، analyze ۰ error، format ۰ تغییر (`_work/v2-audit/round13/flutter_verify.txt`)؛ PHP **۱۵۹ pass / ۰ fail**؛ ۶۹ تست موتور سایز + ۶ تست جست‌وجوی سایزآگاه + ۵ تست مرکز گزارش.
 - مانع باز: push به `origin` هنوز تأیید نشده؛ B-004 دستگاه؛ B-003 انتشار؛ B-007 کلیدها؛ E2E زندهٔ وردپرس.
 - بعدی: اتصال موتور سایز به فیلتر/PDF/Excel/OCR/مقایسه/پنل/API؛ مسیر تأیید Custom Size؛ E2E وردپرس؛ ادامهٔ TODO (مرحله ۲/۳/۴).
+- **تاریخچهٔ وضعیت گزارش‌ها:** جدول `report_events` (DB 2.2.0)، ثبت خودکار رویداد created/updated/status_changed/transferred_to_lab، مسیر مدیر `GET /admin/reports/{id}/events`، تاریخچه در `GET /reports/{id}` (یادداشت داخلی فقط مدیر)، جدول تاریخچه در پنل مدیر؛ ۱۰ تست PHP جدید (مجموع ۱۷۰ pass) + بررسی‌های E2E زنده (منتظر اجرای CI).
