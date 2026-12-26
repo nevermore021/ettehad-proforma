@@ -379,7 +379,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                                         ?.copyWith(
                                                           color:
                                                               AppColors.textLow,
-                                                          fontSize: 8.8,
+                                                          fontSize: 10.5,
                                                         ),
                                                   ),
                                               ],
@@ -414,7 +414,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                                                       ?.copyWith(
                                                         color:
                                                             AppColors.success,
-                                                        fontSize: 8.5,
+                                                        fontSize: 10.5,
                                                       ),
                                                 ),
                                             ],
@@ -433,7 +433,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
                         'مقایسه بر اساس کم‌ترین قیمت ثبت‌شده در ستون‌های هر سایز است؛ نوع (درزدار/مانیسمان) را در صفحه کالا ببینید. قیمت‌ها بدون احتساب مالیات و حمل است.',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppColors.textLow,
-                          fontSize: 9.6,
+                          fontSize: 10.5,
                           height: 1.7,
                         ),
                       ),

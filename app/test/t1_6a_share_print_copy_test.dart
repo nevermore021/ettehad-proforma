@@ -179,7 +179,26 @@ void main() {
       SystemChannels.platform,
       null,
     );
-    if (tempRoot.existsSync()) await tempRoot.delete(recursive: true);
+    // PdfPreview can still hold an open handle on the generated PDF for a
+    // moment after the frame ends (Windows errno 32); deletion of the
+    // throwaway temp dir is retried, then best-effort.
+    if (tempRoot.existsSync()) {
+      for (var attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await tempRoot.delete(recursive: true);
+          break;
+        } on FileSystemException catch (_) {
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          if (attempt == 2) {
+            try {
+              tempRoot.deleteSync(recursive: true);
+            } on FileSystemException {
+              // Left for the OS to clean up in %TEMP%; not a test failure.
+            }
+          }
+        }
+      }
+    }
   });
 
   /// Issued invoice with a non-empty `pdfUrl` so the screen does not try to
@@ -398,16 +417,18 @@ void main() {
     expect(share.attempts, 1, reason: 'the share sheet was tried exactly once');
     expect(clipboard.writes, hasLength(1));
     expect(clipboard.writes.single, expectedShareText(invoice));
-    // Observed production behaviour (recorded as B-019): `_share` shows the
-    // "share failed" error snack, then immediately shows the "copied" success
-    // snack; `showAppSnack` calls `hideCurrentSnackBar()` first, so the user
-    // only ever sees the success message. The fallback itself is correct; the
-    // missing "share sheet failed" notice is a UX gap, not a data-loss bug.
-    expect(find.text('متن پیش‌فاکتور کپی شد.'), findsOneWidget);
+    // B-019 (fixed, decision D-020): after a share-sheet failure the user must
+    // see the error notice that says the text was copied — the plain success
+    // snack must NOT replace it (showAppSnack hides the current snack).
     expect(
       find.text('اشتراک‌گذاری فایل ممکن نشد؛ متن پیش‌فاکتور کپی شد.'),
+      findsOneWidget,
+      reason: 'B-019: the share-failure notice must stay visible',
+    );
+    expect(
+      find.text('متن پیش‌فاکتور کپی شد.'),
       findsNothing,
-      reason: 'B-019: the error snack is replaced by the success snack',
+      reason: 'B-019: the success snack must not replace the error snack',
     );
   });
 
@@ -559,6 +580,120 @@ void main() {
     expect(controller.historyFetches, 1);
     expect(find.text('تاریخچه نسخه‌های سند'), findsNothing);
     expect(find.text('سرویس در دسترس نیست'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // -------------------------------------------------------------------------
+  // T1.6b — 9. Tap an older revision → read-only preview (D-021)
+  // -------------------------------------------------------------------------
+  testWidgets('tapping an older revision opens it read-only', (tester) async {
+    final invoice = issuedInvoice();
+    await pumpPreview(tester, invoice: invoice);
+    await settlePdf(tester);
+    final older = assembleInvoice(
+      id: 11,
+      number: 'AZ-20261223-0011',
+      revision: 1,
+      isCurrent: false,
+      items: normalItems().sublist(0, 2),
+    );
+    final current = assembleInvoice(
+      id: 15,
+      number: 'AZ-20261224-0012-R2',
+      revision: 2,
+      isCurrent: true,
+      items: normalItems(),
+    );
+    controller.history = <Invoice>[older, current];
+
+    await chooseFromMoreMenu(tester, 'تاریخچه نسخه‌ها');
+    expect(find.text('تاریخچه نسخه‌های سند'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('history-item-11')));
+    await settleFrames(tester);
+
+    // Sheet closed, the historical revision is on screen with its own number.
+    expect(find.text('تاریخچه نسخه‌های سند'), findsNothing);
+    expect(
+      find.text('AZ-20261223-0011'),
+      findsWidgets,
+      reason: 'the tapped revision must be the one shown',
+    );
+    // The read-only banner sits at the very bottom of the body ListView (below
+    // the 480 px PDF box), so at the test surface it is not built yet. Bring it
+    // into view first — a lazy ListView builds items on demand while scrolling.
+    await tester.dragUntilVisible(
+      find.byKey(const Key('history-readonly-banner')),
+      find.byType(ListView),
+      const Offset(0, -220),
+    );
+    await settleFrames(tester);
+    expect(
+      find.byKey(const Key('history-readonly-banner')),
+      findsOneWidget,
+      reason: 'history revisions open in view-only mode',
+    );
+    // No edit / revise / copy / delete / more actions on a historical revision.
+    expect(find.byKey(const Key('preview-edit')), findsNothing);
+    expect(find.text('ایجاد نسخه اصلاحی'), findsNothing);
+    expect(find.text('کپی و صدور جدید'), findsNothing);
+    expect(find.byTooltip('اقدامات بیشتر'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  // -------------------------------------------------------------------------
+  // T1.6b — 10. Tap the current revision → sheet closes, no navigation
+  // -------------------------------------------------------------------------
+  testWidgets('tapping the current revision only closes the sheet', (
+    tester,
+  ) async {
+    final current = assembleInvoice(
+      id: 15,
+      number: 'AZ-20261224-0012-R2',
+      revision: 2,
+      isCurrent: true,
+      items: normalItems(),
+      discountValue: 500000,
+      shipping: 250000,
+      taxPercent: 9,
+    ).copyWith(pdfUrl: 'https://example.test/invoices/AZ-20261224-0012-R2.pdf');
+    await pumpPreview(tester, invoice: current);
+    await settlePdf(tester);
+    final older = assembleInvoice(
+      id: 11,
+      number: 'AZ-20261223-0011',
+      revision: 1,
+      isCurrent: false,
+      items: normalItems().sublist(0, 2),
+    );
+    controller.history = <Invoice>[older, current];
+
+    await chooseFromMoreMenu(tester, 'تاریخچه نسخه‌ها');
+    await tester.tap(find.byKey(const Key('history-item-15')));
+    await settleFrames(tester);
+
+    expect(find.text('تاریخچه نسخه‌های سند'), findsNothing);
+    // The original editable preview stays on screen (its appbar "more" menu is
+    // hidden in read-only mode), before we scroll anywhere.
+    expect(find.byTooltip('اقدامات بیشتر'), findsOneWidget);
+    expect(find.text('AZ-20261224-0012-R2'), findsWidgets);
+    // The edit/revise buttons sit below the fold of the body ListView; scroll
+    // there first so the assertion proves the editable screen is really shown
+    // (in read-only mode this branch is never built at all). Scrolling removes
+    // the top-of-list header text from the lazy list, so the number/text
+    // assertions above must happen BEFORE this drag.
+    await tester.dragUntilVisible(
+      find.byKey(const Key('preview-edit')),
+      find.byType(ListView),
+      const Offset(0, -220),
+    );
+    await settleFrames(tester);
+    expect(
+      find.byKey(const Key('preview-edit')),
+      findsOneWidget,
+      reason: 'tapping the current revision must not open a read-only copy',
+    );
+    expect(find.byKey(const Key('history-readonly-banner')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

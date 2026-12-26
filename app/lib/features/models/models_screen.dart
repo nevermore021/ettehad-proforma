@@ -150,7 +150,7 @@ class ModelsScreen extends ConsumerWidget {
                 'مدل فارسی (fas) اجباری است. مدل انگلیسی (eng) اختیاری است و در صورت نصب، اعداد و متن‌های لاتین بهتر خوانده می‌شوند. OCR فارسی روی اعداد تومانی ممکن است خطا داشته باشد؛ به همین دلیل تحلیل هوش مصنوعی و بازبینی دستی پیش‌بینی شده است.',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.textLow,
-                  fontSize: 10,
+                  fontSize: 10.5,
                   height: 1.75,
                 ),
               ),
@@ -218,7 +218,7 @@ class ModelsScreen extends ConsumerWidget {
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(
                                   color: AppColors.textMid,
-                                  fontSize: 9.7,
+                                  fontSize: 10.5,
                                   height: 1.65,
                                 ),
                           ),
@@ -249,7 +249,7 @@ class ModelsScreen extends ConsumerWidget {
                     ? 'تنظیم آدرس جایگزین دانلود مدل محلی'
                     : 'آدرس جایگزین دانلود: ${manager.localAiMirror}',
                 icon: Icons.link_rounded,
-                height: 44,
+                height: 48,
                 onPressed: showMirrorDialog,
               ),
             ],
@@ -293,7 +293,7 @@ class ModelsScreen extends ConsumerWidget {
                               ? 'در صورت نیاز، تصویر آماده‌شده و متن OCR به سرور سایت ارسال و با مدل ${remote.model.isEmpty ? remote.provider : remote.model} تحلیل می‌شود. کلید API در اپلیکیشن ذخیره نمی‌شود.'
                               : 'هیچ کلید API هوش مصنوعی روی اپ نصب نیست. مدیر سایت می‌تواند در پنل «پیش‌فاکتور آذین» (بخش هوش مصنوعی) آدرس سرویس و مدل DeepSeek/GLM/Vision را تنظیم کند؛ تا آن زمان مدل محلی یا بازبینی دستی استفاده می‌شود.',
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(fontSize: 10.4, height: 1.7),
+                              ?.copyWith(fontSize: 10.5, height: 1.7),
                         ),
                       ],
                     ),
@@ -468,7 +468,7 @@ class _ModelCard extends StatelessWidget {
                           : entry.note.trim(),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppColors.textMid,
-                        fontSize: 9.8,
+                        fontSize: 10.5,
                         height: 1.65,
                       ),
                     ),
@@ -525,13 +525,13 @@ class _ModelCard extends StatelessWidget {
                         ? 'بررسی صحت فایل با SHA-256…'
                         : '${formatBytes(entry.received)} از ${formatBytes(entry.size)}${fraction == null ? '' : ' • ${formatPercent(fraction * 100)}'}',
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(fontSize: 9.7, color: AppColors.textMid),
+                        ?.copyWith(fontSize: 10.5, color: AppColors.textMid),
                   ),
                 ),
                 TextButton(
                   onPressed: entry.verifying ? null : onCancel,
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 36),
+                    minimumSize: const Size(48, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     foregroundColor: AppColors.warning,
                   ),
@@ -572,7 +572,7 @@ class _ModelCard extends StatelessWidget {
                   icon: Icons.delete_outline_rounded,
                   color: AppColors.danger,
                   expand: false,
-                  height: 42,
+                  height: 48,
                   onPressed: () => onDelete(),
                 ),
               ] else if (!busy) ...[
@@ -581,7 +581,7 @@ class _ModelCard extends StatelessWidget {
                     key: Key('model-download-${entry.id}'),
                     label: entry.received > 0 ? 'ادامه دانلود' : 'دانلود و نصب',
                     icon: Icons.download_rounded,
-                    height: 43,
+                    height: 48,
                     radius: 13,
                     gradient: entry.isLocalAi
                         ? const LinearGradient(
@@ -606,7 +606,7 @@ class _ModelCard extends StatelessWidget {
               textDirection: TextDirection.rtl,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: AppColors.textLow,
-                fontSize: 8.4,
+                fontSize: 10.5,
                 height: 1.6,
               ),
             ),

@@ -141,7 +141,7 @@ class AboutScreen extends StatelessWidget {
                   SoftButton(
                     label: 'وب‌سایت رسمی سامانه',
                     icon: Icons.language_rounded,
-                    height: 42,
+                    height: 48,
                     onPressed: () =>
                         _open(context, 'https://mohsenfathiai.ir/'),
                   ),
@@ -149,7 +149,7 @@ class AboutScreen extends StatelessWidget {
                   SoftButton(
                     label: 'مستندات و مخزن پروژه در گیت‌هاب',
                     icon: Icons.code_rounded,
-                    height: 42,
+                    height: 48,
                     onPressed: () => _open(
                       context,
                       'https://github.com/nevermore021/ettehad-proforma',
@@ -159,7 +159,7 @@ class AboutScreen extends StatelessWidget {
                   SoftButton(
                     label: 'صفحه انتشار نسخه‌ها',
                     icon: Icons.new_releases_outlined,
-                    height: 42,
+                    height: 48,
                     onPressed: () => _open(
                       context,
                       'https://github.com/nevermore021/ettehad-proforma/releases',
@@ -171,11 +171,11 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Center(
               child: Text(
-                'پیش‌فاکتور • نسخه ۱٫۰٫۰\nآذین نیو پایپ ایران',
+                'پیش‌فاکتور • نسخه ۲٫۰٫۰\nآذین نیو پایپ ایران',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.textLow,
-                  fontSize: 9.5,
+                  fontSize: 10.5,
                   height: 1.7,
                 ),
               ),

@@ -281,7 +281,7 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
                 Text(
                   'این گزینه ترجیح شما را ثبت می‌کند؛ ارسال خودکار پیام فقط پس از تنظیم سرویس‌دهنده در پنل مدیریت فعال می‌شود.',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 9.8,
+                    fontSize: 10.5,
                     color: AppColors.textLow,
                     height: 1.65,
                   ),
@@ -289,84 +289,93 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
                 const SizedBox(height: 8),
                 ...LeadChannel.values.map((channel) {
                   final selected = _channel == channel;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Material(
-                      color: selected
-                          ? AppColors.blue500.withValues(alpha: 0.1)
-                          : Colors.white.withValues(alpha: 0.025),
-                      borderRadius: BorderRadius.circular(13),
-                      child: InkWell(
-                        key: Key('lead-channel-${channel.value}'),
-                        onTap: () => setState(() => _channel = channel),
+                  // Custom radio row: expose the chosen channel and the
+                  // mutually-exclusive group to assistive tech.
+                  return Semantics(
+                    button: true,
+                    selected: selected,
+                    inMutuallyExclusiveGroup: true,
+                    container: true,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 7),
+                      child: Material(
+                        color: selected
+                            ? AppColors.blue500.withValues(alpha: 0.1)
+                            : Colors.white.withValues(alpha: 0.025),
                         borderRadius: BorderRadius.circular(13),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(13),
-                            border: Border.all(
-                              color: selected
-                                  ? AppColors.blue400.withValues(alpha: 0.55)
-                                  : AppColors.border,
-                              width: 0.8,
+                        child: InkWell(
+                          key: Key('lead-channel-${channel.value}'),
+                          onTap: () => setState(() => _channel = channel),
+                          borderRadius: BorderRadius.circular(13),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 9,
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                channel == LeadChannel.sms
-                                    ? Icons.sms_outlined
-                                    : channel == LeadChannel.whatsapp
-                                    ? Icons.chat_outlined
-                                    : Icons.smart_toy_outlined,
-                                size: 19,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(13),
+                              border: Border.all(
                                 color: selected
-                                    ? AppColors.blue300
-                                    : AppColors.textMid,
+                                    ? AppColors.blue400.withValues(alpha: 0.55)
+                                    : AppColors.border,
+                                width: 0.8,
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      channel.label,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall
-                                          ?.copyWith(
-                                            fontSize: 11.8,
-                                            color: selected
-                                                ? AppColors.white
-                                                : AppColors.silverBright,
-                                          ),
-                                    ),
-                                    Text(
-                                      channel.hint,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            fontSize: 9.2,
-                                            color: AppColors.textLow,
-                                          ),
-                                    ),
-                                  ],
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  channel == LeadChannel.sms
+                                      ? Icons.sms_outlined
+                                      : channel == LeadChannel.whatsapp
+                                      ? Icons.chat_outlined
+                                      : Icons.smart_toy_outlined,
+                                  size: 19,
+                                  color: selected
+                                      ? AppColors.blue300
+                                      : AppColors.textMid,
                                 ),
-                              ),
-                              Icon(
-                                selected
-                                    ? Icons.radio_button_checked_rounded
-                                    : Icons.radio_button_off_rounded,
-                                size: 20,
-                                color: selected
-                                    ? AppColors.blue300
-                                    : AppColors.textLow,
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        channel.label,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontSize: 11.8,
+                                              color: selected
+                                                  ? AppColors.white
+                                                  : AppColors.silverBright,
+                                            ),
+                                      ),
+                                      Text(
+                                        channel.hint,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              fontSize: 10.5,
+                                              color: AppColors.textLow,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  selected
+                                      ? Icons.radio_button_checked_rounded
+                                      : Icons.radio_button_off_rounded,
+                                  size: 20,
+                                  color: selected
+                                      ? AppColors.blue300
+                                      : AppColors.textLow,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -410,7 +419,7 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
                 Text(
                   'این رضایت اختیاری و جدا از ثبت درخواست است و می‌توانید بعداً آن را لغو کنید.',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 9,
+                    fontSize: 10.5,
                     color: AppColors.textLow,
                     height: 1.6,
                   ),
@@ -432,7 +441,7 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
                   'اطلاعات شما فقط برای پاسخ به همین درخواست در پنل مدیریت ذخیره می‌شود و در اختیار اشخاص غیرمرتبط قرار نمی‌گیرد.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 9.2,
+                    fontSize: 10.5,
                     color: AppColors.textLow,
                     height: 1.65,
                   ),
@@ -554,7 +563,7 @@ class _SuccessRow extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: AppColors.textMid, fontSize: 10.2),
+                ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
           ),
         ),
         Expanded(

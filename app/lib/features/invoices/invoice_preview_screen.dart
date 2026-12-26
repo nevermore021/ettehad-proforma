@@ -21,10 +21,16 @@ class InvoicePreviewScreen extends ConsumerStatefulWidget {
     super.key,
     required this.invoice,
     this.localPdfPath,
+    this.readOnly = false,
   });
 
   final Invoice invoice;
   final String? localPdfPath;
+
+  /// T1.6b / D-021: an older revision opened from the history sheet is shown
+  /// strictly for viewing. No edit / revise / copy / delete / upload actions
+  /// are offered, regardless of the document's own status.
+  final bool readOnly;
 
   @override
   ConsumerState<InvoicePreviewScreen> createState() =>
@@ -77,7 +83,10 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
         return;
       }
     }
-    if (_invoice.pdfUrl.trim().isEmpty && !_uploading && _invoice.id > 0) {
+    if (_invoice.pdfUrl.trim().isEmpty &&
+        !_uploading &&
+        _invoice.id > 0 &&
+        !widget.readOnly) {
       await _uploadPdf();
     }
   }
@@ -146,12 +155,18 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
         );
         return;
       } catch (_) {
-        if (mounted)
+        // B-019: share sheet failed → copy as fallback and tell the user the
+        // truth exactly once. Returning here stops the success snack from
+        // replacing this error snack (showAppSnack hides the current one).
+        await Clipboard.setData(ClipboardData(text: _shareText));
+        if (mounted) {
           showAppSnack(
             context,
             'اشتراک‌گذاری فایل ممکن نشد؛ متن پیش‌فاکتور کپی شد.',
             error: true,
           );
+        }
+        return;
       }
     }
     await Clipboard.setData(ClipboardData(text: _shareText));
@@ -276,6 +291,7 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
           .read(appControllerProvider.notifier)
           .fetchInvoiceHistory(_invoice.id);
       if (!mounted) return;
+      Invoice? selected;
       await showAppSheet<void>(
         context,
         Column(
@@ -296,7 +312,14 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: GlassCard(
+                  key: Key('history-item-${item.id}'),
                   padding: const EdgeInsets.all(12),
+                  // T1.6b / D-021: tapping a revision opens it read-only.
+                  // The document already on screen needs no navigation.
+                  onTap: () {
+                    if (item.id != _invoice.id) selected = item;
+                    Navigator.of(context).pop();
+                  },
                   child: Row(
                     children: [
                       Icon(
@@ -335,11 +358,17 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
                           ],
                         ),
                       ),
+                      const Icon(
+                        Icons.chevron_left_rounded,
+                        color: AppColors.textLow,
+                        size: 20,
+                      ),
                     ],
                   ),
                 ),
               ),
             Text(
+              'برای مشاهده، روی هر نسخه بزنید (نمایش فقط‌خواندنی). '
               'نسخه‌های قبلی صادرشده تغییرناپذیرند و در تاریخچه باقی می‌مانند؛ '
               'اصلاح سند با ساخت نسخهٔ جدید انجام می‌شود.',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -349,6 +378,13 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
               ),
             ),
           ],
+        ),
+      );
+      if (selected == null || !mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              InvoicePreviewScreen(invoice: selected!, readOnly: true),
         ),
       );
     } on ApiException catch (error) {
@@ -414,6 +450,7 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
     final invoice = _invoice;
     final isDraft = invoice.status == 'draft';
     final appearedFromPending = invoice.pdfUrl.trim().isNotEmpty;
+    final readOnly = widget.readOnly;
     return Scaffold(
       backgroundColor: AppColors.navy900,
       appBar: AppBar(
@@ -437,78 +474,85 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
           ),
         ),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: 'اقدامات بیشتر',
-            color: AppColors.surfaceHigher,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-            icon: const Icon(
-              Icons.more_vert_rounded,
-              color: AppColors.silverBright,
-            ),
-            onSelected: (value) {
-              if (value == 'copy') _copyAsNew();
-              if (value == 'history') _showHistory();
-              if (value == 'delete') _delete();
-              if (value == 'text') {
-                Clipboard.setData(ClipboardData(text: _shareText));
-                showAppSnack(context, 'متن پیش‌فاکتور کپی شد.', success: true);
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'copy',
-                child: Row(
-                  children: [
-                    Icon(Icons.content_copy_rounded, size: 18),
-                    SizedBox(width: 7),
-                    Text('کپی و صدور پیش‌فاکتور جدید'),
-                  ],
-                ),
+          // T1.6b / D-021: an older revision is opened read-only — no copy,
+          // no new revision, no delete, no share of a historical version.
+          if (!readOnly)
+            PopupMenuButton<String>(
+              tooltip: 'اقدامات بیشتر',
+              color: AppColors.surfaceHigher,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-              PopupMenuItem(
-                value: 'text',
-                child: Row(
-                  children: [
-                    Icon(Icons.copy_all_rounded, size: 18),
-                    SizedBox(width: 7),
-                    Text('کپی متن خلاصه'),
-                  ],
-                ),
+              icon: const Icon(
+                Icons.more_vert_rounded,
+                color: AppColors.silverBright,
               ),
-              const PopupMenuItem(
-                value: 'history',
-                child: Row(
-                  children: [
-                    Icon(Icons.history_rounded, size: 18),
-                    SizedBox(width: 7),
-                    Text('تاریخچه نسخه‌ها'),
-                  ],
-                ),
-              ),
-              // Only unsent drafts may be deleted; issued documents stay in
-              // the audit trail and are corrected via a new revision.
-              if (!_invoice.isLocked)
-                const PopupMenuItem(
-                  value: 'delete',
+              onSelected: (value) {
+                if (value == 'copy') _copyAsNew();
+                if (value == 'history') _showHistory();
+                if (value == 'delete') _delete();
+                if (value == 'text') {
+                  Clipboard.setData(ClipboardData(text: _shareText));
+                  showAppSnack(
+                    context,
+                    'متن پیش‌فاکتور کپی شد.',
+                    success: true,
+                  );
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'copy',
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.delete_outline_rounded,
-                        size: 18,
-                        color: AppColors.danger,
-                      ),
+                      Icon(Icons.content_copy_rounded, size: 18),
                       SizedBox(width: 7),
-                      Text(
-                        'حذف پیش‌فاکتور',
-                        style: TextStyle(color: AppColors.danger),
-                      ),
+                      Text('کپی و صدور پیش‌فاکتور جدید'),
                     ],
                   ),
                 ),
-            ],
-          ),
+                PopupMenuItem(
+                  value: 'text',
+                  child: Row(
+                    children: [
+                      Icon(Icons.copy_all_rounded, size: 18),
+                      SizedBox(width: 7),
+                      Text('کپی متن خلاصه'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'history',
+                  child: Row(
+                    children: [
+                      Icon(Icons.history_rounded, size: 18),
+                      SizedBox(width: 7),
+                      Text('تاریخچه نسخه‌ها'),
+                    ],
+                  ),
+                ),
+                // Only unsent drafts may be deleted; issued documents stay in
+                // the audit trail and are corrected via a new revision.
+                if (!_invoice.isLocked)
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: AppColors.danger,
+                        ),
+                        SizedBox(width: 7),
+                        Text(
+                          'حذف پیش‌فاکتور',
+                          style: TextStyle(color: AppColors.danger),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
       body: AppBackground(
@@ -975,44 +1019,84 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: SoftButton(
-                    key: const Key('preview-edit'),
-                    label: _invoice.status == 'draft'
-                        ? 'تکمیل و صدور'
-                        : 'ایجاد نسخه اصلاحی',
-                    icon: _invoice.status == 'draft'
-                        ? Icons.edit_outlined
-                        : Icons.difference_outlined,
-                    onPressed: _edit,
-                    height: 46,
+            if (readOnly)
+              // T1.6b / D-021: historical revision is view-only. Nothing here
+              // can edit, revise, copy, delete or upload it.
+              Container(
+                key: const Key('history-readonly-banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.blue400.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: AppColors.blue400.withValues(alpha: 0.35),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SoftButton(
-                    label: 'کپی و صدور جدید',
-                    icon: Icons.content_copy_rounded,
-                    onPressed: _copyAsNew,
-                    height: 46,
-                  ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 18,
+                      color: AppColors.silverBright,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'نمایش فقط‌خواندنی نسخهٔ تاریخی — این نسخه قابل ویرایش نیست؛ '
+                        'برای تغییر، از پیش‌نمایش نسخهٔ جاری «ایجاد نسخه اصلاحی» را بزنید.',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.silverBright,
+                          fontSize: 11,
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: Text(
-                'این سند پیش‌فاکتور است و سند مالیاتی محسوب نمی‌شود • قیمت‌ها Snapshot زمان صدور هستند',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppColors.textLow,
-                  fontSize: 9.2,
-                  height: 1.6,
+              )
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: SoftButton(
+                      key: const Key('preview-edit'),
+                      label: _invoice.status == 'draft'
+                          ? 'تکمیل و صدور'
+                          : 'ایجاد نسخه اصلاحی',
+                      icon: _invoice.status == 'draft'
+                          ? Icons.edit_outlined
+                          : Icons.difference_outlined,
+                      onPressed: _edit,
+                      height: 46,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SoftButton(
+                      label: 'کپی و صدور جدید',
+                      icon: Icons.content_copy_rounded,
+                      onPressed: _copyAsNew,
+                      height: 46,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: Text(
+                  'این سند پیش‌فاکتور است و سند مالیاتی محسوب نمی‌شود • قیمت‌ها Snapshot زمان صدور هستند',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.textLow,
+                    fontSize: 9.2,
+                    height: 1.6,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

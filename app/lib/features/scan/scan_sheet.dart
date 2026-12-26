@@ -118,7 +118,7 @@ class _ScanOptionsSheet extends ConsumerWidget {
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.textLow,
                       height: 1.6,
-                      fontSize: 10.3,
+                      fontSize: 10.5,
                     ),
                   ),
                 ),

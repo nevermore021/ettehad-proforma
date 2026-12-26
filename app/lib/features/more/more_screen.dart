@@ -22,7 +22,7 @@ class MoreScreen extends ConsumerWidget {
     final update = ref.watch(updateControllerProvider);
     final user = state.user;
     final unread = state.unreadNotifications;
-    final version = update.status?.currentVersion ?? '1.0.0';
+    final version = update.status?.currentVersion ?? '2.0.0';
     final ocrInstalled = models.ocrReady;
     final aiInstalled = models.localAiReady;
 
@@ -185,7 +185,7 @@ class MoreScreen extends ConsumerWidget {
                                             faDigits(unread),
                                             style: const TextStyle(
                                               fontFamily: 'Vazirmatn',
-                                              fontSize: 9.5,
+                                              fontSize: 10.5,
                                               fontWeight: FontWeight.w800,
                                               color: AppColors.navy900,
                                             ),
@@ -324,7 +324,7 @@ class MoreScreen extends ConsumerWidget {
                                             .labelSmall
                                             ?.copyWith(
                                               color: AppColors.textMid,
-                                              fontSize: 9.8,
+                                              fontSize: 10.5,
                                               height: 1.65,
                                             ),
                                       ),
@@ -368,7 +368,7 @@ class MoreScreen extends ConsumerWidget {
                                             .labelSmall
                                             ?.copyWith(
                                               color: AppColors.textLow,
-                                              fontSize: 9.5,
+                                              fontSize: 10.5,
                                               height: 1.55,
                                             ),
                                       ),
@@ -384,7 +384,7 @@ class MoreScreen extends ConsumerWidget {
                             label: 'خروج از حساب کاربری',
                             icon: Icons.logout_rounded,
                             color: AppColors.danger,
-                            height: 47,
+                            height: 48,
                             onPressed: logout,
                           ),
                           const SizedBox(height: 12),
@@ -395,7 +395,7 @@ class MoreScreen extends ConsumerWidget {
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
                                     color: AppColors.textLow,
-                                    fontSize: 9,
+                                    fontSize: 10.5,
                                     height: 1.65,
                                   ),
                             ),
@@ -465,7 +465,7 @@ class _MenuTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.textMid,
-                      fontSize: 9.7,
+                      fontSize: 10.5,
                       height: 1.55,
                     ),
                   ),

@@ -89,8 +89,10 @@ class _UpdateSheetState extends ConsumerState<_UpdateSheet> {
                         current.isEmpty
                             ? 'بررسی نسخه نصب‌شده…'
                             : 'نسخه فعلی: ${faDigits(current)} (ساخت ${faDigits(currentBuild)})',
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(color: AppColors.textMid, fontSize: 10),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textMid,
+                          fontSize: 10.5,
+                        ),
                       ),
                     ],
                   ),
@@ -305,7 +307,7 @@ class _UpdateSheetState extends ConsumerState<_UpdateSheet> {
                                   : 'در حال اتصال به سرور دانلود…',
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
-                                    fontSize: 9.5,
+                                    fontSize: 10.5,
                                     color: AppColors.textMid,
                                     height: 1.6,
                                   ),
@@ -329,7 +331,7 @@ class _UpdateSheetState extends ConsumerState<_UpdateSheet> {
                       Text(
                         'دانلود در پس‌زمینه ادامه دارد؛ فایل نیمه‌کاره در صورت قطع اتصال حفظ می‌شود و دفعه بعد از همان‌جا ادامه می‌یابد.',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          fontSize: 9.2,
+                          fontSize: 10.5,
                           color: AppColors.textLow,
                           height: 1.6,
                         ),
@@ -385,7 +387,7 @@ class _UpdateSheetState extends ConsumerState<_UpdateSheet> {
                 'امضای دیجیتال APK و SHA-256 فایل روی سرور بررسی می‌شود. در صورت بروز مشکل، نسخه‌های قبلی در صفحه انتشارات رسمی قابل دریافت هستند و داده‌های شما حذف نمی‌شود.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: 9.1,
+                  fontSize: 10.5,
                   color: AppColors.textLow,
                   height: 1.6,
                 ),

@@ -211,7 +211,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ? ''
                     : '${formatJalali(latest.createdAt, withTime: true)} • ${relativeTime(latest.createdAt)}',
                 style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: AppColors.textLow, fontSize: 9.8),
+                    ?.copyWith(color: AppColors.textLow, fontSize: 10.5),
               ),
               const SizedBox(height: 12),
               Container(
@@ -230,7 +230,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               const SizedBox(height: 12),
               GradientButton(
                 label: 'بستن',
-                height: 44,
+                height: 48,
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -348,7 +348,7 @@ class _NotificationCard extends StatelessWidget {
                     Text(
                       relativeTime(item.createdAt),
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(fontSize: 8.6, color: AppColors.textLow),
+                          ?.copyWith(fontSize: 10.5, color: AppColors.textLow),
                     ),
                   ],
                 ),
@@ -358,7 +358,7 @@ class _NotificationCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 10.3,
+                    fontSize: 10.5,
                     height: 1.65,
                     color: AppColors.textMid,
                   ),
@@ -369,7 +369,7 @@ class _NotificationCard extends StatelessWidget {
                     child: Text(
                       'خوانده نشده • برای مشاهده کامل و ثبت خوانده‌شدن لمس کنید',
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(fontSize: 8.7, color: color),
+                          ?.copyWith(fontSize: 10.5, color: color),
                     ),
                   ),
               ],

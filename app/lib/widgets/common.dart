@@ -249,20 +249,27 @@ class GlassCard extends StatelessWidget {
       border: Border.all(color: borderColor ?? AppColors.border, width: 1),
     );
     final content = Padding(padding: padding, child: child);
-    return DecoratedBox(
-      decoration: decoration,
-      child: Material(
-        color: Colors.transparent,
-        child: onTap == null
-            ? content
-            : InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(radius),
-                splashColor: AppColors.blue400.withValues(alpha: 0.10),
-                highlightColor: AppColors.blue400.withValues(alpha: 0.05),
-                child: clip ? content : content,
-              ),
-      ),
+    final body = Material(
+      color: Colors.transparent,
+      child: onTap == null
+          ? content
+          : InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(radius),
+              splashColor: AppColors.blue400.withValues(alpha: 0.10),
+              highlightColor: AppColors.blue400.withValues(alpha: 0.05),
+              child: clip ? content : content,
+            ),
+    );
+    // A tappable card is a button for assistive tech. `container` keeps the
+    // card's texts and the tap action in one focusable node.
+    if (onTap == null) {
+      return DecoratedBox(decoration: decoration, child: body);
+    }
+    return Semantics(
+      button: true,
+      container: true,
+      child: DecoratedBox(decoration: decoration, child: body),
     );
   }
 }
@@ -509,6 +516,7 @@ class AppChip extends StatelessWidget {
     this.onTap,
     this.color,
     this.dense = false,
+    this.minHeight,
   });
 
   final String label;
@@ -518,50 +526,71 @@ class AppChip extends StatelessWidget {
   final Color? color;
   final bool dense;
 
+  /// Optional minimum outer height. Use 48 for standalone touch targets;
+  /// leave null for compact chips that sit inside fixed-height picker strips
+  /// owned by the invoice screens (where growing the chip would clip).
+  final double? minHeight;
+
   @override
   Widget build(BuildContext context) {
+    final interactive = onTap != null;
     final tint = color ?? AppColors.blue400;
     final background = selected
         ? tint.withValues(alpha: 0.18)
         : AppColors.surface.withValues(alpha: 0.72);
     final border = selected ? tint.withValues(alpha: 0.65) : AppColors.border;
     final fg = selected ? AppColors.white : AppColors.textMid;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: EdgeInsets.symmetric(
-            horizontal: dense ? 10 : 12,
-            vertical: dense ? 7 : 9,
-          ),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: border, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: dense ? 15 : 17,
-                  color: selected ? tint : AppColors.textMid,
-                ),
-                const SizedBox(width: 5),
-              ],
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: fg,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: dense ? 11.2 : 12.2,
-                ),
+    final verticalPadding = dense ? 7.0 : 9.0;
+    final contentMinHeight = minHeight == null
+        ? 0.0
+        : (minHeight! - verticalPadding * 2).clamp(0.0, double.infinity);
+    return Semantics(
+      button: interactive,
+      selected: selected,
+      enabled: interactive ? true : null,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: EdgeInsets.symmetric(
+              horizontal: dense ? 10 : 12,
+              vertical: verticalPadding,
+            ),
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: border, width: 1),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: contentMinHeight),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(
+                      icon,
+                      size: dense ? 15 : 17,
+                      color: selected ? tint : AppColors.textMid,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: fg,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: dense ? 11.2 : 12.2,
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -611,7 +640,7 @@ class StatusBadge extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
-              fontSize: 10.2,
+              fontSize: 10.5,
             ),
           ),
         ],

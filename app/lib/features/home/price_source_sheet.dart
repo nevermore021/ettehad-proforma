@@ -124,7 +124,7 @@ Future<void> showPriceSourceSheet(BuildContext context, Catalog catalog) {
               SoftButton(
                 label: 'مشاهده فایل PDF اصلی منبع',
                 icon: Icons.open_in_new_rounded,
-                height: 44,
+                height: 48,
                 onPressed: () async {
                   final uri = Uri.tryParse(catalog.source.pdfUrl.trim());
                   if (uri == null) return;
@@ -146,7 +146,7 @@ Future<void> showPriceSourceSheet(BuildContext context, Catalog catalog) {
               'قیمت‌های این لیست از فایل رسمی بالا استخراج و بررسی شده‌اند. قیمت هر پیش‌فاکتور در زمان صدور ثبت (Snapshot) می‌شود و تغییرات بعدی لیست روی اسناد قبلی اثر ندارد.',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: AppColors.textLow,
-                fontSize: 9.4,
+                fontSize: 10.5,
                 height: 1.65,
               ),
             ),
@@ -173,7 +173,7 @@ Widget _row(
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: AppColors.textMid, fontSize: 10),
+                ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
           ),
         ),
         Expanded(

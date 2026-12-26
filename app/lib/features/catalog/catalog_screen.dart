@@ -420,9 +420,10 @@ class _BrandSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (brands.isEmpty) return const SkeletonBox(height: 42, radius: 14);
+    if (brands.isEmpty) return const SkeletonBox(height: 48, radius: 14);
     return SizedBox(
-      height: 42,
+      // 48 dp touch target for the brand chips (was 42).
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: brands.length,
@@ -439,6 +440,7 @@ class _BrandSelector extends StatelessWidget {
                 : Icons.hourglass_empty_rounded,
             selected: isSelected,
             color: tint,
+            minHeight: 48,
             onTap: () => onSelected(brand.slug),
           );
         },
@@ -582,7 +584,8 @@ class _CatalogBody extends StatelessWidget {
         // Catalog info strip
         GlassCard(
           onTap: onSourceTap,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          // 18 px icon row + 2 x 15 px keeps this tappable strip at 48 dp.
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 15),
           radius: 16,
           color: AppColors.surface.withValues(alpha: 0.65),
           child: Row(
@@ -600,7 +603,7 @@ class _CatalogBody extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: AppColors.silver,
-                    fontSize: 10.3,
+                    fontSize: 10.5,
                     height: 1.5,
                   ),
                 ),
@@ -615,9 +618,9 @@ class _CatalogBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        // Category chips
+        // Category chips (48 dp tall touch targets; was a 38 dp strip).
         SizedBox(
-          height: 38,
+          height: 48,
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
@@ -627,6 +630,7 @@ class _CatalogBody extends StatelessWidget {
                   label: 'همه (${faDigits(catalog.variantCount)})',
                   selected: categoryId == 'all',
                   dense: true,
+                  minHeight: 48,
                   onTap: () => onCategoryChanged('all'),
                 ),
               ),
@@ -638,6 +642,7 @@ class _CatalogBody extends StatelessWidget {
                         '${category.title.split('(').first.trim()} (${faDigits(category.variants.length)})',
                     selected: categoryId == category.id,
                     dense: true,
+                    minHeight: 48,
                     onTap: () => onCategoryChanged(category.id),
                   ),
                 ),
@@ -699,7 +704,7 @@ class _CatalogBody extends StatelessWidget {
                     Text(
                       '${faDigits(categoryHits.length)} سایز',
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(fontSize: 9.3, color: AppColors.textLow),
+                          ?.copyWith(fontSize: 10.5, color: AppColors.textLow),
                     ),
                   ],
                 ),
@@ -738,43 +743,50 @@ class _SortMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      tooltip: 'ترتیب نمایش',
-      initialValue: sort,
-      onSelected: onChanged,
-      color: AppColors.surfaceHigher,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      itemBuilder: (context) => const [
-        PopupMenuItem(value: 'relevance', child: Text('مرتب‌سازی: پیش‌فرض')),
-        PopupMenuItem(value: 'price_asc', child: Text('ارزان‌ترین قیمت')),
-        PopupMenuItem(value: 'price_desc', child: Text('گران‌ترین قیمت')),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
-          color: AppColors.surface.withValues(alpha: 0.7),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.swap_vert_rounded,
-              size: 15,
-              color: AppColors.textMid,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              sort == 'price_asc'
-                  ? 'ارزان‌ترین'
-                  : sort == 'price_desc'
-                  ? 'گران‌ترین'
-                  : 'پیش‌فرض',
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(fontSize: 10.3, color: AppColors.silver),
-            ),
-          ],
+    return Semantics(
+      button: true,
+      container: true,
+      child: PopupMenuButton<String>(
+        tooltip: 'ترتیب نمایش',
+        initialValue: sort,
+        onSelected: onChanged,
+        color: AppColors.surfaceHigher,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'relevance', child: Text('مرتب‌سازی: پیش‌فرض')),
+          PopupMenuItem(value: 'price_asc', child: Text('ارزان‌ترین قیمت')),
+          PopupMenuItem(value: 'price_desc', child: Text('گران‌ترین قیمت')),
+        ],
+        child: Container(
+          // Visual + hit height of the sort trigger is 48 dp (was ~28).
+          constraints: const BoxConstraints(minHeight: 48),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.border),
+            color: AppColors.surface.withValues(alpha: 0.7),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.swap_vert_rounded,
+                size: 15,
+                color: AppColors.textMid,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                sort == 'price_asc'
+                    ? 'ارزان‌ترین'
+                    : sort == 'price_desc'
+                    ? 'گران‌ترین'
+                    : 'پیش‌فرض',
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(fontSize: 10.5, color: AppColors.silver),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -851,7 +863,7 @@ class _VariantCard extends StatelessWidget {
                     child: Text(
                       'از ${variant.rangeFrom} تا ${variant.rangeTo}',
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(fontSize: 9.6, color: AppColors.textMid),
+                          ?.copyWith(fontSize: 10.5, color: AppColors.textMid),
                     ),
                   ),
                 if (variant.length != null && variant.length!.isNotEmpty)
@@ -860,7 +872,7 @@ class _VariantCard extends StatelessWidget {
                     child: Text(
                       'طول: ${variant.length}',
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(fontSize: 9.6, color: AppColors.textMid),
+                          ?.copyWith(fontSize: 10.5, color: AppColors.textMid),
                     ),
                   ),
                 const SizedBox(height: 6),
@@ -868,7 +880,7 @@ class _VariantCard extends StatelessWidget {
                   Text(
                     'قیمت ثبت نشده • استعلام کنید',
                     style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: AppColors.warning, fontSize: 10.3),
+                        ?.copyWith(color: AppColors.warning, fontSize: 10.5),
                   )
                 else
                   Wrap(
@@ -892,7 +904,7 @@ class _VariantCard extends StatelessWidget {
                           '${option.column.label}: ${formatNumber(option.price!)}',
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                                fontSize: 9.4,
+                                fontSize: 10.5,
                                 color: AppColors.goldText,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -906,7 +918,7 @@ class _VariantCard extends StatelessWidget {
                     child: Text(
                       '+ ${faDigits(prices.length - 3)} قیمت دیگر',
                       style: Theme.of(context).textTheme.labelSmall
-                          ?.copyWith(fontSize: 9, color: AppColors.textLow),
+                          ?.copyWith(fontSize: 10.5, color: AppColors.textLow),
                     ),
                   ),
               ],
@@ -1007,7 +1019,7 @@ class _VariantSheet extends ConsumerWidget {
             Text(
               '${catalog.listNo.trim().isEmpty ? 'بدون شماره لیست' : 'لیست ${catalog.listNo}'} • ${faDigits(catalog.sourceDate)} • واحد: ${category.unit}',
               style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: AppColors.textLow, fontSize: 10),
+                  ?.copyWith(color: AppColors.textLow, fontSize: 10.5),
             ),
             const SizedBox(height: 9),
             if (options.every((option) => option.price == null))
