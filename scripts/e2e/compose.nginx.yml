@@ -63,6 +63,11 @@ services:
       WORDPRESS_DB_USER: wordpress
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
+      # WORDPRESS_CONFIG_EXTRA is evaluated from env at runtime (not stored in
+      # wp-config.php), so the cli container needs the same define to resolve
+      # the shared outside-webroot private storage directory.
+      WORDPRESS_CONFIG_EXTRA: |
+        define('AZIN_PRIVATE_STORAGE_DIR', '/var/azin-private');
     volumes:
       - wp_data:/var/www/html
       - azin_private:/var/azin-private
