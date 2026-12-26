@@ -62,16 +62,22 @@ done
 check "$([ "$code" = "200" ] && echo 1 || echo 0)" "REST index reachable (HTTP $code)"
 
 wpcli plugin activate azin-proforma-api >/dev/null 2>&1 || true
+wpcli option update permalink_structure '/%postname%/' >/dev/null 2>&1 || true
+wpcli rewrite flush --hard >/dev/null 2>&1 || true
 active=$(wpcli plugin list --status=active --field=name 2>/dev/null | tr -d '\r')
 case "$active" in *azin-proforma-api*) ok "plugin azin-proforma-api active" ;; *) bad "plugin azin-proforma-api active" "$active" ;; esac
 
 wpcli user meta update admin azin_mobile 09120000009 >/dev/null 2>&1 || true
 
 request_token() {
-  local mobile="$1" name="$2" code resp
-  curl -fsS -X POST "$BASE_URL/wp-json/azin/v1/auth/request-code" \
+  local mobile="$1" name="$2" code resp rc
+  rc=$(curl -sS -m 15 -X POST "$BASE_URL/wp-json/azin/v1/auth/request-code" \
     -H 'Content-Type: application/json' \
-    -d "{\"mobile\":\"$mobile\",\"name\":\"$name\"}" >/dev/null
+    -d "{\"mobile\":\"$mobile\",\"name\":\"$name\"}")
+  if ! printf '%s' "$rc" | grep -q '"request_id"'; then
+    echo "request-code did not return a request_id for $mobile: $(printf '%s' "$rc" | head -c 300)" >&2
+    return 1
+  fi
   code=$(sql_scalar "SELECT code FROM wp_azin_otp_requests WHERE mobile='$mobile' ORDER BY id DESC LIMIT 1")
   if [ -z "$code" ]; then
     echo "no OTP for $mobile; eval-out=$(docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli eval 'global $wpdb; echo "rows=" . $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}azin_otp_requests");' 2>&1 | tr -d '\r\n')" >&2
