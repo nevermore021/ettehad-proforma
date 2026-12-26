@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
+import '../../core/services/size_engine.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
@@ -67,17 +68,26 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
               .title;
     final rows = <_CompareRow>[];
     if (selectedCategory != null) {
-      final sizes = <String>{};
+      // Group variants by the size engine's normalised key (not by the raw
+      // printed text) so mathematically equivalent spellings/units are
+      // compared together. The raw size of the first variant in each group is
+      // kept as the display label; conversion/near-nominal groups are never
+      // merged silently because their normalised keys differ.
+      final groups = <String, List<String>>{};
       for (final catalog in catalogs) {
         for (final category in catalog.categories.where(
           (c) => c.id == selectedCategory,
         )) {
           for (final variant in category.variants) {
-            sizes.add(variant.size);
+            final key = parseSize(variant.size).normalizedKey;
+            final groupKey = key.isEmpty ? variant.size : key;
+            groups.putIfAbsent(groupKey, () => <String>[]).add(variant.size);
           }
         }
       }
-      for (final size in sizes) {
+      for (final entry in groups.entries) {
+        final groupKey = entry.key;
+        final representative = entry.value.first;
         final prices = <String, _ComparePrice>{};
         for (final brand in withData) {
           final catalog = state.catalogs[brand.slug]!;
@@ -85,7 +95,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
               .where((c) => c.id == selectedCategory)
               .firstOrNull;
           final variant = category?.variants
-              .where((v) => v.size == size)
+              .where((v) {
+                final k = parseSize(v.size).normalizedKey;
+                return (k.isEmpty ? v.size : k) == groupKey;
+              })
               .firstOrNull;
           if (variant != null && variant.minPrice != null) {
             prices[brand.slug] = _ComparePrice(
@@ -96,7 +109,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
           }
         }
         if (prices.isNotEmpty)
-          rows.add(_CompareRow(size: size, prices: prices));
+          rows.add(_CompareRow(size: representative, prices: prices));
       }
       rows.sort((a, b) {
         final pa = a.prices.values
