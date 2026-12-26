@@ -22,6 +22,10 @@ bad()  { FAIL=$((FAIL + 1)); echo "FAIL $1 ${2:-}"; }
 check() { if [ "$1" = "1" ]; then ok "$2"; else bad "$2" "${3:-}"; fi; }
 
 wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
+sql_scalar() {
+  docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps -e E2E_SQL="$1" --entrypoint wp cli \
+    eval 'global $wpdb; echo (string) $wpdb->get_var(getenv("E2E_SQL"));' | tr -d '\r\n '
+}
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
 
@@ -67,7 +71,7 @@ request_token() {
   curl -fsS -X POST "$BASE_URL/wp-json/azin/v1/auth/request-code" \
     -H 'Content-Type: application/json' \
     -d "{\"mobile\":\"$mobile\",\"name\":\"$name\"}" >/dev/null
-  code=$(wpcli db query "SELECT code FROM wp_azin_otp_requests WHERE mobile='$mobile' ORDER BY id DESC LIMIT 1" --skip-column-names | tr -d '\r\n ')
+  code=$(sql_scalar "SELECT code FROM wp_azin_otp_requests WHERE mobile='$mobile' ORDER BY id DESC LIMIT 1")
   if [ -z "$code" ]; then echo "no OTP for $mobile" >&2; return 1; fi
   resp=$(curl -fsS -X POST "$BASE_URL/wp-json/azin/v1/auth/verify-code" \
     -H 'Content-Type: application/json' \
@@ -97,7 +101,7 @@ REPORT_JSON=$(curl -fsS -X POST "$BASE_URL/wp-json/azin/v1/reports" \
 REPORT_ID=$(printf '%s' "$REPORT_JSON" | json_get "d['id']")
 check "$([ "${REPORT_ID:-0}" -gt 0 ] && echo 1 || echo 0)" "report created with image (id=$REPORT_ID)" "$REPORT_JSON"
 
-IMAGE_PATH=$(wpcli db query "SELECT image_path FROM wp_azin_user_reports WHERE id=$REPORT_ID" --skip-column-names | tr -d '\r\n ')
+IMAGE_PATH=$(sql_scalar "SELECT image_path FROM wp_azin_user_reports WHERE id=$REPORT_ID")
 case "$IMAGE_PATH" in
   private-reports/*) ok "new report image uses outside-webroot storage key ($IMAGE_PATH)" ;;
   *) bad "new report image uses outside-webroot storage key" "got [$IMAGE_PATH]" ;;

@@ -34,6 +34,11 @@ function wpCli(args) {
   return execFileSync('bash', ['-lc', `${WP_CMD} ${args}`], { encoding: 'utf8' }).trim();
 }
 
+function wpEval(code) {
+  const b64 = Buffer.from(code, 'utf8').toString('base64');
+  return wpCli(`eval 'eval(base64_decode("${b64}"));'`);
+}
+
 async function call(method, path, { token, body, headers: extra, form } = {}) {
   const headers = { Accept: 'application/json', ...(extra || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -53,7 +58,7 @@ async function call(method, path, { token, body, headers: extra, form } = {}) {
 async function tokenFor(mobile, name) {
   const rc = await call('POST', '/auth/request-code', { body: { mobile, name } });
   if (rc.status !== 200) throw new Error(`request-code ${rc.status}: ${rc.text.slice(0, 200)}`);
-  const code = wpCli(`db query "SELECT code FROM wp_azin_otp_requests WHERE mobile='${mobile}' ORDER BY id DESC LIMIT 1" --skip-column-names`).replace(/\s+/g, '');
+  const code = wpEval(`global $wpdb; echo (string) $wpdb->get_var("SELECT code FROM {$wpdb->prefix}azin_otp_requests WHERE mobile='${mobile}' ORDER BY id DESC LIMIT 1");`).replace(/\s+/g, '');
   if (!code) throw new Error(`no OTP row for ${mobile}`);
   const vc = await call('POST', '/auth/verify-code', { body: { mobile, code } });
   if (vc.status !== 200 || !vc.data?.token) throw new Error(`verify-code ${vc.status}: ${vc.text.slice(0, 200)}`);
@@ -105,7 +110,7 @@ async function main() {
   const adminList = await call('GET', '/reports', { token: adminToken });
   check('admin report list includes new report', adminList.status === 200 && (adminList.data?.items || []).some((r) => Number(r.id) === reportId), `status=${adminList.status}`);
 
-  const imgRow = wpCli(`db query "SELECT image_path FROM wp_azin_user_reports WHERE id=${reportId}" --skip-column-names`).replace(/\s+/g, '');
+  const imgRow = wpEval(`global $wpdb; echo (string) $wpdb->get_var("SELECT image_path FROM {$wpdb->prefix}azin_user_reports WHERE id=${reportId}");`).replace(/\s+/g, '');
   check('report image stored outside web root (private-reports/<name>)', imgRow.startsWith('private-reports/'), `path=${imgRow}`);
   const imgName = imgRow.split('/').pop();
   for (const url of [

@@ -25,6 +25,9 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL $1 ${2:-}"; }
 check() { if [ "$1" = "1" ]; then ok "$2"; else bad "$2" "${3:-}"; fi; }
 
 wpc() { wp --path="$WP_DIR" --allow-root "$@"; }
+sql_scalar() { E2E_SQL="$1" wpc eval 'global $wpdb; echo (string) $wpdb->get_var(getenv("E2E_SQL"));' | tr -d '\r\n '; }
+sql_lines() { E2E_SQL="$1" wpc eval 'global $wpdb; foreach ((array) $wpdb->get_col(getenv("E2E_SQL")) as $v) { echo $v . "\n"; }'; }
+sql_exec() { E2E_SQL="$1" wpc eval 'global $wpdb; $wpdb->query(getenv("E2E_SQL"));'; }
 
 echo "== Install WordPress =="
 mkdir -p "$WP_DIR"
@@ -50,7 +53,7 @@ wpc plugin activate "$PLUGIN_SLUG" >/dev/null
 OLD_DB_VER=$(wpc option get azin_db_version 2>/dev/null | tr -d '\r\n ')
 OLD_PLUGIN_VER=$(wpc eval 'echo defined("AZIN_PROFORMA_VERSION") ? AZIN_PROFORMA_VERSION : "";' | tr -d '\r\n')
 check "$([ "$OLD_DB_VER" = "1.1.0" ] && echo 1 || echo 0)" "legacy plugin activated with azin_db_version=1.1.0 (got $OLD_DB_VER, plugin $OLD_PLUGIN_VER)"
-OLD_TABLES=$(wpc db query "SHOW TABLES LIKE 'wp_azin_%'" --skip-column-names | wc -l | tr -d ' ')
+OLD_TABLES=$(sql_lines "SHOW TABLES LIKE 'wp_azin_%'" | wc -l | tr -d ' ')
 check "$([ "$OLD_TABLES" -ge 6 ] && echo 1 || echo 0)" "legacy schema created $OLD_TABLES azin tables"
 
 echo "== Seed legacy data (customer + issued invoice) =="
@@ -93,11 +96,11 @@ echo $ok ? "seeded" : "seed_failed:" . $wpdb->last_error;
 grep -q "seeded" /tmp/seed.out && ok "legacy invoice row inserted with v1.1.0 schema" || { echo "cannot seed legacy invoice"; exit 1; }
 
 INV_HASH_QUERY="SELECT MD5(CONCAT_WS('|',id,user_id,number,status,customer_name,customer_phone,customer_address,subtotal,total,items_json,created_at)) FROM wp_azin_invoices WHERE number='AZ-20261001-0001'"
-BEFORE_INV_HASH=$(wpc db query "$INV_HASH_QUERY" --skip-column-names | tr -d '\r\n ')
+BEFORE_INV_HASH=$(sql_scalar "$INV_HASH_QUERY")
 INV_META_QUERY="SELECT MD5(CONCAT_WS('|',discount_amount,shipping,tax_percent,tax_amount,notes,valid_until,meta_json)) FROM wp_azin_invoices WHERE number='AZ-20261001-0001'"
-BEFORE_META_HASH=$(wpc db query "$INV_META_QUERY" --skip-column-names | tr -d '\r\n ')
+BEFORE_META_HASH=$(sql_scalar "$INV_META_QUERY")
 BEFORE_USERS=$(wpc user list --format=count | tr -d '\r\n ')
-BEFORE_INVOICES=$(wpc db query "SELECT COUNT(*) FROM wp_azin_invoices" --skip-column-names | tr -d '\r\n ')
+BEFORE_INVOICES=$(sql_scalar "SELECT COUNT(*) FROM wp_azin_invoices")
 echo "before: invoice_hash=$BEFORE_INV_HASH meta_hash=$BEFORE_META_HASH users=$BEFORE_USERS invoices=$BEFORE_INVOICES"
 
 echo "== Backup DB + uploads =="
@@ -115,18 +118,18 @@ cp -R backend/wordpress-plugin "$PLUGIN_DIR"
 UPGRADED_DB_VER=$(wpc eval 'Azin_DB::maybe_upgrade(); echo get_option("azin_db_version");' | tr -d '\r\n')
 check "$([ "$UPGRADED_DB_VER" = "2.1.0" ] && echo 1 || echo 0)" "maybe_upgrade brings DB to 2.1.0 (got $UPGRADED_DB_VER)"
 
-TABLES=$(wpc db query "SHOW TABLES LIKE 'wp_azin_%'" --skip-column-names | tr -d '\r')
+TABLES=$(sql_lines "SHOW TABLES LIKE 'wp_azin_%'" | tr -d '\r')
 for t in user_reports lab_samples lab_runs price_versions orders order_status_history; do
   case "$TABLES" in *"wp_azin_$t"*) ok "new table wp_azin_$t exists" ;; *) bad "new table wp_azin_$t exists" ;; esac
 done
-COLS=$(wpc db query "SHOW COLUMNS FROM wp_azin_invoices" --skip-column-names | awk '{print $1}' | tr '\n' ' ')
+COLS=$(sql_lines "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wp_azin_invoices'" | tr '\n' ' ')
 case "$COLS" in *revision*) ok "invoice revision column added" ;; *) bad "invoice revision column added" ;; esac
 case "$COLS" in *root_invoice_id*) ok "invoice root_invoice_id column added" ;; *) bad "invoice root_invoice_id column added" ;; esac
 
-AFTER_INV_HASH=$(wpc db query "$INV_HASH_QUERY" --skip-column-names | tr -d '\r\n ')
-AFTER_META_HASH=$(wpc db query "$INV_META_QUERY" --skip-column-names | tr -d '\r\n ')
+AFTER_INV_HASH=$(sql_scalar "$INV_HASH_QUERY")
+AFTER_META_HASH=$(sql_scalar "$INV_META_QUERY")
 AFTER_USERS=$(wpc user list --format=count | tr -d '\r\n ')
-AFTER_INVOICES=$(wpc db query "SELECT COUNT(*) FROM wp_azin_invoices" --skip-column-names | tr -d '\r\n ')
+AFTER_INVOICES=$(sql_scalar "SELECT COUNT(*) FROM wp_azin_invoices")
 check "$([ "$AFTER_INV_HASH" = "$BEFORE_INV_HASH" ] && echo 1 || echo 0)" "legacy invoice core fields unchanged after upgrade"
 check "$([ "$AFTER_META_HASH" = "$BEFORE_META_HASH" ] && echo 1 || echo 0)" "legacy invoice money/notes/meta unchanged after upgrade"
 check "$([ "$AFTER_USERS" = "$BEFORE_USERS" ] && echo 1 || echo 0)" "user count unchanged ($BEFORE_USERS -> $AFTER_USERS)"
@@ -134,29 +137,29 @@ check "$([ "$AFTER_INVOICES" = "$BEFORE_INVOICES" ] && echo 1 || echo 0)" "invoi
 check "$(wpc user get legacy_customer --field=user_login 2>/dev/null | grep -q legacy_customer && echo 1 || echo 0)" "legacy customer login still works"
 MOBILE=$(wpc user meta get legacy_customer azin_mobile | tr -d '\r\n ')
 check "$([ "$MOBILE" = "09121110001" ] && echo 1 || echo 0)" "legacy user meta intact"
-ROW=$(wpc eval '$r=$wpdb->get_row("SELECT number,total,customer_name,revision,root_invoice_id,status FROM wp_azin_invoices WHERE number=\"AZ-20261001-0001\""); echo $r->number."|".$r->total."|".$r->customer_name."|rev=".$r->revision."|root=".$r->root_invoice_id."|".$r->status;' | tr -d '\r\n')
+ROW=$(wpc eval 'global $wpdb; $r=$wpdb->get_row("SELECT number,total,customer_name,revision,root_invoice_id,status FROM wp_azin_invoices WHERE number=\"AZ-20261001-0001\""); echo $r->number."|".$r->total."|".$r->customer_name."|rev=".$r->revision."|root=".$r->root_invoice_id."|".$r->status;' | tr -d '\r\n')
 echo "migrated row: $ROW"
 case "$ROW" in "AZ-20261001-0001|327000|مشتری قدیمی|"*) ok "migrated invoice readable with new columns" ;; *) bad "migrated invoice readable with new columns" "$ROW" ;; esac
 
 echo "== Idempotency: second maybe_upgrade must not duplicate/change data =="
 wpc eval 'Azin_DB::maybe_upgrade(); echo get_option("azin_db_version");' >/dev/null
-SECOND_INV_HASH=$(wpc db query "$INV_HASH_QUERY" --skip-column-names | tr -d '\r\n ')
-SECOND_INVOICES=$(wpc db query "SELECT COUNT(*) FROM wp_azin_invoices" --skip-column-names | tr -d '\r\n ')
+SECOND_INV_HASH=$(sql_scalar "$INV_HASH_QUERY")
+SECOND_INVOICES=$(sql_scalar "SELECT COUNT(*) FROM wp_azin_invoices")
 check "$([ "$SECOND_INV_HASH" = "$BEFORE_INV_HASH" ] && echo 1 || echo 0)" "second maybe_upgrade leaves invoice unchanged"
 check "$([ "$SECOND_INVOICES" = "$BEFORE_INVOICES" ] && echo 1 || echo 0)" "second maybe_upgrade does not duplicate rows"
 
 echo "== Mutate data, then restore DB + uploads backup =="
-wpc db query "UPDATE wp_azin_invoices SET total=1, customer_name='CORRUPTED' WHERE number='AZ-20261001-0001'"
-wpc db query "DELETE FROM wp_azin_notifications"
+sql_exec "UPDATE wp_azin_invoices SET total=1, customer_name='CORRUPTED' WHERE number='AZ-20261001-0001'"
+sql_exec "DELETE FROM wp_azin_notifications"
 rm -f "$SONG_MARKER"
-MUTATED_TOTAL=$(wpc db query "SELECT total FROM wp_azin_invoices WHERE number='AZ-20261001-0001'" --skip-column-names | tr -d '\r\n ')
+MUTATED_TOTAL=$(sql_scalar "SELECT total FROM wp_azin_invoices WHERE number='AZ-20261001-0001'")
 check "$([ "$MUTATED_TOTAL" = "1" ] && echo 1 || echo 0)" "mutation applied (total=$MUTATED_TOTAL)"
 
 wpc db import /tmp/azin-backup.sql --quiet
 tar -xzf /tmp/azin-uploads-backup.tar.gz -C "$WP_DIR/wp-content"
-RESTORED_TOTAL=$(wpc db query "SELECT total FROM wp_azin_invoices WHERE number='AZ-20261001-0001'" --skip-column-names | tr -d '\r\n ')
-RESTORED_NAME=$(wpc eval '$r=$wpdb->get_row("SELECT customer_name FROM wp_azin_invoices WHERE number=\"AZ-20261001-0001\""); echo $r ? $r->customer_name : "";' | tr -d '\r\n')
-RESTORED_HASH=$(wpc db query "$INV_HASH_QUERY" --skip-column-names | tr -d '\r\n ')
+RESTORED_TOTAL=$(sql_scalar "SELECT total FROM wp_azin_invoices WHERE number='AZ-20261001-0001'")
+RESTORED_NAME=$(wpc eval 'global $wpdb; $r=$wpdb->get_row("SELECT customer_name FROM wp_azin_invoices WHERE number=\"AZ-20261001-0001\""); echo $r ? $r->customer_name : "";' | tr -d '\r\n')
+RESTORED_HASH=$(sql_scalar "$INV_HASH_QUERY")
 check "$([ "$RESTORED_TOTAL" = "327000" ] && echo 1 || echo 0)" "restore recovers invoice total (got $RESTORED_TOTAL)"
 check "$([ "$RESTORED_NAME" = "مشتری قدیمی" ] && echo 1 || echo 0)" "restore recovers invoice customer name"
 check "$([ "$RESTORED_HASH" = "$BEFORE_INV_HASH" ] && echo 1 || echo 0)" "restore recovers exact invoice row hash"
@@ -165,7 +168,7 @@ test -f "$SONG_MARKER" && ok "restore recovers uploads file" || bad "restore rec
 # The restored DB is the 1.1.0 backup; current plugin code auto-upgrades it.
 RESTORED_DB_VER=$(wpc eval 'Azin_DB::maybe_upgrade(); echo get_option("azin_db_version");' | tr -d '\r\n')
 check "$([ "$RESTORED_DB_VER" = "2.1.0" ] && echo 1 || echo 0)" "restored 1.1.0 DB upgrades cleanly to 2.1.0 again (got $RESTORED_DB_VER)"
-FINAL_HASH=$(wpc db query "$INV_HASH_QUERY" --skip-column-names | tr -d '\r\n ')
+FINAL_HASH=$(sql_scalar "$INV_HASH_QUERY")
 check "$([ "$FINAL_HASH" = "$BEFORE_INV_HASH" ] && echo 1 || echo 0)" "restored+upgraded invoice hash still matches original"
 
 echo
