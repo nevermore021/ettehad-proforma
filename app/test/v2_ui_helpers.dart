@@ -233,6 +233,8 @@ class FakeAppController extends AppController {
 
   final AppState _initial;
   int leadSubmissions = 0;
+  final List<Map<String, Object?>> reportSubmissions = <Map<String, Object?>>[];
+  Object? submitReportError;
 
   void setState(AppState next) => state = next;
 
@@ -279,6 +281,35 @@ class FakeAppController extends AppController {
       status: 'pending',
       message: 'درخواست شما ثبت شد؛ همکاران ما پس از بررسی ارتباط می‌گیرند.',
     );
+  }
+
+  @override
+  Future<int> submitReport({
+    required String errorType,
+    required String description,
+    String page = '',
+    String expected = '',
+    Map<String, dynamic>? technical,
+    Object? ocrOutput,
+    List<int>? imageBytes,
+    String? imageFilename,
+    String? imageMime,
+    bool consentToDataset = false,
+  }) async {
+    if (submitReportError != null) throw submitReportError!;
+    reportSubmissions.add(<String, Object?>{
+      'error_type': errorType,
+      'description': description,
+      'page': page,
+      'expected': expected,
+      'technical': technical,
+      'ocr_output': ocrOutput,
+      'image_bytes': imageBytes?.length ?? 0,
+      'image_name': imageFilename,
+      'image_mime': imageMime,
+      'consent': consentToDataset,
+    });
+    return 42;
   }
 }
 

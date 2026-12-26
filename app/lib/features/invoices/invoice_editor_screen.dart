@@ -12,6 +12,7 @@ import '../../core/services/invoice_parser.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 import 'catalog_picker.dart';
 import 'invoice_preview_screen.dart';
 
@@ -429,6 +430,7 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
           ),
         ),
         actions: [
+          const ReportIssueAction(page: '/invoice-editor'),
           Padding(
             padding: const EdgeInsets.only(left: 12, right: 2),
             child: Center(

@@ -8,6 +8,7 @@ import '../../core/services/model_manager.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 
 class ModelsScreen extends ConsumerWidget {
   const ModelsScreen({super.key});
@@ -96,6 +97,7 @@ class ModelsScreen extends ConsumerWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: const [ReportIssueAction(page: '/models')],
       ),
       body: AppBackground(
         child: ListView(

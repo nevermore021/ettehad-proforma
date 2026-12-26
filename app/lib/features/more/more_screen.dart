@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../leads/lead_screen.dart';
 import '../models/models_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../reports/report_issue_sheet.dart';
 import '../update/update_sheet.dart';
 import 'about_screen.dart';
 
@@ -258,6 +259,18 @@ class MoreScreen extends ConsumerWidget {
                                         )
                                       : null,
                                   onTap: () => showUpdateSheet(context, ref),
+                                ),
+                                _divider(),
+                                _MenuTile(
+                                  key: const Key('more-report'),
+                                  icon: Icons.bug_report_outlined,
+                                  title: 'گزارش خطا و مشکل',
+                                  subtitle: 'ارسال مشکل با امکان پیوست تصویر به پشتیبانی',
+                                  tint: AppColors.danger,
+                                  onTap: () => showReportIssueSheet(
+                                    context,
+                                    page: '/more',
+                                  ),
                                 ),
                                 _divider(),
                                 _MenuTile(

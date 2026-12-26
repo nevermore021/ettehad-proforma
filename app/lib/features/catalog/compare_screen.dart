@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 
 class CompareScreen extends ConsumerStatefulWidget {
   const CompareScreen({super.key});
@@ -115,6 +116,7 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
             ScreenHeader(
               title: 'مقایسه قیمت برندها',
               subtitle: 'مقایسه ارزان‌ترین قیمت ثبت‌شده هر سایز در برندهای دارای لیست تأییدشده',
+              trailing: const ReportIssueAction(page: '/compare'),
               leading: IconButton(
                 tooltip: 'بازگشت',
                 onPressed: () => Navigator.of(context).pop(),

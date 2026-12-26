@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../home/home_screen.dart' show InvoiceListCard;
+import '../reports/report_issue_sheet.dart';
 import 'invoice_editor_screen.dart';
 import 'invoice_preview_screen.dart';
 
@@ -121,29 +122,35 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                       ScreenHeader(
                         title: 'پیش‌فاکتورها',
                         subtitle: 'تاریخچه، ویرایش و دریافت مجدد PDF پیش‌فاکتورهای شما',
-                        trailing: IconButton(
-                          key: const Key('invoices-refresh'),
-                          tooltip: 'همگام‌سازی',
-                          onPressed: state.refreshing ? null : _refresh,
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.surface.withValues(
-                              alpha: 0.8,
-                            ),
-                            side: const BorderSide(color: AppColors.border),
-                          ),
-                          icon: state.refreshing
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.blue300,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.sync_rounded,
-                                  color: AppColors.blue300,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const Key('invoices-refresh'),
+                              tooltip: 'همگام‌سازی',
+                              onPressed: state.refreshing ? null : _refresh,
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.surface.withValues(
+                                  alpha: 0.8,
                                 ),
+                                side: const BorderSide(color: AppColors.border),
+                              ),
+                              icon: state.refreshing
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.blue300,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.sync_rounded,
+                                      color: AppColors.blue300,
+                                    ),
+                            ),
+                            const ReportIssueAction(page: '/invoices'),
+                          ],
                         ),
                       ),
                       Padding(

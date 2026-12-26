@@ -181,6 +181,42 @@ class AzinApi {
     });
   }
 
+  /// Multipart POST with text fields and an optional binary file.
+  ///
+  /// Used by the user report center (`POST /reports` with an optional
+  /// screenshot). The response is decoded exactly like [post].
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    Map<String, String> fields = const {},
+    List<int>? fileBytes,
+    String fileField = 'image',
+    String filename = 'report.jpg',
+    String? fileMime,
+    String? token,
+    Duration? timeout,
+  }) async {
+    return _guard(() async {
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..headers.addAll(_headers(token, json: false))
+        ..fields.addAll(fields);
+      if (fileBytes != null && fileBytes.isNotEmpty) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: filename,
+            contentType: fileMime == null ? null : MediaType.parse(fileMime),
+          ),
+        );
+      }
+      final streamed = await _client
+          .send(request)
+          .timeout(timeout ?? const Duration(seconds: 60));
+      final response = await http.Response.fromStream(streamed);
+      return _decode(response);
+    });
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();

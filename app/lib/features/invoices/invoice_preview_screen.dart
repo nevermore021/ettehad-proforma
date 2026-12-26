@@ -14,6 +14,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 import 'invoice_editor_screen.dart';
 
 class InvoicePreviewScreen extends ConsumerStatefulWidget {
@@ -474,6 +475,7 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
           ),
         ),
         actions: [
+          ReportIssueAction(page: '/invoice-preview/${invoice.id}'),
           // T1.6b / D-021: an older revision is opened read-only — no copy,
           // no new revision, no delete, no share of a historical version.
           if (!readOnly)

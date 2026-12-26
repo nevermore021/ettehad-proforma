@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/catalog_search.dart';
 import '../../core/utils/catalog_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
@@ -66,13 +67,12 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
     final catalogBrands = state.brands
         .where((b) => b.hasPriceList)
         .toList(growable: false);
-    final hits = catalog == null
-        ? const <CatalogHit>[]
-        : searchCatalog(
-            catalog,
-            _query,
-            categoryId: _categoryId,
-          ).where((hit) => hit.variant.hasAnyPrice).toList(growable: false);
+    final smart = catalog == null
+        ? null
+        : smartSearchCatalog(catalog, _query, categoryId: _categoryId);
+    final hits = (smart?.hits ?? const <CatalogSmartHit>[])
+        .where((entry) => entry.hit.variant.hasAnyPrice)
+        .toList(growable: false);
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -105,7 +105,7 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 color: AppColors.textMid,
-                                fontSize: 10,
+                                fontSize: 10.5,
                               ),
                         ),
                       ],
@@ -181,6 +181,32 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                 ),
               ),
             ),
+            if (smart?.sizeNote != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+                child: Row(
+                  key: const Key('picker-size-note'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.straighten_rounded,
+                      size: 15,
+                      color: AppColors.blue200,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        smart!.sizeNote!,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.blue200,
+                          fontSize: 10.5,
+                          height: 1.55,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (catalog == null)
               const Expanded(
                 child: Center(
@@ -260,7 +286,8 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                         padding: const EdgeInsets.fromLTRB(18, 4, 18, 16),
                         itemCount: hits.length,
                         itemBuilder: (context, index) {
-                          final hit = hits[index];
+                          final smartHit = hits[index];
+                          final hit = smartHit.hit;
                           final key = '${hit.category.id}:${hit.variant.id}';
                           final expanded = _expandedVariantKey == key;
                           final options =
@@ -309,6 +336,30 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                                                         fontSize: 12.2,
                                                       ),
                                                 ),
+                                                if (_query.trim().isNotEmpty)
+                                                  Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                          top: 2,
+                                                        ),
+                                                    child: Text(
+                                                      'دلیل تطبیق: ${smartHit.reason}',
+                                                      style: Theme.of(context)
+                                                          .textTheme
+                                                          .labelSmall
+                                                          ?.copyWith(
+                                                            fontSize: 10.5,
+                                                            height: 1.5,
+                                                            color:
+                                                                smartHit
+                                                                    .needsConfirmation
+                                                                ? AppColors
+                                                                      .warning
+                                                                : AppColors
+                                                                      .textLow,
+                                                          ),
+                                                    ),
+                                                  ),
                                                 const SizedBox(height: 3),
                                                 Text(
                                                   options

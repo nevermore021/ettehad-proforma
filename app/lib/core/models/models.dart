@@ -707,6 +707,7 @@ List<CatalogHit> searchCatalog(
       final priceLabels = category.columns.map((c) => c.label).join(' ');
       final haystack = normalizeSearch(
         '${category.title} ${category.titleEn} ${category.group} '
+        '${variant.code} '
         '${variant.size} ${variant.rangeFrom ?? ''} ${variant.rangeTo ?? ''} '
         '${variant.id.replaceAll('-', ' ')} $priceLabels',
       );
@@ -736,6 +737,12 @@ List<CatalogHit> searchCatalog(
           score += tokenScore;
         }
         if (!allMatch) continue;
+      }
+      if (normalizedQuery.isNotEmpty &&
+          variant.code.trim().isNotEmpty &&
+          normalizeSearch(variant.code) == normalizedQuery) {
+        // Requirement 7.3: an exact printed product code always ranks first.
+        score += 5;
       }
       if (variant.hasAnyPrice) score += 1;
       hits.add(CatalogHit(category: category, variant: variant));

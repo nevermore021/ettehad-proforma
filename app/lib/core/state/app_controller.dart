@@ -1053,6 +1053,90 @@ class AppController extends StateNotifier<AppState> {
     );
   }
 
+  /// Submit a user report to the report center (`POST /reports`).
+  ///
+  /// The server stamps user_id / status / timestamps; the client only sends
+  /// the type, description, optional expected text, technical context, the
+  /// optional screenshot and the explicit dataset-consent flag. Never include
+  /// secrets or tokens in [technical]. Returns the new report id.
+  Future<int> submitReport({
+    required String errorType,
+    required String description,
+    String page = '',
+    String expected = '',
+    Map<String, dynamic>? technical,
+    Object? ocrOutput,
+    List<int>? imageBytes,
+    String? imageFilename,
+    String? imageMime,
+    bool consentToDataset = false,
+  }) async {
+    final token = _token;
+    if (token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای ثبت گزارش ابتدا وارد حساب کاربری شوید.',
+        statusCode: 401,
+      );
+    }
+    final desc = description.trim();
+    if (desc.length < 3) {
+      throw ApiException(
+        'invalid_report',
+        'توضیح مشکل را کامل‌تر بنویسید.',
+        statusCode: 400,
+      );
+    }
+    final body = <String, dynamic>{
+      'error_type': errorType,
+      'description': desc,
+      'page': page.trim(),
+      if (expected.trim().isNotEmpty) 'expected': expected.trim(),
+      'consent_to_dataset': consentToDataset,
+      if (technical != null && technical.isNotEmpty)
+        'technical_json': technical,
+      if (ocrOutput != null) 'ocr_output_json': ocrOutput,
+    };
+    final hasImage = imageBytes != null && imageBytes.isNotEmpty;
+    final Map<String, dynamic> json;
+    if (hasImage) {
+      final fields = <String, String>{
+        'error_type': errorType,
+        'description': desc,
+        'page': page.trim(),
+        if (expected.trim().isNotEmpty) 'expected': expected.trim(),
+        'consent_to_dataset': consentToDataset ? '1' : '0',
+        if (technical != null && technical.isNotEmpty)
+          'technical_json': jsonEncode(technical),
+        if (ocrOutput != null) 'ocr_output_json': jsonEncode(ocrOutput),
+      };
+      json = await _api.postMultipart(
+        'reports',
+        fields: fields,
+        fileBytes: imageBytes,
+        filename: imageFilename ?? 'report.jpg',
+        fileMime: imageMime,
+        token: token,
+      );
+    } else {
+      json = await _api.post(
+        'reports',
+        token: token,
+        body: body,
+        timeout: const Duration(seconds: 45),
+      );
+    }
+    final id = _asInt(json['id']);
+    if (id <= 0) {
+      throw ApiException(
+        'invalid_report',
+        'پذیرش گزارش از طرف سرور تأیید نشد. لطفاً بعداً دوباره تلاش کنید.',
+        statusCode: 500,
+      );
+    }
+    return id;
+  }
+
   Future<void> refreshNotifications() async {
     if (state.user == null) return;
     await _fetchNotificationsQuietly(state.user!.id);

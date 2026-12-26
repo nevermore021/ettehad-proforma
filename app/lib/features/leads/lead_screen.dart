@@ -9,6 +9,7 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 
 class LeadScreen extends ConsumerStatefulWidget {
   const LeadScreen({super.key, this.initialBrand});
@@ -120,6 +121,7 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: const [ReportIssueAction(page: '/lead')],
       ),
       body: AppBackground(
         child: _result != null

@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -97,6 +98,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             onPressed: _refresh,
             icon: const Icon(Icons.refresh_rounded, color: AppColors.blue300),
           ),
+          const ReportIssueAction(page: '/notifications'),
         ],
       ),
       body: AppBackground(

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -39,6 +40,7 @@ class AboutScreen extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: const [ReportIssueAction(page: '/about')],
       ),
       body: AppBackground(
         child: ListView(

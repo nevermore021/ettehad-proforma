@@ -5,11 +5,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/catalog_search.dart';
 import '../../core/utils/catalog_utils.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../invoices/invoice_editor_screen.dart';
 import '../leads/lead_screen.dart';
+import '../reports/report_issue_sheet.dart';
 import 'compare_screen.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
@@ -89,24 +91,30 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       ScreenHeader(
                         title: 'قیمت‌نامه',
                         subtitle: 'قیمت‌های رسمی و تأییدشده برندها؛ بدون حدس یا قیمت ساختگی',
-                        trailing: IconButton(
-                          key: const Key('catalog-compare'),
-                          tooltip: 'مقایسه برندها',
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const CompareScreen(),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              key: const Key('catalog-compare'),
+                              tooltip: 'مقایسه برندها',
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const CompareScreen(),
+                                ),
+                              ),
+                              style: IconButton.styleFrom(
+                                backgroundColor: AppColors.surface.withValues(
+                                  alpha: 0.8,
+                                ),
+                                side: const BorderSide(color: AppColors.border),
+                              ),
+                              icon: const Icon(
+                                Icons.compare_arrows_rounded,
+                                color: AppColors.blue300,
+                              ),
                             ),
-                          ),
-                          style: IconButton.styleFrom(
-                            backgroundColor: AppColors.surface.withValues(
-                              alpha: 0.8,
-                            ),
-                            side: const BorderSide(color: AppColors.border),
-                          ),
-                          icon: const Icon(
-                            Icons.compare_arrows_rounded,
-                            color: AppColors.blue300,
-                          ),
+                            const ReportIssueAction(page: '/catalog'),
+                          ],
                         ),
                       ),
                       Padding(
@@ -535,12 +543,16 @@ class _CatalogBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hits = searchCatalog(
+    final smart = smartSearchCatalog(
       catalog,
       query,
       categoryId: categoryId,
       sort: sort,
     );
+    final smartByKey = <String, CatalogSmartHit>{
+      for (final entry in smart.hits) entry.key: entry,
+    };
+    final hits = [for (final entry in smart.hits) entry.hit];
     final grouped = <String, List<CatalogHit>>{};
     for (final hit in hits) {
       grouped.putIfAbsent(hit.category.id, () => []).add(hit);
@@ -580,6 +592,37 @@ class _CatalogBody extends StatelessWidget {
                 : null,
           ),
         ),
+        if (smart.sizeNote != null) ...[
+          const SizedBox(height: 8),
+          GlassCard(
+            key: const Key('catalog-size-note'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            radius: 14,
+            color: AppColors.blue500.withValues(alpha: 0.08),
+            borderColor: AppColors.blue500.withValues(alpha: 0.28),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.straighten_rounded,
+                  size: 16,
+                  color: AppColors.blue200,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    smart.sizeNote!,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.blue200,
+                      fontSize: 10.5,
+                      height: 1.6,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         // Catalog info strip
         GlassCard(
@@ -709,16 +752,20 @@ class _CatalogBody extends StatelessWidget {
                   ],
                 ),
               ),
-              ...categoryHits.map(
-                (hit) => Padding(
+              ...categoryHits.map((hit) {
+                final smartHit =
+                    smartByKey['${hit.category.id}:${hit.variant.id}'];
+                return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _VariantCard(
                     category: category,
                     variant: hit.variant,
+                    matchReason: smartHit?.reason,
+                    needsConfirmation: smartHit?.needsConfirmation ?? false,
                     onTap: () => onVariantTap(category, hit.variant),
                   ),
-                ),
-              ),
+                );
+              }),
             ];
           }),
         const SizedBox(height: 4),
@@ -798,10 +845,14 @@ class _VariantCard extends StatelessWidget {
     required this.category,
     required this.variant,
     required this.onTap,
+    this.matchReason,
+    this.needsConfirmation = false,
   });
   final CatalogCategory category;
   final CatalogVariant variant;
   final VoidCallback onTap;
+  final String? matchReason;
+  final bool needsConfirmation;
 
   @override
   Widget build(BuildContext context) {
@@ -873,6 +924,20 @@ class _VariantCard extends StatelessWidget {
                       'طول: ${variant.length}',
                       style: Theme.of(context).textTheme.labelSmall
                           ?.copyWith(fontSize: 10.5, color: AppColors.textMid),
+                    ),
+                  ),
+                if (matchReason != null && matchReason!.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'دلیل تطبیق: $matchReason',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 10.5,
+                        height: 1.55,
+                        color: needsConfirmation
+                            ? AppColors.warning
+                            : AppColors.textLow,
+                      ),
                     ),
                   ),
                 const SizedBox(height: 6),
