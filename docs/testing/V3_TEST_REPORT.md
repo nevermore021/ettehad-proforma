@@ -1,6 +1,6 @@
 # گزارش تست نسخه ۳ (V3_TEST_REPORT)
 
-تاریخ اجرای تست‌های این گزارش: ۲۰۲۶-۱۲-۲۶ (۲۷ دسامبر ۲۰۲۶، Asia/Tehran) • Commit کد: `a2d5bb7` • نسخه: `3.0.0+4` (versionCode 4).
+تاریخ اجرای تست‌های این گزارش: ۲۰۲۶-۱۲-۲۶ (۲۷ دسامبر ۲۰۲۶، Asia/Tehran) • Commit کد نهایی: `9818370` (ساخت APK از `a2d5bb7`؛ کد اپ در `9818370` تغییری ندارد) • نسخه: `3.0.0+4` (versionCode 4).
 
 > همه اعداد این گزارش از اجرای واقعی در همین محیط هستند. هر مورد اجرا‌نشده با `NOT TESTED` یا `BLOCKED` مشخص شده است.
 
@@ -11,14 +11,17 @@
 | Flutter analyze | `flutter analyze --no-fatal-infos --no-fatal-warnings` | **exit 0** — ۰ error، ۱۴۱ issue (info/warning) |
 | Flutter format | `dart format --output=none --set-exit-if-changed lib test` | **exit 0** — ۰ تغییر (Flutter/Dart 3.50.2 / 3.14.2) |
 | Flutter tests | `flutter test --no-pub` | **۳۸۰/۳۸۰ pass** (شامل ۴۱ تست جدید V3) |
-| PHP unit tests | `php scripts/php-unit/run.php` | **PASS 195 / FAIL 0** (شامل ۱۳ تست V3 update) |
+| PHP unit tests | `php scripts/php-unit/run.php` | **PASS 196 / FAIL 0** (شامل ۱۳ تست V3 update + ۱ تست رگرسیون مالکیت سایز سفارشی) |
 | PHP lint | `php -l` روی همه فایل‌های افزونه | **OK** |
 | Secret scan | `node scripts/security/secret-scan.mjs` | **CRITICAL=0 HIGH=0** (MEDIUM=38 INFO=286) |
 | Release APK build | `flutter build apk --release --target-platform android-arm64` | **موفق** — 75,730,243 بایت |
 | Release AAB build | `flutter build appbundle --release --target-platform android-arm64` | **موفق** — 59,990,165 بایت |
 | امضا/شناسه APK | `apksigner verify --verbose --print-certs` + `aapt2 dump badging` | **Verifies** (v2=true)، گواهی سازگار با نسخه ۱ |
 | تست دستگاه/Emulator | نصب v1→ارتقا→v3 | **BLOCKED** (B-004) |
-| CI / Security / Live E2E / Release workflow | GitHub Actions | Push این commit‌ها workflowها را اجرا می‌کند؛ **نتیجه CI پس از push در ادامه ثبت می‌شود** (Live E2E/Release نیازمند Secret/محیط زنده یا تگ هستند) |
+| CI (push `9818370`) | GitHub Actions run `52019271845` | **SUCCESS** — lint بک‌اند، Flutter analyze+tests، ساخت APK/AAB امضاشده |
+| Security (push `9818370`) | GitHub Actions run `52019271928` | **SUCCESS** |
+| Live E2E (push `9818370`) | GitHub Actions run `52019271906` | **SUCCESS** — Live API + admin panel E2E (پس از رفع باگ مالکیت سایز سفارشی)، DB upgrade 1.1.0→2.3.0 + backup/restore، Report image privacy (nginx و apache)، App E2E on Android emulator (x86_64) |
+| Release dry-run (workflow_dispatch `89d7c6f`) | GitHub Actions run `52018120802` | **SUCCESS** — فقط build/sign/checksum؛ هیچ انتشار/تگی انجام نشد |
 
 ## ۲. تست‌های جدید نسخه ۳
 
@@ -64,12 +67,22 @@
 
 جایگزین لازم: گوشی arm64 Android 11+ متصل با USB/ADB، یا نصب درایور AEHD با دسترسی مدیر و system image arm64. تا آن زمان ادعای «آپدیت VERIFIED» یا «نصب روی دستگاه» نمی‌شود.
 
+## ۴.۱ باگ واقعی کشف‌شده در Live E2E و رفع آن
+
+در اجرای اول E2E (run `52018084907`) یک تست شکست خورد: `FAIL owner reads own custom size — status=404`.
+
+- **علت:** در `Azin_Custom_Sizes::validate_custom_size_input()` فیلد placeholder `user_id => 0` برگردانده می‌شد و `create_custom_size()` با `array_merge( array( 'user_id' => $user_id ), $clean )` آن را با ۰ بازنویسی می‌کرد (در `array_merge` کلیدهای رشته‌ای بعدی مقدار قبلی را بازنویسی می‌کنند). در نتیجه همه رکوردهای سایز سفارشی با `user_id=0` ذخیره می‌شدند و صاحب رکورد نمی‌توانست آن را بخواند (۴۰۴).
+- **رفع:** `create_custom_size()` اکنون `$clean['user_id'] = (int) $user_id;` را مستقیم می‌نویسد (commit `9818370`).
+- **تست رگرسیون:** تست PHP «custom size insert stores owner user_id (not 0) and format count matches» اضافه شد (PHP 196/196).
+- **تأیید:** اجرای مجدد Live E2E (run `52019271906`) — همه جاب‌ها از جمله `Live API + admin panel E2E` موفق شدند.
+
 ## ۵. موارد NOT TESTED / BLOCKED
 
 - ارتقای واقعی v1→v3 و نصب APK روی دستگاه/Emulator — **BLOCKED**.
 - اسکرین‌شات واقعی Emulator در ۳۶۰×۸۰۰، ۳۹۳×۸۷۳، ۴۱۲×۹۱۵، ۴۸۰×۹۶۰ — **BLOCKED** (اسکرین‌شات‌های رندر ویجت Flutter با همان اندازه‌ها در `docs/screenshots/` به‌روز شدند).
 - استقرار زنده بک‌اند V3، آپلود manifest/APK روی سایت، GitHub Release — **انجام نشد** (نیازمند تأیید مالک؛ B-003).
 - Live E2E روی WordPress زنده برای V3 — **NOT TESTED** (نیازمند استقرار زنده).
-- CI/Security workflow برای این commit — پس از push توسط GitHub Actions اجرا می‌شود؛ وضعیت آن در گزارش نهایی/بررسی API ثبت می‌شود.
+- Release workflow برای `9818370` با `dry_run=true` اجرا نشد؛ dry-run موفق روی `89d7c6f` (فقط تفاوت: رفع باگ PHP و اسناد) و CI run `52019271845` روی `9818370` ساخت APK/AAB امضاشده را با موفقیت انجام داد.
+- تست واقعی «ارتقای از نسخه قبلی» روی GitHub Actions emulator انجام **نشد**: جاب `App E2E on Android emulator (x86_64)` در Live E2E موفق است اما نسخه debug/x86_64 را با سرور محلی تست می‌کند، نه ارتقای APK امضاشده arm64 نسخه ۱/۲ به نسخه ۳ از manifest.
 - OCR دست‌نویس/بنچمارک ≥۱۰۰ نمونه — **NOT TESTED** (خارج از محدوده این تغییر).
 - Excel/CSV قیمت با موتور سایز — **NOT IMPLEMENTED** (PHP موتور سایز Dart را ندارد؛ در ماتریس باز است).

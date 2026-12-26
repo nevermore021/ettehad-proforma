@@ -11,11 +11,12 @@
   - `a2d5bb7` — chore(release): بامپ `3.0.0+4` و فیلدهای V3 در publish-release.mjs
   - Commit بعدی: اسناد V3 + گزارش تست + SHA نسخه ۳
 - **نسخه:** `app/pubspec.yaml` = `3.0.0+4` (versionCode 4)؛ بک‌اند DB = `2.3.0` (بدون migration جدید).
+- **Workflowها (push `9818370`):** CI ✅ (`52019271845`)، Security ✅ (`52019271928`)، Live E2E ✅ (`52019271906` شامل Live API/panel E2E، DB upgrade 1.1.0→2.3.0 + backup/restore، privacy nginx/apache، App E2E emulator x86_64)؛ Release dry-run ✅ روی `89d7c6f` (`52018120802`)؛ انتشار واقعی انجام نشد.
 - **وضعیت تست فعلی (۲۰۲۶-۱۲-۲۶):**
   - `flutter test --no-pub` → **۳۸۰/۳۸۰ pass** (شامل `v3_update_test`, `v3_update_sheet_test`, `v3_shell_rtl_test`, `v3_size_wiring_test`, `v3_size_labels_test`)
   - `flutter analyze --no-fatal-infos --no-fatal-warnings` → exit 0 (۰ error؛ ۱۴۱ issue info/warning)
   - `dart format --output=none --set-exit-if-changed lib test` → ۰ تغییر
-  - `php scripts/php-unit/run.php` → **PASS 195 / FAIL 0**؛ `php -l` همه فایل‌ها OK
+  - `php scripts/php-unit/run.php` → **PASS 196 / FAIL 0** (پس از رفع باگ مالکیت سایز سفارشی)؛ `php -l` همه فایل‌ها OK
   - Secret scan: CRITICAL=0 HIGH=0 MEDIUM=38 INFO=286
 - **آپدیت داخلی:** معماری/سخت‌گیری‌ها/تست‌های خودکار کامل؛ **تست ارتقای واقعی روی Emulator BLOCKED** (B-004).
 - **UI/RTL:** ریشه بریدگی رفع شد (Glow overscroll + PageView RTL + directional padding)؛ تست ویجت ۶/۶ در ۳۶۰×۸۰۰، ۳۹۳×۸۷۳، ۴۱۲×۹۱۵، ۴۸۰×۹۶۰؛ تأیید بصری Emulator BLOCKED.

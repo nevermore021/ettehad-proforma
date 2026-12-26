@@ -50,10 +50,10 @@
 | PDF فارسی/RTL/چندصفحه‌ای | ✅ تست‌ها PASS (برچسب سایز سفارشی اضافه شد) | `invoice_pdf_service_test` |
 | گزارش‌ها و آزمایشگاه | ✅ کد/تست قبلی؛ E2E زنده V3 اجرا نشد | گزارش‌های قبلی |
 | OCR خروجی قابل اصلاح | ✅ تست؛ دقت دست‌نویس/بنچمارک ناقص | `v3_size_labels_test` + `parser_test` |
-| Backend API/مجوزها | ✅ تست واحد PHP ۱۹۵/۱۹۵؛ استقرار زنده انجام نشد | `scripts/php-unit/run.php` |
+| Backend API/مجوزها | ✅ تست واحد PHP ۱۹۶/۱۹۶ + Live API/panel E2E ✅ روی WP محلی CI؛ استقرار زنده انجام نشد | `scripts/php-unit/run.php`، run `52019271906` |
 | دیتابیس حفظ داده‌ها | ✅ بدون migration جدید (DB 2.3.0)؛ تست‌های قبلی | — |
 | امنیت | ⚠️ Secret scan 0 HIGH/CRITICAL؛ F-01/F-02 باز | secret-scan |
-| تست‌ها | ✅ Flutter ۳۸۰/۳۸۰، PHP ۱۹۵/۱۹۵، analyze 0 error | `docs/testing/V3_TEST_REPORT.md` |
+| تست‌ها | ✅ Flutter ۳۸۰/۳۸۰، PHP ۱۹۶/۱۹۶، analyze 0 error؛ CI/Security/Live E2E ✅ | `docs/testing/V3_TEST_REPORT.md` |
 | APK نصب/اجرا روی Emulator | ❌ BLOCKED | B-004 |
 
 **آماده‌سازی برای بستن V3:** (۱) گوشی arm64 Android 11+ یا hypervisor برای تست ارتقای واقعی؛ (۲) تأیید مالک برای استقرار زنده و انتشار manifest/APK؛ (۳) تکمیل Excel/CSV با موتور سایز در صورت الزام.
