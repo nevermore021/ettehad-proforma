@@ -1,6 +1,6 @@
 # نقطهٔ ادامه کار (RESUME_STATE)
 
-> آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۶ (تاریخچهٔ وضعیت گزارش‌ها + DB 2.2.0)
+> آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۶ (سایز سفارشی سرتاسری + DB 2.3.0)
 
 - **Goal:** `goal-347efd89-a2b8-4f09-8095-38dfc90ca91e` — فعال. توقف اجباری ۱ لغو شده (D-024)؛ ادامهٔ مراحل TODO تا انتها مجاز است، فقط انتشار/استقرار زنده/هزینه/پیام واقعی نیازمند تأیید مالک است.
 - **آخرین Commitها روی `main` (pushشده تا `48e808f`):**
@@ -12,12 +12,13 @@
   - `688cf76` — اپ: فرم گزارش خطا با رضایت صریح + اتصال موتور سایز به جست‌وجوی کاتالوگ و انتخاب کالای پیش‌فاکتور + ۱۱ تست جدید
   - `48e808f` — اصلاحات E2E زنده/ذخیرهٔ خصوصی/امولاتور؛ همهٔ workflowها سبز
   - `ecfb9b8` — تاریخچهٔ تغییر وضعیت گزارش‌ها (`report_events`، DB 2.2.0، REST/پنل/API، تست PHP ۱۷۰ pass، E2E)
+  - `cfebce1` — سایز سفارشی سرتاسری (`custom_sizes`، DB 2.3.0، REST/پنل/API/اپ، تست PHP ۱۸۲ pass، E2E)
 - **working tree:** فقط اسناد PM این commit (TODO، ماتریس، DECISIONS D-025/D-026، CHANGELOG، DAILY_PROGRESS، RESUME_STATE) — پس از commit باید تمیز باشد.
 - **وضعیت تست فعلی (۲۰۲۶-۱۲-۲۶):**
   - `flutter test --no-pub --reporter expanded` → **۳۳۹/۳۳۹ pass** (`_work/v2-audit/round13/flutter_verify.txt`)
   - `flutter analyze --no-fatal-infos --no-fatal-warnings` → exit 0 / ۰ error (۱۳۰ issue: warning/info)
   - `dart format --output=none --set-exit-if-changed lib test` → ۰ تغییر
-  - `php scripts/php-unit/run.php` → **PASS 170 / FAIL 0**؛ `php -l` همهٔ فایل‌ها OK
+  - `php scripts/php-unit/run.php` → **PASS 182 / FAIL 0**؛ `php -l` همهٔ فایل‌ها OK
   - Secret scan (آخرین اجرا): CRITICAL=0 HIGH=0 MEDIUM=10 INFO=206 (`_work/v2-audit/round13/secret-scan.*`)
 - **نسخه:** `app/pubspec.yaml` = `2.0.0+3` (versionCode 3 > 2 آخرین انتشار `v1.0.0`) (D-023). بک‌اند زنده `1.2.0` — استقرار زنده انجام نشده (نیازمند تأیید مالک).
 - **decisions جدید:** D-025 (ذخیرهٔ خصوصی گزارش + رضایت صریح + گارد split در آزمایشگاه)، D-026 (قواعد اتصال موتور سایز به جست‌وجو و برچسب «تأیید کنید» برای تبدیل/نزدیک نامی).

@@ -976,6 +976,20 @@ and `docs/backend-v2-report.md` for the evidence/limitations of this change.
   etc.) and must not be treated as v2 evidence.
 
 
+## Custom sizes (off-catalog)
+
+- `POST /custom-sizes` (کاربر): ثبت سایز سفارشی از روی `CustomSize.toJson()`؛ وضعیت همیشه `pending_review` ذخیره می‌شود؛ `is_official_catalog_product=false` و `catalog_variant_id=null` همیشه.
+- `GET /custom-sizes` (کاربر: فقط خودش؛ مدیر: همه، با فیلتر `user_id`/`status`/`per_page`/`offset`) و `GET /custom-sizes/{id}` (مالک یا مدیر؛ غیرمالک 404).
+- `POST|PATCH /admin/custom-sizes/{id}` (فقط مدیر): تغییر `status` (`pending_review`/`approved`/`rejected`)، `review_note`، `admin_note`؛ در تأیید/رد، `reviewed_by` و `reviewed_at` توسط سرور ثبت می‌شود.
+- هر ورودی نیازمند `original_input` و `note` است؛ ورودی ابهام‌دار بدون `selected_candidate_index` رد می‌شود (بدون حدس خودکار). مقادیر عددی باید مثبت باشند.
+
+## Custom sizes (off-catalog)
+
+- `POST /custom-sizes` (کاربر): ثبت سایز سفارشی از روی `CustomSize.toJson()`؛ وضعیت همیشه `pending_review` ذخیره می‌شود؛ `is_official_catalog_product=false` و `catalog_variant_id=null` همیشه.
+- `GET /custom-sizes` (کاربر: فقط خودش؛ مدیر: همه، با فیلتر `user_id`/`status`/`per_page`/`offset`) و `GET /custom-sizes/{id}` (مالک یا مدیر؛ غیرمالک 404).
+- `POST|PATCH /admin/custom-sizes/{id}` (فقط مدیر): تغییر `status` (`pending_review`/`approved`/`rejected`)، `review_note`، `admin_note`؛ در تأیید/رد، `reviewed_by` و `reviewed_at` توسط سرور ثبت می‌شود.
+- هر ورودی نیازمند `original_input` و `note` است؛ ورودی ابهام‌دار بدون `selected_candidate_index` رد می‌شود (بدون حدس خودکار). مقادیر عددی باید مثبت باشند.
+
 ## Report status history (audit events)
 
 - هر گزارش کاربر رویدادهای تغییر وضعیت/ویرایش/انتقال به آزمایشگاه را در جدول `wp_azin_report_events` نگه می‌دارد (DB schema `2.2.0`).
