@@ -115,3 +115,13 @@
 - تست واقعی «ارتقای از نسخه قبلی» روی GitHub Actions emulator انجام **نشد**: جاب `App E2E on Android emulator (x86_64)` در Live E2E موفق است اما نسخه debug/x86_64 را با سرور محلی تست می‌کند، نه ارتقای APK امضاشده arm64 نسخه ۱/۲ به نسخه ۳ از manifest.
 - OCR دست‌نویس/بنچمارک ≥۱۰۰ نمونه — **NOT TESTED** (خارج از محدوده این تغییر).
 - Excel/CSV قیمت با موتور سایز — **NOT IMPLEMENTED** (PHP موتور سایز Dart را ندارد؛ در ماتریس باز است).
+
+## ۶. ثبت نهایی Commit `617ac2e` (تست‌های ۷۵٫۷ مگابایت و سازگاری v1)
+
+- Commit: `617ac2e1e22a84abe3a3c959dfab66a701301a70` — شامل `v3_update_large_test.dart`، ۲ تست جدید PHP و اسناد به‌روزرسانی‌شده.
+- GitHub Actions روی همین Commit:
+  - CI `52023393801`: **SUCCESS** — Flutter analyze + tests (۳۸۱ تست شامل تست ۷۵٫۷MB)، Backend lint، ساخت APK/AAB امضاشده.
+  - Security `52023393875`: **SUCCESS**.
+  - Live E2E `52023393877`: **SUCCESS** — Live API + admin panel E2E، DB upgrade 1.1.0→2.3.0 + backup/restore، privacy nginx/apache، App E2E روی emulator x86_64.
+- بازسازی محلی APK Release از همین Commit: SHA-256 `38d66c6d8d2416958e77dd2953378c47cc612f2223d38a5deffc6ebb6ee4416b` (بایت‌به‌بایت یکسان با ساخت قبلی؛ کد اپ تغییری نداشت).
+- فایل تحویل: `C:\important_mohsen\deliverables\azin-proforma-3.0.0-arm64.apk` — 75,730,243 بایت.
