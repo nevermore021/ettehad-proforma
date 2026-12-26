@@ -7,6 +7,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Debug / integration-test tasks must keep x86_64 for the Android emulator.
+val isDebugVariant = gradle.startParameter.taskNames.any {
+    it.contains("Debug", ignoreCase = true) || it.contains("AndroidTest", ignoreCase = true)
+}
+
 android {
     namespace = "ir.mohsenfathiai.azin_proforma"
     compileSdk = 36
@@ -21,8 +26,12 @@ android {
         applicationId = "ir.mohsenfathiai.azin_proforma"
         minSdk = 30
         targetSdk = 36
-        ndk {
-            abiFilters += listOf("arm64-v8a")
+        // Release stays arm64-only; debug/test builds keep x86_64 so the
+        // app can run on Android emulators (CI live E2E).
+        if (!isDebugVariant) {
+            ndk {
+                abiFilters += listOf("arm64-v8a")
+            }
         }
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -70,14 +79,17 @@ android {
         jniLibs {
             // Arm64-only release (enforced by minSdk 30 + litertlm_dart).
             // Tesseract's AAR ships 32-bit and x86 libraries too; strip them.
-            excludes += listOf(
+            val exclusions = mutableListOf(
                 "lib/x86/**",
-                "lib/x86_64/**",
                 "lib/armeabi-v7a/**",
                 "lib/armeabi/**",
                 "lib/mips/**",
                 "lib/mips64/**",
             )
+            if (!isDebugVariant) {
+                exclusions += "lib/x86_64/**"
+            }
+            excludes += exclusions
         }
     }
 }
