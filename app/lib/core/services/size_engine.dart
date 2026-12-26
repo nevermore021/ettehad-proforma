@@ -778,7 +778,6 @@ String _normaliseSizeText(String input) {
       .replaceAll('ة', 'ه')
       .replaceAll('أ', 'ا')
       .replaceAll('إ', 'ا')
-      .replaceAll('آ', 'ا')
       .replaceAll('ؤ', 'و')
       .replaceAll('ئ', 'ی');
   s = s
@@ -2193,6 +2192,13 @@ SizeQuery parseSize(
   if (isRange) flags.add('range_envelope');
   if (useDrafts.any((d) => d.isThread)) flags.add('thread_designation');
   if (preferred.kind == SizeKind.thread) flags.add('thread_designation');
+  final preferredUnits = <SizeUnit>{
+    for (final part in preferred.parts)
+      if (!part.isThread && part.unit != SizeUnit.unknown) part.unit,
+    for (final part in preferred.rangeToParts)
+      if (!part.isThread && part.unit != SizeUnit.unknown) part.unit,
+  };
+  if (preferredUnits.length > 1) flags.add('mixed_unit_combo');
 
   final preferredKind = preferred.kind;
   SizeMeasurementType measurement;
@@ -2634,12 +2640,10 @@ class SizeStandardizer {
     required this.brandNames,
     required this.sourceFiles,
     required this.nearNominalToleranceMm,
-    required Map<String, List<SizeReference>> byBrand,
-    required Map<String, Map<String, List<SizeReference>>> byBrandCategory,
-    required Map<String, SizeReference> byVariantKey,
-  }) : _byBrand = byBrand,
-       _byBrandCategory = byBrandCategory,
-       _byVariantKey = byVariantKey;
+    required this._byBrand,
+    required this._byBrandCategory,
+    required this._byVariantKey,
+  });
 
   factory SizeStandardizer.fromCatalogs(
     List<Catalog> catalogs, {
@@ -2994,8 +2998,9 @@ class SizeStandardizer {
     }
 
     final chosen = <SizeMatch>[];
-    if (exactByVariant.isNotEmpty || rangeByVariant.isNotEmpty) {
+    if (exactByVariant.isNotEmpty) {
       chosen.addAll(exactByVariant.values);
+    } else if (rangeByVariant.isNotEmpty) {
       chosen.addAll(rangeByVariant.values);
     } else {
       chosen.addAll(nearByVariant.values);
@@ -3012,7 +3017,6 @@ class SizeStandardizer {
     }
     final matches = merged.values.toList()..sort(_compareMatches);
 
-    final hasRange = matches.any((m) => m.type == SizeMatchType.rangeCover);
     final onlyNear =
         matches.isNotEmpty &&
         matches.every((m) => m.type == SizeMatchType.nearNominal);
@@ -3047,8 +3051,11 @@ class SizeStandardizer {
       message =
           'No exact variant in ${_scopeLabel(brandId, category)}; matched ${matches.length} listed size range row(s). '
           'Confirm the exact branch/end size before ordering.';
-    } else if (hasRange || matches.any((m) => m.needsConfirmation)) {
-      message = 'Exact match(es) plus approximate candidate(s) (listed ranges / rounded-nominal hints). Review needsConfirmation before selecting.';
+    } else if (nearHints.isNotEmpty) {
+      message =
+          'Exact match(es) found in ${_scopeLabel(brandId, category)}; '
+          '${nearHints.length} rounded-nominal search hint(s) are available separately in approximateMatches. '
+          'These are NOT official or commercial equivalents; confirm before selecting.';
     }
 
     return SizeSearchResult(
