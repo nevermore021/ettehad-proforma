@@ -12,11 +12,19 @@ services:
       timeout: 5s
       retries: 40
 
+  storage_init:
+    image: alpine:3.20
+    command: ["sh", "-c", "mkdir -p /var/azin-private/reports && chown -R 33:33 /var/azin-private"]
+    volumes:
+      - azin_private:/var/azin-private
+
   wp:
     image: wordpress:php8.1-fpm
     depends_on:
       db:
         condition: service_healthy
+      storage_init:
+        condition: service_completed_successfully
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_USER: wordpress
@@ -26,8 +34,10 @@ services:
         define('WP_HOME', 'http://127.0.0.1:8080');
         define('WP_SITEURL', 'http://127.0.0.1:8080');
         define('FS_METHOD', 'direct');
+        define('AZIN_PRIVATE_STORAGE_DIR', '/var/azin-private');
     volumes:
       - wp_data:/var/www/html
+      - azin_private:/var/azin-private
       - ../../backend/wordpress-plugin:/var/www/html/wp-content/plugins/azin-proforma-api:ro
 
   nginx:
@@ -45,6 +55,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      storage_init:
+        condition: service_completed_successfully
     user: "33:33"
     environment:
       WORDPRESS_DB_HOST: db
@@ -53,7 +65,9 @@ services:
       WORDPRESS_DB_NAME: wordpress
     volumes:
       - wp_data:/var/www/html
+      - azin_private:/var/azin-private
       - ../../backend/wordpress-plugin:/var/www/html/wp-content/plugins/azin-proforma-api:ro
 
 volumes:
   wp_data:
+  azin_private:

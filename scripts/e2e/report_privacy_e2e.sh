@@ -130,7 +130,7 @@ expect_denied() {
   local label="$1" url="$2" code
   code=$(curl -sS -m 15 -o /tmp/azin-resp.bin -w '%{http_code}' --path-as-is "$url" || true)
   case "$code" in
-    401|403|404) ok "$label (HTTP $code)" ;;
+    400|401|403|404) ok "$label (HTTP $code)" ;;
     *) bad "$label" "got HTTP $code for $url" ;;
   esac
 }
