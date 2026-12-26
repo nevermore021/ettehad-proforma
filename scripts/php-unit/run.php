@@ -700,6 +700,20 @@ $cs_row = (object) array(
 $cs_arr = Azin_Custom_Sizes::custom_size_to_array( $cs_row, true );
 azin_check( 'custom size array keeps off-catalog invariants', false === $cs_arr['is_official_catalog_product'] && null === $cs_arr['catalog_variant_id'] && true === $cs_arr['requires_admin_review'] && 6.0 === $cs_arr['value'] && array( array( 'value' => 6 ) ) === $cs_arr['candidates'] );
 azin_check( 'custom size view access: owner/admin yes, other no', true === Azin_Custom_Sizes::can_view( $cs_row, 5, false ) && false === Azin_Custom_Sizes::can_view( $cs_row, 9, false ) && true === Azin_Custom_Sizes::can_view( $cs_row, 9, true ) );
+$GLOBALS['wpdb']->insert_calls  = array();
+$GLOBALS['wpdb']->insert_handler = function () {
+	return true;
+};
+Azin_Custom_Sizes::create_custom_size(
+	array(
+		'original_input' => '6" custom',
+		'note'           => 'خارج از لیست رسمی',
+	),
+	5
+);
+$cs_insert = end( $GLOBALS['wpdb']->insert_calls );
+azin_check( 'custom size insert stores owner user_id (not 0) and format count matches', is_array( $cs_insert ) && 5 === $cs_insert['data']['user_id'] && count( $cs_insert['data'] ) === count( $cs_insert['format'] ) );
+$GLOBALS['wpdb']->insert_handler = null;
 
 // Wiring checks: the reports + lab classes must be loaded by the plugin and
 // registered on REST/admin hooks (a feature that is not wired is not shipped).

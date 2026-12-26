@@ -183,7 +183,9 @@ class Azin_Custom_Sizes {
 			return $clean;
 		}
 		global $wpdb;
-		$clean = array_merge( array( 'user_id' => (int) $user_id ), $clean );
+		// validate_custom_size_input() returns user_id => 0 as a placeholder;
+		// overwrite it with the authenticated owner (array_merge would keep 0).
+		$clean['user_id'] = (int) $user_id;
 		$formats = array( '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
 		// Ensure format count matches data keys.
 		$ok = $wpdb->insert( self::table(), $clean, $formats );
