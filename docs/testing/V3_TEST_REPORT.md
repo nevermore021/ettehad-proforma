@@ -10,10 +10,12 @@
 |---|---|---|
 | Flutter analyze | `flutter analyze --no-fatal-infos --no-fatal-warnings` | **exit 0** — ۰ error، ۱۴۱ issue (info/warning) |
 | Flutter format | `dart format --output=none --set-exit-if-changed lib test` | **exit 0** — ۰ تغییر (Flutter/Dart 3.50.2 / 3.14.2) |
-| Flutter tests | `flutter test --no-pub` | **۳۸۰/۳۸۰ pass** (شامل ۴۱ تست جدید V3) |
-| PHP unit tests | `php scripts/php-unit/run.php` | **PASS 196 / FAIL 0** (شامل ۱۳ تست V3 update + ۱ تست رگرسیون مالکیت سایز سفارشی) |
+| Flutter tests | `flutter test --no-pub` | **۳۸۱/۳۸۱ pass** (شامل ۴۲ تست جدید V3) |
+| PHP unit tests | `php scripts/php-unit/run.php` | **PASS 198 / FAIL 0** (شامل ۱۳ تست V3 update + ۲ تست سازگاری v1/حجم ۷۵٫۷ مگابایت + ۱ تست رگرسیون مالکیت سایز سفارشی) |
 | PHP lint | `php -l` روی همه فایل‌های افزونه | **OK** |
-| Secret scan | `node scripts/security/secret-scan.mjs` | **CRITICAL=0 HIGH=0** (MEDIUM=38 INFO=286) |
+| Secret scan | `node scripts/security/secret-scan.mjs` | **CRITICAL=0 HIGH=0** (MEDIUM=38 INFO=289) |
+| تطبیق گواهی امضای v1.0.0 و build فعلی | `apksigner verify --print-certs` روی هر دو APK | **یکسان** — `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` (CN=Azin Proforma) |
+| دانلود واقعی ۷۵٫۷ مگابایت (دو قطعه، Range، SHA-256) | `flutter test --no-pub test/v3_update_large_test.dart` با APK واقعی | **PASS** (لغو در ۵۰٪، ادامه با Range/206، SHA برابر) |
 | Release APK build | `flutter build apk --release --target-platform android-arm64` | **موفق** — 75,730,243 بایت |
 | Release AAB build | `flutter build appbundle --release --target-platform android-arm64` | **موفق** — 59,990,165 بایت |
 | امضا/شناسه APK | `apksigner verify --verbose --print-certs` + `aapt2 dump badging` | **Verifies** (v2=true)، گواهی سازگار با نسخه ۱ |
@@ -31,6 +33,7 @@
 | V3-T-UPD-02 | `app/test/v3_update_sheet_test.dart` | ۴ | شیت اختیاری/اجباری، نمایش نسخه/حجم/دکمه‌ها، قفل شیت اجباری (`PopScope`/غیرقابل‌بستن) | **PASS** |
 | V3-T-UI-01 | `app/test/v3_shell_rtl_test.dart` | ۶ | سوایپ RTL دوطرفه در ۳۶۰×۸۰۰، ۳۹۳×۸۷۳، ۴۱۲×۹۱۵، ۴۸۰×۹۶۰؛ هماهنگی `NavigationBar` با PageView؛ عدم وجود `StretchingOverscrollIndicator`؛ بازگشت محتوای لیست افقی RTL به داخل viewport پس از overscroll؛ `AzinScrollBehavior` | **PASS** |
 | V3-T-SIZE-01 | `app/test/v3_size_wiring_test.dart` | 8 | `filterCatalogBySize` (تطبیق دقیق، مبهم بدون انتخاب خودکار، خارج از کاتالوگ → پیشنهاد سایز سفارشی، تأیید دستی برای تبدیل واحد/نزدیک اسمی) + UI فیلتر سایز کاتالوگ | **PASS** |
+| V3-T-UPD-03 | `app/test/v3_update_large_test.dart` | ۱ | دانلود APK واقعی ۷۵٫۷ مگابایتی (دو قطعه 57,671,680 + 18,058,563 بایت) روی HTTPS محلی؛ لغو در ۵۰٪، حفظ `.part`، ادامه با `Range` و پاسخ ۲۰۶، دریافت قطعه دوم، تطبیق SHA-256 واقعی و `onVerifying` | **PASS** |
 | V3-T-SIZE-02 | `app/test/v3_size_labels_test.dart` | ۸ | `buildInvoiceSizeLabel` (کاتالوگی ساده، سایز دستی با «سایز سفارشی — تأیید لازم» + معادل ریاضی و «معادل تجاری نیست»، مبهم بدون mm، غیرکاتالوگی)؛ تشخیص سایز در OCR متن نامطابق؛ پرچم سایز مبهم/سفارشی در AI JSON | **PASS** |
 | V3-T-PHP-01 | `scripts/php-unit/run.php` بخش «Update manifest contract (V3 in-app update)» | ۱۳ | فیلدهای قرارداد V3، missing manifest، build مساوی/قدیمی‌تر، min_supported_build، non-android، parts HTTPS/HTTP، SHA نامعتبر، `download_enabled=false`، mandatory، admin summary | **PASS** |
 
@@ -75,6 +78,32 @@
 - **رفع:** `create_custom_size()` اکنون `$clean['user_id'] = (int) $user_id;` را مستقیم می‌نویسد (commit `9818370`).
 - **تست رگرسیون:** تست PHP «custom size insert stores owner user_id (not 0) and format count matches» اضافه شد (PHP 196/196).
 - **تأیید:** اجرای مجدد Live E2E (run `52019271906`) — همه جاب‌ها از جمله `Live API + admin panel E2E` موفق شدند.
+
+## ۴.۲ تطبیق اثر انگشت امضای APK نسخه ۱ و build فعلی
+
+| فایل | SHA-256 فایل | apksigner | گواهی SHA-256 | DN |
+|---|---|---|---|---|
+| `azin-proforma-1.0.0-arm64.apk` (Release v1.0.0) | `d1348b43f1aff863039049755d8dfdf6fcd7bd4ca95a4cc71fe5b18e4e140d1b` | Verifies، v2=true | `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` | `CN=Azin Proforma, OU=Azin New Pipe Iran, O=Azin New Pipe Iran, L=Tehran, ST=Tehran, C=IR` |
+| `azin-proforma-3.0.0-arm64.apk` (build فعلی) | `38d66c6d8d2416958e77dd2953378c47cc612f2223d38a5deffc6ebb6ee4416b` | Verifies، v2=true | `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` | همان |
+
+نتیجه: گواهی امضا دقیقاً یکسان است؛ نصب نسخه ۳ روی نسخه ۱ از نظر Android Package Manager سازگار است.
+
+## ۴.۳ بررسی آپدیت‌کننده APK قدیمی v1.0.0
+
+- تست اجرای واقعی APK نسخه ۱ روی دستگاه arm64 انجام نشد (BLOCKED — B-004؛ AVD محلی x86_64 است و APK فقط arm64).
+- تحلیل کد `v1.0.0` (`git show v1.0.0:app/lib/core/services/update_service.dart` و `update_sheet.dart`) و تست قرارداد سرور (PHP) انجام شد:
+  - v1.0.0 فیلدهای قدیمی (`build_number`, `apk_url`, `apk_parts`, `size`, `sha256`, `mandatory`, `min_supported_build`) را می‌خواند؛ سرور V3 همه را حفظ کرده است (تست PHP PASS).
+  - v1.0.0 دانلود دو قطعه‌ای و تطبیق SHA-256 را دارد؛ برای دانلود کامل با شبکه پایدار قابل استفاده است.
+  - **ایرادهای کد v1.0.0 که سرور نمی‌تواند رفع کند:** بدون resume (حذف `.part` و بدون `Range`)، آپدیت اجباری قابل دور زدن (دکمه «فعلاً ادامه می‌دهم» + شیت قابل بستن)، بدون بررسی ZIP/APK قبل از نصب.
+  - **توصیه صریح:** کاربران v1.0.0 باید **یک بار APK نسخه ۳ را دستی نصب کنند**. سرور می‌تواند آپدیت پیشنهاد دهد اما نمی‌تواند رفتار ناامن/غیرقابل‌اعتماد کد قدیمی را اصلاح کند.
+  - endpoint زنده سایت هنوز manifest نسخه ۱.۰.۰ (build 2) را برمی‌گرداند؛ تا استقرار manifest نسخه ۳، v1.0.0 آپدیتی نمی‌بیند.
+
+## ۴.۴ محتویات APK از نظر مدل‌های حجیم
+
+- در APK هیچ وزن مدلی وجود ندارد: نه فایل `.litertlm`/`.gguf`/`.tflite`/`.task`/`.onnx` و نه `traineddata`.
+- `assets/` فقط شامل لوگو، فونت‌های Vazirmatn، سه فایل JSON کاتالوگ (حداکثر ~۲۶۲KB) و `tessdata_config.json` است.
+- فایل‌های بزرگ APK: `libLiteRtLm.so` (۲۵٫۶MB، کتابخانه اجرای مدل محلی Gemma؛ مدل ۲٫۴۸GB جداگانه دانلود می‌شود)، `libapp.so` و `libflutter.so`، `libtesseract.so` (۵MB) و `libleptonica.so` (۲٫۹MB) و classes.dex.
+- بنابراین «مدل حجیم» داخل APK نیست؛ حجم ۷۵٫۷MB ناشی از runtimeها و کتابخانه‌هاست و مسیر دانلود دو قطعه‌ای با همین حجم تست شد.
 
 ## ۵. موارد NOT TESTED / BLOCKED
 

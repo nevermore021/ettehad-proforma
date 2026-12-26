@@ -828,6 +828,46 @@ azin_check(
 	'android' === $upd_latest['supported_platform'] && true === $upd_latest['download_enabled']
 );
 azin_check( 'equal versionCode is never offered', false === $req( 4 )['update_available'] && 'none' === $req( 4 )['update_type'] && 4 === $req( 4 )['latest']['version_code'] );
+
+// The v1.0.0 app only understands the legacy fields (build_number, apk_url,
+// apk_parts, size, sha256, mandatory, min_supported_build, published_at,
+// changelog, release_url). They must stay present next to the V3 fields.
+azin_check(
+	'legacy v1 fields remain for the 1.0.0 updater',
+	4 === $upd_latest['build_number'] &&
+	array_key_exists( 'apk_url', $upd_latest ) &&
+	array_key_exists( 'apk_parts', $upd_latest ) &&
+	12345 === $upd_latest['size'] &&
+	$upd_sha === $upd_latest['sha256'] &&
+	false === $upd_latest['mandatory'] &&
+	3 === $upd_latest['min_supported_build'] &&
+	is_array( $upd_latest['changelog'] ) &&
+	'2026-12-27T00:00:00Z' === $upd_latest['published_at'] &&
+	is_string( $upd_latest['release_url'] )
+);
+
+// The real 75.7 MB release exceeds the 64 MB host limit and is served as two
+// parts (57,671,680 + 18,058,563 bytes) exactly like the 1.0.0 release was.
+$upd_big = $upd_base;
+unset( $upd_big['apk_download_url'] );
+$upd_big['apk_size'] = 0;
+$upd_big['apk_parts'] = array(
+	array( 'url' => 'https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/3.0.0/part01.bin', 'size' => 57671680 ),
+	array( 'url' => 'https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/releases/3.0.0/part02.bin', 'size' => 18058563 ),
+);
+file_put_contents( $upd_path, json_encode( $upd_big ) );
+$upd_big_latest = $req( 2 )['latest'];
+azin_check(
+	'75.7 MB two-part manifest stays enabled for v1 and V3 clients',
+	75730243 === $upd_big_latest['size'] &&
+	75730243 === $upd_big_latest['apk_size'] &&
+	2 === count( $upd_big_latest['apk_parts'] ) &&
+	true === $upd_big_latest['download_enabled'] &&
+	4 === $upd_big_latest['build_number'] &&
+	$upd_sha === $upd_big_latest['sha256'] &&
+	'' === $upd_big_latest['apk_url'] &&
+	'mandatory' === $req( 2 )['update_type']
+);
 azin_check( 'local newer than manifest is not offered', false === $req( 5 )['update_available'] );
 azin_check( 'local below min_supported_build is forced', 'mandatory' === $req( 2 )['update_type'] && true === $req( 2 )['update_available'] );
 azin_check( 'non-android platform is not offered', false === $req( 3, 'ios' )['update_available'] && 'none' === $req( 3, 'ios' )['update_type'] );
