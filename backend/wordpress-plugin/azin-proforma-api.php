@@ -34,6 +34,7 @@ require_once AZIN_PROFORMA_DIR . 'includes/class-azin-orders.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-price-versions.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-reports.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-lab.php';
+require_once AZIN_PROFORMA_DIR . 'includes/class-azin-custom-sizes.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-ai.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-update.php';
 require_once AZIN_PROFORMA_DIR . 'includes/class-azin-admin.php';

@@ -14,6 +14,7 @@ import 'package:azin_proforma/core/providers.dart';
 import 'package:azin_proforma/core/services/invoice_pdf_service.dart';
 import 'package:azin_proforma/core/services/model_manager.dart';
 import 'package:azin_proforma/core/services/update_service.dart';
+import 'package:azin_proforma/core/services/size_engine.dart';
 import 'package:azin_proforma/core/state/app_controller.dart';
 import 'package:azin_proforma/core/state/app_state.dart';
 import 'package:azin_proforma/core/storage/token_store.dart';
@@ -234,6 +235,7 @@ class FakeAppController extends AppController {
   final AppState _initial;
   int leadSubmissions = 0;
   final List<Map<String, Object?>> reportSubmissions = <Map<String, Object?>>[];
+  final List<CustomSize> customSizeSubmissions = <CustomSize>[];
   Object? submitReportError;
 
   void setState(AppState next) => state = next;
@@ -310,6 +312,12 @@ class FakeAppController extends AppController {
       'consent': consentToDataset,
     });
     return 42;
+  }
+
+  @override
+  Future<int> submitCustomSize(CustomSize customSize) async {
+    customSizeSubmissions.add(customSize);
+    return 99;
   }
 }
 

@@ -66,6 +66,7 @@ class Azin_Rest {
 		Azin_Price_Versions::register_routes();
 		Azin_Reports::register_routes();
 		Azin_Lab::register_routes();
+		Azin_Custom_Sizes::register_routes();
 	}
 
 	/**

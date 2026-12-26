@@ -214,6 +214,39 @@ async function main() {
     check('invoice history readable', [200, 404].includes(hist.status), `status=${hist.status}`);
   }
 
+  section('Custom sizes (off-catalog)');
+  const csCreate = await call('POST', '/custom-sizes', {
+    token: ownerToken,
+    body: {
+      original_input: '6" custom',
+      normalized_key: '6in',
+      parsed_kind: 'nominal',
+      candidates: [{ value: 6, unit: 'in' }],
+      ambiguous: false,
+      unit: 'in',
+      value: 6,
+      mm_equivalent: 152.4,
+      inch_equivalent: 6,
+      note: 'خارج از لیست رسمی',
+      spec: 'سفارشی',
+      source_reference: 'E2E',
+    },
+  });
+  const customSizeId = Number(csCreate.data?.id || 0);
+  check('user creates custom size (pending review)', csCreate.status === 201 && customSizeId > 0 && csCreate.data?.status === 'pending_review' && csCreate.data?.is_official_catalog_product === false && csCreate.data?.catalog_variant_id === null, `status=${csCreate.status} body=${csCreate.text.slice(0, 250)}`);
+  const csOwnerGet = await call('GET', `/custom-sizes/${customSizeId}`, { token: ownerToken });
+  check('owner reads own custom size', csOwnerGet.status === 200 && Number(csOwnerGet.data?.id) === customSizeId, `status=${csOwnerGet.status}`);
+  const csOtherGet = await call('GET', `/custom-sizes/${customSizeId}`, { token: otherToken });
+  check('other user cannot read custom size (404)', csOtherGet.status === 404, `status=${csOtherGet.status}`);
+  const csNonAdminUpdate = await call('POST', `/admin/custom-sizes/${customSizeId}`, { token: ownerToken, body: { status: 'approved' } });
+  check('non-admin cannot approve custom size (403)', csNonAdminUpdate.status === 403, `status=${csNonAdminUpdate.status}`);
+  const csApprove = await call('POST', `/admin/custom-sizes/${customSizeId}`, { token: adminToken, body: { status: 'approved', review_note: 'تأیید E2E', admin_note: 'داخلی' } });
+  check('admin approves custom size', csApprove.status === 200 && csApprove.data?.status === 'approved' && Number(csApprove.data?.reviewed_by) > 0, `status=${csApprove.status} body=${csApprove.text.slice(0, 250)}`);
+  const csList = await call('GET', '/custom-sizes?status=approved', { token: adminToken });
+  check('admin lists approved custom sizes', csList.status === 200 && (csList.data?.items || []).some((r) => Number(r.id) === customSizeId), `status=${csList.status}`);
+  const csAnon = await call('GET', '/custom-sizes', { token: '' });
+  check('anonymous custom sizes denied (401)', [401, 403].includes(csAnon.status), `status=${csAnon.status}`);
+
   section('WordPress admin panel HTML');
   async function adminPanelFetch(path, cookieHeader) {
     return fetch(`${BASE}${path}`, { headers: cookieHeader ? { Cookie: cookieHeader } : {}, redirect: 'manual' });
@@ -246,6 +279,7 @@ async function main() {
   check('admin panel lists the new report id', panelHtml.includes(`>${reportId}<`) || panelHtml.includes(`#${reportId}`) || panelHtml.includes(`${reportId}`));
   check('admin panel has no PHP fatal/parse error', !/Fatal error|Parse error|There has been a critical error/i.test(panelHtml));
   check('admin panel includes price versions section', /قیمت|price/i.test(panelHtml));
+  check('admin panel renders custom sizes section', panelHtml.includes('id="azin-custom-sizes"') && panelHtml.includes('id="azin-custom-sizes-table"'));
   const detail = await adminPanelFetch(`/wp-admin/options-general.php?page=azin-proforma&azin_report=${reportId}`, cookieHeader);
   const detailHtml = await detail.text();
   check('admin report detail renders status history table', detail.status === 200 && detailHtml.includes('id="azin-report-history"') && detailHtml.includes('id="azin-report-history-table"') && detailHtml.includes('تغییر وضعیت') && detailHtml.includes('انتقال به آزمایشگاه'), `status=${detail.status}`);

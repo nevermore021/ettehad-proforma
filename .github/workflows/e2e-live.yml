@@ -42,7 +42,7 @@ jobs:
         run: docker compose -f scripts/e2e/compose.${{ matrix.server }}.yml down -v
 
   db-upgrade-restore:
-    name: DB upgrade 1.1.0 -> 2.2.0 + backup/restore
+    name: DB upgrade 1.1.0 -> 2.3.0 + backup/restore
     runs-on: ubuntu-latest
     services:
       mysql:

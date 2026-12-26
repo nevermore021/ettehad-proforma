@@ -13,6 +13,7 @@ import '../invoices/invoice_editor_screen.dart';
 import '../leads/lead_screen.dart';
 import '../reports/report_issue_sheet.dart';
 import 'compare_screen.dart';
+import 'custom_size_sheet.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -622,6 +623,21 @@ class _CatalogBody extends StatelessWidget {
               ],
             ),
           ),
+        if (smart.sizeNote != null &&
+            smart.parsedSize != null &&
+            (smart.sizeResult?.matches.isEmpty ?? false)) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('catalog-register-custom-size'),
+            onPressed: () => showCustomSizeSheet(
+              context,
+              parsed: smart.parsedSize!,
+              originalInput: query.trim(),
+            ),
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('ثبت به عنوان سایز سفارشی'),
+          ),
+        ],
         ],
         const SizedBox(height: 10),
         // Catalog info strip

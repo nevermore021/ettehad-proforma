@@ -116,6 +116,15 @@ class Azin_DB {
 	}
 
 	/**
+	 * Custom sizes table name (off-catalog customer sizes).
+	 *
+	 * @return string
+	 */
+	public static function custom_sizes_table() {
+		return self::table( 'custom_sizes' );
+	}
+
+	/**
 	 * Activation routine. Safe to run on reactivation.
 	 *
 	 * @return void
@@ -162,6 +171,7 @@ class Azin_DB {
 		$lab_samples     = self::lab_samples_table();
 		$lab_runs        = self::lab_runs_table();
 		$report_events   = self::report_events_table();
+		$custom_sizes    = self::custom_sizes_table();
 
 		$invoices_sql = "CREATE TABLE {$invoices} (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -466,7 +476,37 @@ class Azin_DB {
 		dbDelta( $reports_sql );
 		dbDelta( $lab_samples_sql );
 		dbDelta( $lab_runs_sql );
+		$custom_sizes_sql = "CREATE TABLE {$custom_sizes} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  original_input TEXT NOT NULL,
+  normalized_key VARCHAR(191) NOT NULL DEFAULT '',
+  parsed_kind VARCHAR(40) NOT NULL DEFAULT '',
+  candidates_json LONGTEXT NULL,
+  selected_candidate_index INT NULL,
+  ambiguous TINYINT(1) NOT NULL DEFAULT 0,
+  unit VARCHAR(32) NOT NULL DEFAULT '',
+  value DOUBLE NULL,
+  mm_equivalent DOUBLE NULL,
+  inch_equivalent DOUBLE NULL,
+  note TEXT NOT NULL,
+  spec VARCHAR(500) NOT NULL DEFAULT '',
+  source_reference VARCHAR(500) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT 'pending_review',
+  reviewed_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  review_note TEXT NULL,
+  admin_note TEXT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  reviewed_at DATETIME NULL,
+  PRIMARY KEY  (id),
+  KEY user_id (user_id),
+  KEY status (status),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
 		dbDelta( $report_events_sql );
+		dbDelta( $custom_sizes_sql );
 	}
 
 	/**

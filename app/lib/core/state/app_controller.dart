@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/api_client.dart';
 import '../models/models.dart';
+import '../services/size_engine.dart';
 import '../storage/token_store.dart';
 import '../utils/formatters.dart';
 import 'app_state.dart';
@@ -1131,6 +1132,44 @@ class AppController extends StateNotifier<AppState> {
       throw ApiException(
         'invalid_report',
         'پذیرش گزارش از طرف سرور تأیید نشد. لطفاً بعداً دوباره تلاش کنید.',
+        statusCode: 500,
+      );
+    }
+    return id;
+  }
+
+  /// Register an off-catalog size as a «سایز سفارشی» (SIZE-5).
+  ///
+  /// The server always stores it as `pending_review`; it is never an official
+  /// catalog product. Returns the new custom-size id.
+  Future<int> submitCustomSize(CustomSize customSize) async {
+    final token = _token;
+    if (token == null) {
+      throw ApiException(
+        'auth_required',
+        'برای ثبت سایز سفارشی ابتدا وارد حساب کاربری خود شوید.',
+        statusCode: 401,
+      );
+    }
+    final errors = customSize.validate();
+    if (errors.isNotEmpty) {
+      throw ApiException(
+        'invalid_custom_size',
+        errors.first,
+        statusCode: 400,
+      );
+    }
+    final json = await _api.post(
+      'custom-sizes',
+      token: token,
+      body: customSize.toJson(),
+      timeout: const Duration(seconds: 45),
+    );
+    final id = _asInt(json['id']);
+    if (id <= 0) {
+      throw ApiException(
+        'invalid_custom_size',
+        'پذیرش سایز سفارشی از طرف سرور تأیید نشد.',
         statusCode: 500,
       );
     }

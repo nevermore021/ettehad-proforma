@@ -39,6 +39,7 @@ class Azin_Admin {
 		add_action( 'admin_post_azin_price_version_action', array( 'Azin_Price_Versions', 'handle_admin_action' ) );
 		Azin_Reports::init_admin();
 		Azin_Lab::init_admin();
+		Azin_Custom_Sizes::init_admin();
 	}
 
 	/**
@@ -995,6 +996,7 @@ class Azin_Admin {
 			<hr />
 			<?php Azin_Reports::render_admin_section(); ?>
 			<?php Azin_Lab::render_admin_section(); ?>
+			<?php Azin_Custom_Sizes::render_admin_section(); ?>
 
 			<hr />
 

@@ -651,6 +651,56 @@ $ev_user_arr  = Azin_Reports::event_to_array( $ev_row, false );
 azin_check( 'event_to_array exposes note/meta/actor to admin only', 3 === $ev_admin_arr['actor_id'] && 'یادداشت داخلی' === $ev_admin_arr['note'] && array( 'changed' => array( 'status' ) ) === $ev_admin_arr['meta'] && 0 === $ev_user_arr['actor_id'] && '' === $ev_user_arr['note'] && array() === $ev_user_arr['meta'] );
 azin_check( 'event_to_array keeps status transition and timestamp', 'new' === $ev_user_arr['from_status'] && 'resolved' === $ev_user_arr['to_status'] && '' !== $ev_user_arr['created_at'] );
 
+// Custom sizes (SIZE-5): validation, access and never-official-product invariant.
+$cs_missing_note = Azin_Custom_Sizes::validate_custom_size_input( array(
+	'original_input' => '6" custom',
+	'note'           => '',
+) );
+azin_check( 'custom size requires note', is_wp_error( $cs_missing_note ) );
+$cs_ambiguous = Azin_Custom_Sizes::validate_custom_size_input( array(
+	'original_input' => '6" custom',
+	'note'           => 'خارج از لیست',
+	'ambiguous'      => true,
+) );
+azin_check( 'ambiguous custom size requires selected candidate', is_wp_error( $cs_ambiguous ) );
+$cs_ok = Azin_Custom_Sizes::validate_custom_size_input( array(
+	'original_input'          => '6" custom',
+	'note'                    => 'خارج از لیست رسمی',
+	'ambiguous'               => true,
+	'selected_candidate_index'=> 0,
+	'candidates'              => array( array( 'value' => 6, 'unit' => 'in' ) ),
+	'value'                   => 6,
+	'mm_equivalent'           => 152.4,
+	'inch_equivalent'         => 6,
+	'unit'                    => 'in',
+	'spec'                    => 'سفارشی',
+	'source_reference'        => 'عکس مشتری',
+) );
+azin_check( 'valid custom size accepted with selected candidate', is_array( $cs_ok ) && 'pending_review' === $cs_ok['status'] && 1 === $cs_ok['ambiguous'] && 6.0 === $cs_ok['value'] && 152.4 === $cs_ok['mm_equivalent'] );
+$cs_bad_value = Azin_Custom_Sizes::validate_custom_size_input( array(
+	'original_input' => '6" custom',
+	'note'           => 'خارج از لیست',
+	'value'          => 0,
+) );
+azin_check( 'custom size rejects non-positive value', is_wp_error( $cs_bad_value ) );
+$cs_admin_bad = Azin_Custom_Sizes::validate_admin_update( array() );
+azin_check( 'custom size admin update requires at least one field', is_wp_error( $cs_admin_bad ) );
+$cs_admin_ok = Azin_Custom_Sizes::validate_admin_update( array( 'status' => 'approved', 'review_note' => 'تأیید شد', 'admin_note' => 'داخلی' ) );
+azin_check( 'custom size admin update accepts approved + notes', is_array( $cs_admin_ok ) && 'approved' === $cs_admin_ok['status'] );
+$cs_admin_bad_status = Azin_Custom_Sizes::validate_admin_update( array( 'status' => 'published' ) );
+azin_check( 'custom size admin update rejects unknown status', is_wp_error( $cs_admin_bad_status ) );
+azin_check( 'custom size status labels cover all states', isset( Azin_Custom_Sizes::status_labels()['pending_review'] ) && isset( Azin_Custom_Sizes::status_labels()['approved'] ) && isset( Azin_Custom_Sizes::status_labels()['rejected'] ) );
+$cs_row = (object) array(
+	'id' => 7, 'user_id' => 5, 'original_input' => '6" custom', 'normalized_key' => '6in',
+	'parsed_kind' => 'nominal', 'candidates_json' => '[{"value":6}]', 'selected_candidate_index' => 0,
+	'ambiguous' => 0, 'unit' => 'in', 'value' => 6, 'mm_equivalent' => 152.4, 'inch_equivalent' => 6,
+	'note' => 'خارج از لیست', 'spec' => 'سفارشی', 'source_reference' => 'عکس', 'status' => 'pending_review',
+	'reviewed_by' => 0, 'review_note' => '', 'admin_note' => '', 'created_at' => '2026-12-26 10:00:00', 'updated_at' => '2026-12-26 10:00:00', 'reviewed_at' => null,
+);
+$cs_arr = Azin_Custom_Sizes::custom_size_to_array( $cs_row, true );
+azin_check( 'custom size array keeps off-catalog invariants', false === $cs_arr['is_official_catalog_product'] && null === $cs_arr['catalog_variant_id'] && true === $cs_arr['requires_admin_review'] && 6.0 === $cs_arr['value'] && array( array( 'value' => 6 ) ) === $cs_arr['candidates'] );
+azin_check( 'custom size view access: owner/admin yes, other no', true === Azin_Custom_Sizes::can_view( $cs_row, 5, false ) && false === Azin_Custom_Sizes::can_view( $cs_row, 9, false ) && true === Azin_Custom_Sizes::can_view( $cs_row, 9, true ) );
+
 // Wiring checks: the reports + lab classes must be loaded by the plugin and
 // registered on REST/admin hooks (a feature that is not wired is not shipped).
 $plugin_main = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/azin-proforma-api.php' );
@@ -660,7 +710,12 @@ $db_php      = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wor
 azin_check( 'plugin main requires reports + lab classes', false !== strpos( $plugin_main, 'class-azin-reports.php' ) && false !== strpos( $plugin_main, 'class-azin-lab.php' ) );
 azin_check( 'Azin_Rest registers reports + lab routes', false !== strpos( $rest_php, 'Azin_Reports::register_routes()' ) && false !== strpos( $rest_php, 'Azin_Lab::register_routes()' ) );
 azin_check( 'admin renders reports + lab sections and inits handlers', false !== strpos( $admin_php2, 'Azin_Reports::render_admin_section()' ) && false !== strpos( $admin_php2, 'Azin_Lab::render_admin_section()' ) && false !== strpos( $admin_php2, 'Azin_Reports::init_admin()' ) && false !== strpos( $admin_php2, 'Azin_Lab::init_admin()' ) );
-azin_check( 'DB schema creates user_reports + lab + report_events tables', false !== strpos( $db_php, 'user_reports' ) && false !== strpos( $db_php, 'lab_samples' ) && false !== strpos( $db_php, 'lab_runs' ) && false !== strpos( $db_php, 'report_events' ) && false !== strpos( $db_php, 'private/reports' ) );
+azin_check( 'DB schema creates user_reports + lab + report_events + custom_sizes tables', false !== strpos( $db_php, 'user_reports' ) && false !== strpos( $db_php, 'lab_samples' ) && false !== strpos( $db_php, 'lab_runs' ) && false !== strpos( $db_php, 'report_events' ) && false !== strpos( $db_php, 'custom_sizes' ) && false !== strpos( $db_php, 'private/reports' ) );
+$cs_src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-custom-sizes.php' );
+$cs_admin_src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-admin.php' );
+$rest_src2 = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-rest.php' );
+azin_check( 'custom sizes wired into REST/admin/DB', false !== strpos( $rest_src2, 'Azin_Custom_Sizes::register_routes()' ) && false !== strpos( $cs_admin_src, 'Azin_Custom_Sizes::render_admin_section()' ) && false !== strpos( $cs_admin_src, 'Azin_Custom_Sizes::init_admin()' ) && false !== strpos( $cs_src, 'id="azin-custom-sizes"' ) && false !== strpos( $cs_src, 'id="azin-custom-sizes-table"' ) );
+azin_check( 'DB version bumped for custom_sizes schema', version_compare( AZIN_PROFORMA_DB_VERSION, '2.3.0', '>=' ) );
 $reports_src = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-reports.php' );
 azin_check( 'report events wired into create/update/transfer/REST/admin detail', false !== strpos( $reports_src, "'/admin/reports/(?P<id>\\d+)/events'" ) && false !== strpos( $reports_src, 'self::log_event( $id' ) && false !== strpos( $reports_src, "self::log_event(" ) && false !== strpos( $reports_src, "'transferred_to_lab'" ) && false !== strpos( $reports_src, 'id="azin-report-history"' ) );
 azin_check( 'DB version bumped for report_events schema', version_compare( AZIN_PROFORMA_DB_VERSION, '2.2.0', '>=' ) );
