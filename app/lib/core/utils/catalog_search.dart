@@ -225,3 +225,98 @@ CatalogSmartSearch smartSearchCatalog(
     sizeNote: sizeNote,
   );
 }
+
+/// Result of the catalog size filter (T2.3d): a dedicated size-engine filter
+/// that is independent from the free-text search.
+class CatalogSizeFilterResult {
+  const CatalogSizeFilterResult({
+    this.active = false,
+    this.keys,
+    this.note,
+    this.parsed,
+    this.needsReviewCount = 0,
+    this.unmatched = false,
+  });
+
+  final bool active;
+
+  /// Null means the size filter did not resolve to a key set (ambiguous or no
+  /// match) and the result list must stay empty instead of showing all rows.
+  final Set<String>? keys;
+  final String? note;
+  final SizeQuery? parsed;
+  final int needsReviewCount;
+  final bool unmatched;
+}
+
+/// Filters the catalog by a size expression using the same size engine as
+/// search and comparison. Ambiguous input is never auto-resolved. Unit
+/// conversions and near-nominal matches are included but counted as needing
+/// manual confirmation (never shown as commercial equivalents).
+CatalogSizeFilterResult filterCatalogBySize(
+  Catalog catalog,
+  String input, {
+  String? categoryId,
+}) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) return const CatalogSizeFilterResult();
+  SizeSearchResult result;
+  try {
+    result = searchBySize(
+      catalog,
+      trimmed,
+      categoryId: (categoryId == null || categoryId == 'all')
+          ? null
+          : categoryId,
+    );
+  } catch (_) {
+    return CatalogSizeFilterResult(
+      active: true,
+      keys: const {},
+      unmatched: true,
+      note: 'عبارت «$trimmed» به عنوان سایز قابل تفسیر نبود؛ فیلتر اعمال نشد.',
+    );
+  }
+  final parsed = result.parsed;
+  if (parsed.ambiguous && parsed.candidates.length > 1) {
+    final readings = parsed.candidates
+        .take(3)
+        .map((candidate) => candidate.reason)
+        .where((reason) => reason.trim().isNotEmpty)
+        .join(' | ');
+    return CatalogSizeFilterResult(
+      active: true,
+      keys: const {},
+      parsed: parsed,
+      unmatched: true,
+      note:
+          'سایز «$trimmed» چند خوانش ممکن دارد${readings.isEmpty ? '' : ': $readings'}؛ خوانش درست را انتخاب یا عبارت دقیق‌تری وارد کنید.',
+    );
+  }
+  if (result.matches.isEmpty) {
+    return CatalogSizeFilterResult(
+      active: true,
+      keys: const {},
+      parsed: parsed,
+      unmatched: true,
+      note:
+          'سایز «$trimmed» در این دسته/لیست یافت نشد. در صورت نیاز می‌توانید آن را به‌عنوان سایز سفارشی برای بررسی مدیر ثبت کنید.',
+    );
+  }
+  final keys = <String>{
+    for (final match in result.matches)
+      '${match.reference.category.id}:${match.reference.variant.id}',
+  };
+  final review = result.matches.where((m) => m.needsConfirmation).length;
+  final count = faDigits(result.matches.length);
+  final note = review == 0
+      ? 'فیلتر سایز «$trimmed»: $count کالا با تطبیق دقیق.'
+      : 'فیلتر سایز «$trimmed»: $count کالا؛ ${faDigits(review)} مورد نیازمند تأیید دستی است. تبدیل ریاضی واحد یا نزدیک نامی، معادل تجاری نیست.';
+  return CatalogSizeFilterResult(
+    active: true,
+    keys: keys,
+    parsed: parsed,
+    note: note,
+    needsReviewCount: review,
+  );
+}

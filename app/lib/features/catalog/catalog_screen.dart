@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/models/models.dart';
 import '../../core/providers.dart';
+import '../../core/services/size_engine.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/catalog_search.dart';
 import '../../core/utils/catalog_utils.dart';
@@ -24,8 +25,10 @@ class CatalogScreen extends ConsumerStatefulWidget {
 
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   final _searchController = TextEditingController();
+  final _sizeController = TextEditingController();
   String _query = '';
   String _categoryId = 'all';
+  String _sizeFilter = '';
   String _sort = 'relevance';
 
   @override
@@ -44,6 +47,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _sizeController.dispose();
     super.dispose();
   }
 
@@ -138,7 +142,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                   setState(() {
                                     _categoryId = 'all';
                                     _query = '';
+                                    _sizeFilter = '';
                                     _searchController.clear();
+                                    _sizeController.clear();
                                   });
                                 } catch (_) {
                                   if (mounted) {
@@ -183,11 +189,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                                 catalog: catalog,
                                 brand: brand,
                                 searchController: _searchController,
+                                sizeController: _sizeController,
                                 query: _query,
+                                sizeFilter: _sizeFilter,
                                 categoryId: _categoryId,
                                 sort: _sort,
                                 onQueryChanged: (value) =>
                                     setState(() => _query = value),
+                                onSizeFilterChanged: (value) =>
+                                    setState(() => _sizeFilter = value),
                                 onCategoryChanged: (value) =>
                                     setState(() => _categoryId = value),
                                 onSortChanged: (value) =>
@@ -518,10 +528,13 @@ class _CatalogBody extends StatelessWidget {
     required this.catalog,
     required this.brand,
     required this.searchController,
+    required this.sizeController,
     required this.query,
+    required this.sizeFilter,
     required this.categoryId,
     required this.sort,
     required this.onQueryChanged,
+    required this.onSizeFilterChanged,
     required this.onCategoryChanged,
     required this.onSortChanged,
     required this.onVariantTap,
@@ -532,10 +545,13 @@ class _CatalogBody extends StatelessWidget {
   final Catalog catalog;
   final Brand? brand;
   final TextEditingController searchController;
+  final TextEditingController sizeController;
   final String query;
+  final String sizeFilter;
   final String categoryId;
   final String sort;
   final ValueChanged<String> onQueryChanged;
+  final ValueChanged<String> onSizeFilterChanged;
   final ValueChanged<String> onCategoryChanged;
   final ValueChanged<String> onSortChanged;
   final void Function(CatalogCategory, CatalogVariant) onVariantTap;
@@ -553,7 +569,23 @@ class _CatalogBody extends StatelessWidget {
     final smartByKey = <String, CatalogSmartHit>{
       for (final entry in smart.hits) entry.key: entry,
     };
-    final hits = [for (final entry in smart.hits) entry.hit];
+    final sizeResult = filterCatalogBySize(
+      catalog,
+      sizeFilter,
+      categoryId: categoryId,
+    );
+    var hits = [for (final entry in smart.hits) entry.hit];
+    if (sizeResult.active) {
+      final keys = sizeResult.keys;
+      hits = keys == null
+          ? <CatalogHit>[]
+          : hits
+                .where(
+                  (hit) =>
+                      keys.contains('${hit.category.id}:${hit.variant.id}'),
+                )
+                .toList();
+    }
     final grouped = <String, List<CatalogHit>>{};
     for (final hit in hits) {
       grouped.putIfAbsent(hit.category.id, () => []).add(hit);
@@ -593,6 +625,92 @@ class _CatalogBody extends StatelessWidget {
                 : null,
           ),
         ),
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('catalog-size-filter'),
+          controller: sizeController,
+          onChanged: onSizeFilterChanged,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'فیلتر بر اساس سایز (مثلاً 2"، 25mm، 3/4، یک اینچ)…',
+            prefixIcon: const Icon(
+              Icons.straighten_rounded,
+              color: AppColors.textMid,
+            ),
+            suffixIcon: sizeFilter.isNotEmpty
+                ? IconButton(
+                    tooltip: 'پاک کردن فیلتر سایز',
+                    onPressed: () {
+                      sizeController.clear();
+                      onSizeFilterChanged('');
+                    },
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMid,
+                    ),
+                  )
+                : null,
+          ),
+        ),
+        if (sizeResult.active && sizeResult.note != null) ...[
+          const SizedBox(height: 8),
+          GlassCard(
+            key: const Key('catalog-size-filter-note'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            radius: 14,
+            color:
+                (sizeResult.unmatched ? AppColors.warning : AppColors.blue500)
+                    .withValues(alpha: 0.08),
+            borderColor:
+                (sizeResult.unmatched ? AppColors.warning : AppColors.blue500)
+                    .withValues(alpha: 0.28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      sizeResult.unmatched
+                          ? Icons.info_outline_rounded
+                          : Icons.straighten_rounded,
+                      size: 16,
+                      color: sizeResult.unmatched
+                          ? AppColors.warning
+                          : AppColors.blue200,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        sizeResult.note!,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: sizeResult.unmatched
+                              ? AppColors.warning
+                              : AppColors.blue200,
+                          fontSize: 10.5,
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (sizeResult.unmatched && sizeResult.parsed != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const Key('catalog-size-filter-custom'),
+                    onPressed: () => showCustomSizeSheet(
+                      context,
+                      parsed: sizeResult.parsed!,
+                      originalInput: sizeFilter.trim(),
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('ثبت به عنوان سایز سفارشی'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         if (smart.sizeNote != null) ...[
           const SizedBox(height: 8),
           GlassCard(
@@ -623,21 +741,21 @@ class _CatalogBody extends StatelessWidget {
               ],
             ),
           ),
-        if (smart.sizeNote != null &&
-            smart.parsedSize != null &&
-            (smart.sizeResult?.matches.isEmpty ?? false)) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('catalog-register-custom-size'),
-            onPressed: () => showCustomSizeSheet(
-              context,
-              parsed: smart.parsedSize!,
-              originalInput: query.trim(),
+          if (smart.sizeNote != null &&
+              smart.parsedSize != null &&
+              (smart.sizeResult?.matches.isEmpty ?? false)) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('catalog-register-custom-size'),
+              onPressed: () => showCustomSizeSheet(
+                context,
+                parsed: smart.parsedSize!,
+                originalInput: query.trim(),
+              ),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('ثبت به عنوان سایز سفارشی'),
             ),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('ثبت به عنوان سایز سفارشی'),
-          ),
-        ],
+          ],
         ],
         const SizedBox(height: 10),
         // Catalog info strip
@@ -684,7 +802,7 @@ class _CatalogBody extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             children: [
               Padding(
-                padding: const EdgeInsets.only(left: 7),
+                padding: const EdgeInsetsDirectional.only(start: 7),
                 child: AppChip(
                   label: 'همه (${faDigits(catalog.variantCount)})',
                   selected: categoryId == 'all',
@@ -695,7 +813,7 @@ class _CatalogBody extends StatelessWidget {
               ),
               ...catalog.categories.map(
                 (category) => Padding(
-                  padding: const EdgeInsets.only(left: 7),
+                  padding: const EdgeInsetsDirectional.only(start: 7),
                   child: AppChip(
                     label:
                         '${category.title.split('(').first.trim()} (${faDigits(category.variants.length)})',

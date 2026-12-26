@@ -10,6 +10,7 @@ import 'package:qr/qr.dart';
 
 import '../models/models.dart';
 import '../utils/formatters.dart';
+import '../utils/size_labels.dart';
 
 /// Builds the Persian proforma PDF **only from the immutable invoice snapshot**
 /// returned by the server. It never recalculates prices or totals and never
@@ -822,13 +823,18 @@ class InvoicePdfService {
       final title = rawTitle.isEmpty
           ? 'کالای بدون شرح'
           : _clip(rawTitle, maxDescriptionChars);
-      final sizeText = _clip(item.size, maxShortFieldChars);
+      final sizeLabel = buildInvoiceSizeLabel(
+        size: item.size,
+        catalogId: item.catalogId,
+        brandId: item.brandId.isEmpty ? null : item.brandId,
+      );
+      final sizeText = _clip(sizeLabel.text, maxShortFieldChars * 2);
       final specText = _clip(item.spec, maxSpecChars);
       final catalogText = _clip(item.catalogId, maxShortFieldChars);
       final noteText = _clip(item.note, maxNoteChars);
 
       final details = <String>[
-        if (sizeText.isNotEmpty) 'سایز: $sizeText',
+        if (sizeText.isNotEmpty) sizeText,
         if (specText.isNotEmpty) specText,
         if (catalogText.isNotEmpty) 'کد کاتالوگ: $catalogText',
       ];

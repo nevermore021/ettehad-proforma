@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../models/models.dart';
 import '../utils/formatters.dart';
+import 'size_engine.dart';
 
 /// Result of turning OCR/PDF text (or an AI JSON response) into an editable
 /// invoice draft. `needsAi` is true when deterministic extraction is too weak.
@@ -583,6 +584,47 @@ class InvoiceTextParser {
   );
   static final _mobile = RegExp(r'(?<!\d)0?9\d{9}(?!\d)');
 
+  // Candidate size fragment inside a free OCR line. Numbers glued to a comma
+  // (prices such as 1,000,000) are excluded.
+  static final _sizeFragment = RegExp(
+    r'(?<![\d,،])[0-9]+(?:\s*(?:[./×xX*]|در)\s*[0-9]+)*(?:\s*(?:اینچ|inch|in|mm|میلی‌متر|میلیمتر|cm|سانتی‌متر|سانتیمتر))?(?![\d,،])',
+  );
+
+  /// Finds a size token in an unmatched OCR line using the size engine. Only
+  /// unambiguous dimensional sizes are returned; the caller still marks the
+  /// row for manual review.
+  String _detectSizeFromLine(String line, String? preferredBrandId) {
+    final cleaned = line.replaceFirst(
+      RegExp(r'^\s*[0-9]{1,2}\s*[-.)]?\s+'),
+      ' ',
+    );
+    for (final m in _sizeFragment.allMatches(cleaned)) {
+      final token = m.group(0)!.trim();
+      if (token.isEmpty) continue;
+      final before = cleaned.substring(math.max(0, m.start - 10), m.start);
+      final after = cleaned.substring(
+        m.end,
+        math.min(cleaned.length, m.end + 8),
+      );
+      if (RegExp(r'(تعداد|عدد|qty|quantity|جمع|فی|قیمت|مبلغ)\s*$')
+          .hasMatch(before)) {
+        continue;
+      }
+      if (RegExp(r'^\s*(عدد|تعداد|قلم|بسته)').hasMatch(after)) continue;
+      if (RegExp(r'^[0-9]{5,}$').hasMatch(token)) continue;
+      final parsed = parseSize(token, brandId: preferredBrandId);
+      if (parsed.ambiguous || parsed.kind == SizeKind.ambiguous) continue;
+      if (parsed.kind == SizeKind.nominalInch ||
+          parsed.kind == SizeKind.millimetre ||
+          parsed.kind == SizeKind.centimetre ||
+          parsed.kind == SizeKind.fraction ||
+          parsed.kind == SizeKind.combo) {
+        return token;
+      }
+    }
+    return '';
+  }
+
   String _normalizeForParsing(String input) {
     var value = normalizeDigits(input);
     value = value
@@ -835,6 +877,12 @@ class InvoiceTextParser {
         if (unitPrice == 0) {
           needsReview = true;
           note = 'قیمت این قلم در سند خوانده نشد؛ لطفاً دستی وارد کنید.';
+        }
+        final detectedSize = _detectSizeFromLine(line, preferredBrandId);
+        if (detectedSize.isNotEmpty) {
+          size = detectedSize;
+          final sizeNote = 'سایز از متن سند خوانده شد؛ تأیید کنید.';
+          note = note.isEmpty ? sizeNote : '$note $sizeNote';
         }
         total = unitPrice * qty;
         spec = '';
@@ -1137,6 +1185,25 @@ class InvoiceTextParser {
             note =
                 'قیمت مدل با قیمت لیست رسمی (${formatNumber(match.price)} تومان) اختلاف دارد.';
           }
+          if (size.isNotEmpty) {
+            final aiSize = parseSize(size, brandId: match.brandId);
+            final catalogSize = parseSize(
+              match.variant.size,
+              brandId: match.brandId,
+            );
+            final sizeMismatch =
+                aiSize.ambiguous ||
+                aiSize.kind == SizeKind.ambiguous ||
+                (aiSize.normalizedKey.isNotEmpty &&
+                    catalogSize.normalizedKey.isNotEmpty &&
+                    aiSize.normalizedKey != catalogSize.normalizedKey);
+            if (sizeMismatch) {
+              needsReview = true;
+              const sizeNote =
+                  'سایز مدل با سایز کاتالوگ هم‌خوان نیست؛ تأیید کنید.';
+              note = note.isEmpty ? sizeNote : '$note $sizeNote';
+            }
+          }
           items.add(
             InvoiceItem(
               description: description,
@@ -1156,6 +1223,18 @@ class InvoiceTextParser {
           rawLineTotals.add(toInt(map['total']));
         } else {
           if (price == null || price == 0) needsReview = true;
+          var unmatchedNote = price == null
+              ? 'قیمت از تصویر خوانده نشد؛ دستی وارد کنید.'
+              : 'به کاتالوگ تطبیق داده نشد؛ بررسی کنید.';
+          if (size.isNotEmpty) {
+            final parsedSize = parseSize(size, brandId: preferredBrandId);
+            if (parsedSize.ambiguous || parsedSize.kind == SizeKind.ambiguous) {
+              unmatchedNote = '$unmatchedNote سایز مبهم است؛ تأیید کنید.';
+            } else if (parsedSize.normalizedKey.isNotEmpty) {
+              unmatchedNote =
+                  '$unmatchedNote سایز سفارشی است؛ هرگز محصول رسمی محسوب نمی‌شود.';
+            }
+          }
           items.add(
             InvoiceItem(
               description: description,
@@ -1167,9 +1246,7 @@ class InvoiceTextParser {
               total: (price ?? 0) * qty,
               brandId: preferredBrandId ?? '',
               brandName: _brandById(preferredBrandId)?.name ?? '',
-              note: price == null
-                  ? 'قیمت از تصویر خوانده نشد؛ دستی وارد کنید.'
-                  : 'به کاتالوگ تطبیق داده نشد؛ بررسی کنید.',
+              note: unmatchedNote,
               needsReview: true,
             ),
           );
