@@ -1,0 +1,41 @@
+{
+ "checked_at": "2026-12-24",
+ "note": "fresh re-download of 5 MR3z4 pages compared to manifest sha256",
+ "results": [
+  {
+   "id": "mr3z4_page_1036",
+   "url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr/resolve/main/raw/pages/page_1036.jpg",
+   "bytes": 860351,
+   "sha256_match": true,
+   "split": "train"
+  },
+  {
+   "id": "mr3z4_page_0901",
+   "url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr/resolve/main/raw/pages/page_0901.jpg",
+   "bytes": 1285987,
+   "sha256_match": true,
+   "split": "train"
+  },
+  {
+   "id": "mr3z4_page_0915",
+   "url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr/resolve/main/raw/pages/page_0915.jpg",
+   "bytes": 1446810,
+   "sha256_match": true,
+   "split": "train"
+  },
+  {
+   "id": "mr3z4_page_1033",
+   "url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr/resolve/main/raw/pages/page_1033.jpg",
+   "bytes": 553575,
+   "sha256_match": true,
+   "split": "dev"
+  },
+  {
+   "id": "mr3z4_page_0891",
+   "url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr/resolve/main/raw/pages/page_0891.jpg",
+   "bytes": 853310,
+   "sha256_match": true,
+   "split": "test"
+  }
+ ]
+}

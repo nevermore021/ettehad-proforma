@@ -32,9 +32,11 @@ def main() -> int:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--gt", default="")
     ap.add_argument("--model-dir", default=str(WORK / "models" / "easyocr"))
+    ap.add_argument("--network-dir", default=str(WORK / "models" / "easyocr_network"))
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     Path(args.model_dir).mkdir(parents=True, exist_ok=True)
+    Path(args.network_dir).mkdir(parents=True, exist_ok=True)
     import easyocr
     import torch
 
@@ -43,7 +45,11 @@ def main() -> int:
     proc = psutil.Process()
     peak = proc.memory_info().rss
     t0 = time.perf_counter()
-    reader = easyocr.Reader(langs, gpu=False, model_storage_directory=args.model_dir, download_enabled=True, verbose=False)
+    reader = easyocr.Reader(
+        langs, gpu=False, model_storage_directory=args.model_dir,
+        user_network_directory=args.network_dir, download_enabled=False, verbose=False,
+        quantize=False,
+    )
     t_init = time.perf_counter()
     peak = max(peak, proc.memory_info().rss)
     result = reader.readtext(str(image), detail=1, paragraph=False)

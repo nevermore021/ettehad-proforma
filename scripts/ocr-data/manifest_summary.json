@@ -1,0 +1,394 @@
+{
+ "schema_version": "1.1.0",
+ "title": "Azin Proforma V2 OCR benchmark: real handwritten + printed auxiliary + synthetic stress",
+ "generated_at": "2026-12-24T17:58:43+00:00",
+ "description": "135 real handwritten images (115 page/line + 20 isolated Persian digits) + 12 printed receipts (aux, not counted) + 24 synthetic stress images (not counted). All real images come from public, license-recorded datasets; GT is dataset annotation derived, programmatically reviewed only.",
+ "counts": {
+  "real_handwritten": 135,
+  "real_handwritten_page_or_line": 115,
+  "real_handwritten_isolated_digits": 20,
+  "printed_aux": 12,
+  "synthetic_stress": 24,
+  "total_samples": 171,
+  "counts_toward_real": 135,
+  "real_splits": {
+   "train": 61,
+   "dev": 23,
+   "test": 51
+  },
+  "aux_groups": {
+   "printed_aux": 12,
+   "synthetic_stress": 24
+  }
+ },
+ "diversity": {
+  "by_source": {
+   "gnhk": 40,
+   "mr3z4": 35,
+   "iam": 25,
+   "khatt": 15,
+   "hoda": 20,
+   "cord": 12,
+   "synthetic": 24
+  },
+  "by_language": {
+   "en": 81,
+   "fa": 63,
+   "ar": 15,
+   "ko+en": 12
+  },
+  "by_script": {
+   "Latin": 81,
+   "Arabic (Persian)": 43,
+   "Arabic": 15,
+   "Arabic-Indic digits (Persian)": 20,
+   "Hangul+Latin": 12
+  },
+  "by_doc_type": {
+   "handwritten_notes_page": 75,
+   "handwritten_sentence_line": 25,
+   "handwritten_paragraph_line": 15,
+   "isolated_digit": 20,
+   "printed_receipt": 12,
+   "synthetic_invoice": 20,
+   "synthetic_note": 4
+  },
+  "by_split": {
+   "train": 61,
+   "dev": 23,
+   "test": 51,
+   "printed_aux": 12,
+   "synthetic_stress": 24
+  },
+  "real_handwritten_by_source": {
+   "gnhk": 40,
+   "mr3z4": 35,
+   "iam": 25,
+   "khatt": 15,
+   "hoda": 20
+  },
+  "real_handwritten_by_language": {
+   "en": 65,
+   "fa": 55,
+   "ar": 15
+  },
+  "real_handwritten_by_doc_type": {
+   "handwritten_notes_page": 75,
+   "handwritten_sentence_line": 25,
+   "handwritten_paragraph_line": 15,
+   "isolated_digit": 20
+  },
+  "real_handwritten_by_quality": {
+   "high": 79,
+   "medium": 34,
+   "low": 2,
+   "tiny_digit_crop": 20
+  },
+  "printed_aux_by_quality": {
+   "medium": 5,
+   "low": 2,
+   "high": 5
+  },
+  "synthetic_by_language": {
+   "en": 16,
+   "fa": 8
+  },
+  "synthetic_stress_tags": {
+   "rotated_4p5deg": 1,
+   "gaussian_blur_r1p6": 1,
+   "low_light": 2,
+   "sensor_noise": 1,
+   "crossed_out_line": 1,
+   "rotated_5deg": 1,
+   "gaussian_blur_r0p8": 1,
+   "shear_skew": 1,
+   "shadow_gradient": 2,
+   "jpeg_quality_30": 1,
+   "rotated_3deg": 1,
+   "gaussian_blur_r0p7": 1
+  },
+  "by_source_split": {
+   "cord": {
+    "split": {
+     "printed_aux": 12
+    },
+    "source_split": {
+     "test": 12
+    },
+    "n": 12,
+    "license": "CC-BY-4.0"
+   },
+   "gnhk": {
+    "split": {
+     "train": 21,
+     "dev": 7,
+     "test": 12
+    },
+    "source_split": {
+     "train": 28,
+     "test": 12
+    },
+    "n": 40,
+    "license": "CC-BY-4.0"
+   },
+   "hoda": {
+    "split": {
+     "test": 20
+    },
+    "source_split": {
+     "test": 20
+    },
+    "n": 20,
+    "license": "MIT (Hugging Face card metadata)"
+   },
+   "iam": {
+    "split": {
+     "train": 12,
+     "dev": 5,
+     "test": 8
+    },
+    "source_split": {
+     "train": 12,
+     "validation": 5,
+     "test": 8
+    },
+    "n": 25,
+    "license": "MIT (Teklia/IAM-line HF card)"
+   },
+   "khatt": {
+    "split": {
+     "train": 8,
+     "dev": 3,
+     "test": 4
+    },
+    "source_split": {
+     "train": 15
+    },
+    "n": 15,
+    "license": "MIT (arOCRBench HF card)"
+   },
+   "mr3z4": {
+    "split": {
+     "train": 20,
+     "dev": 8,
+     "test": 7
+    },
+    "source_split": {
+     "train": 20,
+     "validation": 8,
+     "test": 7
+    },
+    "n": 35,
+    "license": "CC-BY-NC-SA-4.0"
+   },
+   "synthetic": {
+    "split": {
+     "synthetic_stress": 24
+    },
+    "source_split": {
+     "generated": 24
+    },
+    "n": 24,
+    "license": "Project-generated images (CC0-1.0); fonts not redistributed"
+   }
+  },
+  "numeric_coverage": {
+   "real_handwritten": {
+    "n": 135,
+    "with_gt_numbers": 69,
+    "with_gt_prices": 13,
+    "with_gt_codes": 21,
+    "with_gt_units": 33,
+    "total_gt_numbers": 361
+   },
+   "printed_aux": {
+    "n": 12,
+    "with_gt_numbers": 12,
+    "with_gt_prices": 12,
+    "with_gt_codes": 9,
+    "with_gt_units": 4,
+    "total_gt_numbers": 101
+   },
+   "synthetic_stress": {
+    "n": 24,
+    "with_gt_numbers": 24,
+    "with_gt_prices": 24,
+    "with_gt_codes": 24,
+    "with_gt_units": 24,
+    "total_gt_numbers": 465
+   }
+  }
+ },
+ "selection": {
+  "seed": 20261224,
+  "gnhk": "40 pages: 21 train + 7 dev + 12 test. dev carved from official train at page level. Pool: mirror 'text' >=80 chars, >=3 lines, no %math% token (avoids running-number substitution), no email/URL/10+digit run; numeric slots 14 train / 4 dev / 8 test, non-numeric slots 7 / 3 / 4; 4 / 1 / 2 of the numeric slots prioritise pages with price-like tokens (currency-prefixed or thousands-grouped numbers); remaining slots seeded sample.",
+  "mr3z4": "35 pages: 20 train + 8 dev + 7 test, following the dataset's page_split_manifest. Pool: 15..220 word annotations, no privacy patterns, blocks vertically stacked (no y-overlap), within-line annotation order >=0.75 right-to-left (x descending); numeric slots 12 / 5 / 5 (up to 2 per split prioritise pages with price-like tokens) + non-numeric slots 8 / 3 / 2; seeded sample. Page-level reading order is geometry-derived (documented in GROUND_TRUTH.md).",
+  "iam": "25 lines: 12 train + 5 dev + 8 test following the official writer-independent IAM splits; 15..160 chars, no privacy patterns; seeded row-index sample; original IAM line IDs not exposed by Teklia parquet.",
+  "khatt": "15 lines from the single available source split; 15 rows with 15 distinct KHATT writer/form filename prefixes and 15 distinct paragraph IDs; 25..200 chars, >=4 words, no privacy patterns; split assigned by us at prefix level: 8 train + 3 dev + 4 test.",
+  "hoda": "20 isolated 32x32 Persian digit crops from Hoda_Test_20000 only (2 per digit class, positions 17 and 1017 within each class block); all assigned to test; no HODA train rows used.",
+  "cord": "12 printed receipts from official test split; 60..1800 chars, no privacy patterns, must have structured price fields; seeded sample; assigned split='printed_aux' and NOT counted toward real handwritten.",
+  "synthetic": "24 generated images: 8 EN invoices, 5 FA invoices, 3 notes (EN/FA), plus 8 degraded variants of 8 of those bases (rotation, blur, low light+noise, crossed-out line, shear, shadow, JPEG, combination). split='synthetic_stress', synthetic=true, handwritten=false, never counted as real.",
+  "privacy_screen": "All text GT scanned for email, URL, and 10+ digit runs (phone/ID/card-like); candidates with hits excluded. No targeted collection of private individuals; public research datasets may still contain incidental names/signatures (not redacted)."
+ },
+ "sources": {
+  "gnhk": {
+   "dataset": "radhakrishnadeshpande/gnhk-pagelevel",
+   "upstream": "GNHK: A Dataset for English Handwriting in the Wild (GoodNotes; Lee, Chung & Lee, ICDAR 2021)",
+   "source_url": "https://huggingface.co/datasets/radhakrishnadeshpande/gnhk-pagelevel",
+   "upstream_url": "https://github.com/GoodNotes/GNHK-dataset",
+   "license": "CC-BY-4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "license_note": "Confirmed: upstream GNHK README states CC-BY-4.0; the page-level mirror card is also cc-by-4.0. Attribution required.",
+   "language": "en",
+   "script": "Latin",
+   "doc_type": "handwritten_notes_page",
+   "layout": "page",
+   "style": "natural_handwriting"
+  },
+  "mr3z4": {
+   "dataset": "MR3z4/persian-handwriting-ocr",
+   "upstream": "Persian Handwriting OCR Dataset (MR3z4), 1115 scanned handwritten Persian course-note pages",
+   "source_url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr",
+   "upstream_url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr",
+   "license": "CC-BY-NC-SA-4.0",
+   "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+   "license_note": "Non-commercial only; attribution + share-alike. Internal research/evaluation use only; do not redistribute commercially.",
+   "language": "fa",
+   "script": "Arabic (Persian)",
+   "doc_type": "handwritten_notes_page",
+   "layout": "page",
+   "style": "natural_handwriting"
+  },
+  "iam": {
+   "dataset": "Teklia/IAM-line",
+   "upstream": "IAM Handwriting Database (FKI, Bern); line-level re-packaging by TEKLIA",
+   "source_url": "https://huggingface.co/datasets/Teklia/IAM-line",
+   "upstream_url": "https://fki.tic.heia-fr.ch/databases/iam-handwriting-database",
+   "license": "MIT (Teklia/IAM-line HF card)",
+   "license_url": "https://huggingface.co/datasets/Teklia/IAM-line",
+   "license_note": "CONFLICT FLAGGED: the Teklia HF card metadata says 'mit', but the upstream IAM database is distributed free of charge for non-commercial research only. Treat as research/non-commercial until clarified; do not redistribute commercially.",
+   "language": "en",
+   "script": "Latin",
+   "doc_type": "handwritten_sentence_line",
+   "layout": "line",
+   "style": "natural_handwriting"
+  },
+  "khatt": {
+   "dataset": "ahmedheakl/arocrbench_khatt",
+   "upstream": "KHATT (KFUPM Handwritten Arabic TexT) via KITAB-Bench / arOCRBench (200-line subset)",
+   "source_url": "https://huggingface.co/datasets/ahmedheakl/arocrbench_khatt",
+   "upstream_url": "https://khatt.ideas2serve.net/",
+   "license": "MIT (arOCRBench HF card)",
+   "license_url": "https://huggingface.co/datasets/ahmedheakl/arocrbench_khatt",
+   "license_note": "CONFLICT FLAGGED: mirror card says MIT; the original KHATT README says the database is free for academic and research purposes. Treat as research-only; do not redistribute commercially.",
+   "language": "ar",
+   "script": "Arabic",
+   "doc_type": "handwritten_paragraph_line",
+   "layout": "line",
+   "style": "natural_handwriting"
+  },
+  "hoda": {
+   "dataset": "Azadeh/HodaDataset",
+   "upstream": "HODA handwritten Persian digit dataset (80,000 32x32 crops; Hoda_Test_20000 / Hoda_Train_60000 keys)",
+   "source_url": "https://huggingface.co/datasets/Azadeh/HodaDataset",
+   "upstream_url": "https://huggingface.co/datasets/Azadeh/HodaDataset",
+   "license": "MIT (Hugging Face card metadata)",
+   "license_url": "https://huggingface.co/datasets/Azadeh/HodaDataset",
+   "license_note": "HF dataset card declares MIT; upstream HODA terms were not independently verified (card has no README text). Research/evaluation use; attribute.",
+   "language": "fa",
+   "script": "Arabic-Indic digits (Persian)",
+   "doc_type": "isolated_digit",
+   "layout": "digit_crop",
+   "style": "isolated_digit"
+  },
+  "cord": {
+   "dataset": "naver-clova-ix/cord-v2",
+   "upstream": "CORD: A Consolidated Receipt Dataset for Post-OCR Parsing (Naver CLOVA; ICCV 2019 workshop)",
+   "source_url": "https://huggingface.co/datasets/naver-clova-ix/cord-v2",
+   "upstream_url": "https://github.com/clovaai/cord",
+   "license": "CC-BY-4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "license_note": "HF card declares cc-by-4.0; printed (not handwritten) receipts, kept as a separate auxiliary slice and NOT counted toward the 100 real handwritten images.",
+   "language": "ko+en",
+   "script": "Hangul+Latin",
+   "doc_type": "printed_receipt",
+   "layout": "receipt",
+   "style": "printed"
+  },
+  "synthetic": {
+   "dataset": "synthetic:azin-proforma-ocr-stress-v1",
+   "upstream": "Generated by _work/ocr-data/scripts/make_synthetic.py (PIL + handwriting-like fonts); NOT real handwriting",
+   "source_url": "local generator: scripts/ocr-data/make_synthetic.py",
+   "upstream_url": "local generator: scripts/ocr-data/make_synthetic.py",
+   "license": "Project-generated images (CC0-1.0); fonts not redistributed",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "license_note": "Only rendered pixels are stored. Noto Nastaliq Urdu (OFL-1.1); Windows-bundled fonts used for rendering under host license; font files not copied.",
+   "language": "en/fa",
+   "script": "Latin/Arabic (Persian)",
+   "doc_type": "synthetic_invoice/synthetic_note",
+   "layout": "invoice_table/ruled_note",
+   "style": "synthetic_font"
+  }
+ },
+ "datasets": {
+  "gnhk": "radhakrishnadeshpande/gnhk-pagelevel",
+  "mr3z4": "MR3z4/persian-handwriting-ocr",
+  "iam": "Teklia/IAM-line",
+  "khatt": "ahmedheakl/arocrbench_khatt",
+  "hoda": "Azadeh/HodaDataset",
+  "cord": "naver-clova-ix/cord-v2",
+  "synthetic": "synthetic:azin-proforma-ocr-stress-v1"
+ },
+ "dataset_revisions": {
+  "gnhk": "0189a76ad06a7df77f21b1fb6fb1fd12414b00f3",
+  "mr3z4": "591b05c9c937d2b63013436d0855ba1802cac880",
+  "iam": "fbdad97500ce54635c0d1ba306bf535cb40656cf",
+  "khatt": "0535f85e967ee715f1ac01f2af802130d26567ac",
+  "hoda": "7e5462738747b3fc9ee5aa5d87aa1c6c1a6f85e6",
+  "cord": "7f0115a4b758a71d6473b8d085751692da2fef98",
+  "synthetic": "generated"
+ },
+ "synthetic_generator": {
+  "script": "scripts/ocr-data/make_synthetic.py",
+  "seed": 20261224,
+  "fonts": [
+   {
+    "font": "Noto Nastaliq Urdu (variable)",
+    "file": "raw/fonts/NotoNastaliqUrdu.ttf",
+    "license": "SIL Open Font License 1.1",
+    "license_file": "raw/fonts/notonastaliqurdu_OFL.txt",
+    "redistributed": false
+   },
+   {
+    "font": "Segoe Print / Segoe Print Bold",
+    "file": "C:/Windows/Fonts/segoepr(f|b).ttf",
+    "license": "Windows-bundled Microsoft font; rendered output only; font file not copied",
+    "redistributed": false
+   },
+   {
+    "font": "Ink Free",
+    "file": "C:/Windows/Fonts/Inkfree.ttf",
+    "license": "Windows-bundled Microsoft font; rendered output only; font file not copied",
+    "redistributed": false
+   },
+   {
+    "font": "Bradley Hand ITC",
+    "file": "C:/Windows/Fonts/BRADHITC.TTF",
+    "license": "Windows-bundled font; rendered output only; font file not copied",
+    "redistributed": false
+   },
+   {
+    "font": "Lucida Handwriting",
+    "file": "C:/Windows/Fonts/LHANDW.TTF",
+    "license": "Windows-bundled font; rendered output only; font file not copied",
+    "redistributed": false
+   }
+  ]
+ },
+ "field_notes": {
+  "split": "real_handwritten: train/dev/test only; printed_aux and synthetic_stress are separate auxiliary groups outside the real splits.",
+  "review": "all records are review='programmatic', human_review='none' (no human double review claimed).",
+  "counts_toward_real": "true only for the 135 real handwritten images.",
+  "numeric_fields": "gt_numbers/gt_prices/gt_codes/gt_units are regex + structured parses; real-handwriting gt_prices are price-LIKE heuristic candidates, not semantically verified prices. See docs/ocr/GROUND_TRUTH.md."
+ }
+}

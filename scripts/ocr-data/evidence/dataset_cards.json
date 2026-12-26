@@ -1,0 +1,234 @@
+{
+ "radhakrishnadeshpande/gnhk-pagelevel": {
+  "sha": "0189a76ad06a7df77f21b1fb6fb1fd12414b00f3",
+  "gated": false,
+  "private": false,
+  "lastModified": "2026-10-22T11:04:16.000Z",
+  "downloads": 1305,
+  "license_tag": [
+   "license:cc-by-4.0"
+  ],
+  "language_tag": [
+   "language:en"
+  ],
+  "cardData": {
+   "language": [
+    "en"
+   ],
+   "license": "cc-by-4.0",
+   "task_categories": [
+    "image-to-text"
+   ],
+   "tags": [
+    "handwriting",
+    "ocr",
+    "htr",
+    "gnhk",
+    "handwriting-in-the-wild"
+   ],
+   "pretty_name": "GNHK Page-Level Handwriting",
+   "size_categories": [
+    "n<1K"
+   ]
+  },
+  "source_url": "https://huggingface.co/datasets/radhakrishnadeshpande/gnhk-pagelevel"
+ },
+ "MR3z4/persian-handwriting-ocr": {
+  "sha": "591b05c9c937d2b63013436d0855ba1802cac880",
+  "gated": false,
+  "private": false,
+  "lastModified": "2026-08-21T12:34:37.000Z",
+  "downloads": 2423,
+  "license_tag": [
+   "license:cc-by-nc-sa-4.0"
+  ],
+  "language_tag": [
+   "language:fa"
+  ],
+  "cardData": {
+   "license": "cc-by-nc-sa-4.0",
+   "language": [
+    "fa"
+   ],
+   "task_categories": [
+    "image-to-text",
+    "object-detection"
+   ],
+   "size_categories": [
+    "100K<n<1M"
+   ],
+   "tags": [
+    "persian",
+    "handwriting",
+    "ocr",
+    "trocr"
+   ],
+   "configs": [
+    {
+     "config_name": "train",
+     "data_files": "data/train.csv"
+    },
+    {
+     "config_name": "validation",
+     "data_files": "data/validation.csv"
+    },
+    {
+     "config_name": "test",
+     "data_files": "data/test.csv"
+    }
+   ]
+  },
+  "source_url": "https://huggingface.co/datasets/MR3z4/persian-handwriting-ocr"
+ },
+ "Teklia/IAM-line": {
+  "sha": "fbdad97500ce54635c0d1ba306bf535cb40656cf",
+  "gated": false,
+  "private": false,
+  "lastModified": "2024-03-14T16:19:29.000Z",
+  "downloads": 7303,
+  "license_tag": [
+   "license:mit"
+  ],
+  "language_tag": [
+   "language:en"
+  ],
+  "cardData": {
+   "license": "mit",
+   "language": [
+    "en"
+   ],
+   "task_categories": [
+    "image-to-text"
+   ],
+   "pretty_name": "IAM-line",
+   "dataset_info": {
+    "features": [
+     {
+      "name": "image",
+      "dtype": "image"
+     },
+     {
+      "name": "text",
+      "dtype": "string"
+     }
+    ],
+    "splits": [
+     {
+      "name": "train",
+      "num_examples": 6482
+     },
+     {
+      "name": "validation",
+      "num_examples": 976
+     },
+     {
+      "name": "test",
+      "num_examples": 2915
+     }
+    ],
+    "dataset_size": 10373
+   },
+   "tags": [
+    "atr",
+    "htr",
+    "ocr",
+    "modern",
+    "handwritten"
+   ]
+  },
+  "source_url": "https://huggingface.co/datasets/Teklia/IAM-line"
+ },
+ "ahmedheakl/arocrbench_khatt": {
+  "sha": "0535f85e967ee715f1ac01f2af802130d26567ac",
+  "gated": false,
+  "private": false,
+  "lastModified": "2025-04-01T17:28:21.000Z",
+  "downloads": 399,
+  "license_tag": [
+   "license:mit"
+  ],
+  "language_tag": [
+   "language:ar"
+  ],
+  "cardData": {
+   "dataset_info": {
+    "features": [
+     {
+      "name": "image",
+      "dtype": "image"
+     },
+     {
+      "name": "source",
+      "dtype": "string"
+     },
+     {
+      "name": "text",
+      "dtype": "string"
+     }
+    ],
+    "splits": [
+     {
+      "name": "train",
+      "num_bytes": 6861036,
+      "num_examples": 200
+     }
+    ],
+    "download_size": 5948481,
+    "dataset_size": 6861036
+   },
+   "configs": [
+    {
+     "config_name": "default",
+     "data_files": [
+      {
+       "split": "train",
+       "path": "data/train-*"
+      }
+     ]
+    }
+   ],
+   "task_categories": [
+    "image-to-text"
+   ],
+   "language": [
+    "ar"
+   ],
+   "tags": [
+    "ocr",
+    "arabic"
+   ],
+   "license": "mit"
+  },
+  "source_url": "https://huggingface.co/datasets/ahmedheakl/arocrbench_khatt"
+ },
+ "Azadeh/HodaDataset": {
+  "sha": "7e5462738747b3fc9ee5aa5d87aa1c6c1a6f85e6",
+  "gated": false,
+  "private": false,
+  "lastModified": "2023-06-17T07:15:41.000Z",
+  "downloads": 68,
+  "license_tag": [
+   "license:mit"
+  ],
+  "language_tag": [],
+  "cardData": {
+   "license": "mit"
+  },
+  "source_url": "https://huggingface.co/datasets/Azadeh/HodaDataset"
+ },
+ "naver-clova-ix/cord-v2": {
+  "sha": "7f0115a4b758a71d6473b8d085751692da2fef98",
+  "gated": false,
+  "private": false,
+  "lastModified": "2022-07-19T23:43:33.000Z",
+  "downloads": 28859,
+  "license_tag": [
+   "license:cc-by-4.0"
+  ],
+  "language_tag": [],
+  "cardData": {
+   "license": "cc-by-4.0"
+  },
+  "source_url": "https://huggingface.co/datasets/naver-clova-ix/cord-v2"
+ }
+}

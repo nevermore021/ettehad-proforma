@@ -44,7 +44,9 @@ def main() -> int:
     peak = proc.memory_info().rss
     torch.set_num_threads(4)
     t0 = time.perf_counter()
-    processor = TrOCRProcessor.from_pretrained(args.model)
+    # This checkpoint ships a SentencePiece tokenizer; use_fast=False avoids a
+    # transformers>=4.46 slow->fast conversion bug (tiktoken parsing of the SP model).
+    processor = TrOCRProcessor.from_pretrained(args.model, use_fast=False)
     model = VisionEncoderDecoderModel.from_pretrained(args.model)
     model.eval()
     t_load = time.perf_counter()

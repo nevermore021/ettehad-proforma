@@ -1,0 +1,284 @@
+{
+  "note": "Numeric-token hallucination proxy classified. 'unexplained' = token not within small edit distance of any GT number and not a substring/fragment; these are the closest thing to fabricated values. Digit substitutions on real codes/amounts are counted as misread_gt_field, not invented.",
+  "gt_allowed": [
+    "02",
+    "02188776655",
+    "0231",
+    "02311405",
+    "1",
+    "10",
+    "10600000",
+    "1130000",
+    "12",
+    "1405",
+    "1405/02/22",
+    "14050222",
+    "14050231",
+    "1950000",
+    "2",
+    "22",
+    "2600000",
+    "2650000",
+    "27130000",
+    "28600000",
+    "2880000",
+    "3",
+    "3900000",
+    "4",
+    "4112345678",
+    "480000",
+    "5850000",
+    "6",
+    "7",
+    "7800000",
+    "90"
+  ],
+  "rows": [
+    {
+      "engine": "tesseract.js",
+      "tag": "fa-best-fas-psm3",
+      "language": "fa",
+      "numeric_tokens": 27,
+      "not_in_gt": 3,
+      "classes": {
+        "misread_gt_field": 3
+      },
+      "examples": {
+        "misread_gt_field": [
+          "03188776655",
+          "0331",
+          "4113345678"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "fa-fast-fas-psm3",
+      "language": "fa",
+      "numeric_tokens": 32,
+      "not_in_gt": 5,
+      "classes": {
+        "truncated_or_fragment": 3,
+        "unexplained": 2
+      },
+      "examples": {
+        "truncated_or_fragment": [
+          "1231",
+          "24112345678",
+          "8600"
+        ],
+        "unexplained": [
+          "1360",
+          "1399"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "fa-best-fas-psm4",
+      "language": "fa",
+      "numeric_tokens": 32,
+      "not_in_gt": 3,
+      "classes": {
+        "misread_gt_field": 3
+      },
+      "examples": {
+        "misread_gt_field": [
+          "03188776655",
+          "0331",
+          "4113345678"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "fa-best-fas-psm3-upscale2x",
+      "language": "fa",
+      "numeric_tokens": 35,
+      "not_in_gt": 3,
+      "classes": {
+        "misread_gt_field": 3
+      },
+      "examples": {
+        "misread_gt_field": [
+          "032188776655",
+          "0331",
+          "4113345678"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "fa-best-fas-psm4-app_gray",
+      "language": "fa",
+      "numeric_tokens": 34,
+      "not_in_gt": 3,
+      "classes": {
+        "misread_gt_field": 3
+      },
+      "examples": {
+        "misread_gt_field": [
+          "032188776655",
+          "0331",
+          "4113345678"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "fa-best-fas_eng-psm4-app_gray",
+      "language": "fa",
+      "numeric_tokens": 34,
+      "not_in_gt": 5,
+      "classes": {
+        "misread_gt_field": 5
+      },
+      "examples": {
+        "misread_gt_field": [
+          "032188776655",
+          "0331",
+          "4113345678",
+          "500000"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "latin-best-fas-psm3",
+      "language": "fa + Latin digits",
+      "numeric_tokens": 31,
+      "not_in_gt": 6,
+      "classes": {
+        "truncated_or_fragment": 4,
+        "unexplained": 2
+      },
+      "examples": {
+        "truncated_or_fragment": [
+          "000200",
+          "0031000",
+          "1000",
+          "1000500"
+        ],
+        "unexplained": [
+          "2000",
+          "3001"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "latin-best-eng-psm3",
+      "language": "fa + Latin digits",
+      "numeric_tokens": 49,
+      "not_in_gt": 2,
+      "classes": {
+        "unexplained": 2
+      },
+      "examples": {
+        "unexplained": [
+          "039391",
+          "1511"
+        ]
+      },
+      "amounts_exact": 12,
+      "amounts_total": 12
+    },
+    {
+      "engine": "tesseract.js",
+      "tag": "latin-best-fas_eng-psm4",
+      "language": "fa + Latin digits",
+      "numeric_tokens": 39,
+      "not_in_gt": 1,
+      "classes": {
+        "unexplained": 1
+      },
+      "examples": {
+        "unexplained": [
+          "039391"
+        ]
+      },
+      "amounts_exact": 12,
+      "amounts_total": 12
+    },
+    {
+      "engine": "rapid",
+      "tag": "rapid-arabic-rtl-fa",
+      "numeric_tokens": 43,
+      "not_in_gt": 6,
+      "classes": {
+        "truncated_or_fragment": 1,
+        "unexplained": 5
+      },
+      "examples": {
+        "truncated_or_fragment": [
+          "2188776655"
+        ],
+        "unexplained": [
+          "00600",
+          "00650",
+          "00850",
+          "00950",
+          "0880"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "rapid",
+      "tag": "rapid-arabic-fa",
+      "numeric_tokens": 42,
+      "not_in_gt": 7,
+      "classes": {
+        "truncated_or_fragment": 7
+      },
+      "examples": {
+        "truncated_or_fragment": [
+          "1950",
+          "2188776655",
+          "2650",
+          "28600",
+          "2880",
+          "3900",
+          "5850"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    },
+    {
+      "engine": "easyocr",
+      "tag": "easyocr-fa",
+      "numeric_tokens": 32,
+      "not_in_gt": 5,
+      "classes": {
+        "truncated_or_fragment": 5
+      },
+      "examples": {
+        "truncated_or_fragment": [
+          "1950",
+          "2188776",
+          "2650",
+          "27130",
+          "2880"
+        ]
+      },
+      "amounts_exact": 0,
+      "amounts_total": 12
+    }
+  ]
+}

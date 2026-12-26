@@ -1,0 +1,37 @@
+{
+  "research_date": "2026-12-24",
+  "method": "web_fetch of official opencode.ai/docs pages; web_search tool unavailable (HTTP 402 from provider); no live API call, no key, no payment",
+  "sources": [
+    "https://opencode.ai/docs/",
+    "https://opencode.ai/docs/console/go",
+    "https://opencode.ai/docs/console/api/",
+    "https://opencode.ai/docs/console/harnesses/",
+    "https://opencode.ai/docs/console/"
+  ],
+  "verdict": "OpenCode Go is a real API-backed paid coding-model subscription ($10/mo Go, $40/mo Go Plus, $20/member/mo Go Teams) with an OpenAI-compatible endpoint at https://opencode.ai/inference/go. It is NOT an OCR product and is not recommended as the invoice-extraction backend; no live call was made.",
+  "facts": {
+    "product": "OpenCode = open-source coding agent (CLI/desktop/web); OpenCode Go = subscription plan granting access to curated open coding models",
+    "go_base_url": "https://opencode.ai/inference/go",
+    "chat_completions_path": "/openai/v1/chat/completions",
+    "models_endpoint": "https://opencode.ai/inference/go/v1/models",
+    "usage_endpoint": "https://opencode.ai/inference/go/v1/usage",
+    "auth": "Authorization: Bearer oc_sk_... (personal or service-account key; full key shown once)",
+    "required_session_header": "x-opencode-session: ses_<stable id> (required for Go)",
+    "errors": "401 invalid key; 403 key not covered by active Go subscription (EntitlementError: 'OpenCode Go subscription required.')",
+    "free_tier": "free-tier chat models only inside OpenCode; other harnesses receive HTTP 403",
+    "limits": "shared monthly allowance; 5-hour limit = 20% of monthly; weekly limit = 50% (resets Monday 00:00 UTC); monthly resets; optional Use balance fallback",
+    "cost_signal": "opencode.allowance reported per Go response; GET /v1/usage returns rolling/weekly/monthly status, percent, resetsAt",
+    "privacy": "per-model retention 0/30/55 days; default allowed regions Europe & United States (Global for requests from China only when workspace settings allow); paid endpoints that train on request data blocked by default; Beam Contributor explicitly not available in Iran; DeepSeek ZDR agreement valid through 2026-12-31 at research time",
+    "iran_caveat": "No affirmative statement that Iran-based businesses/payments are supported; docs say service is designed primarily for international users; treat availability/ToS as unverified, require owner approval and legal review",
+    "off_label_risk": "Go is designed for OpenCode and other coding agents; traffic is monitored for abuse; invoice extraction is not a documented use case"
+  },
+  "current_backend_verified": {
+    "endpoint": "POST /ai/extract (WordPress REST, requires auth)",
+    "file": "backend/wordpress-plugin/includes/class-azin-ai.php",
+    "upstream": "OpenAI-compatible chat completions via wp_remote_post; Bearer key from server settings",
+    "settings": ["azin_remote_ai_url", "azin_remote_ai_key", "azin_remote_ai_model"],
+    "limits": {"rate_limit_per_hour": 20, "upstream_timeout_s": 60, "max_image_bytes": 8388608, "max_ocr_chars": 100000},
+    "temperature": 0.1,
+    "gaps": ["single provider", "no retry/backoff", "no token/cost accounting", "no per-field evidence", "no catalog matching", "old schema field names", "no grounding check for numeric fields"]
+  }
+}

@@ -1,0 +1,144 @@
+{
+ "checked_at": "2026-12-24T17:59:19+00:00",
+ "manifest": "C:\\important_mohsen\\ettehad-proforma\\_work\\ocr-data\\manifest.json",
+ "manifest_sha256": "32977d204d7f67f49d313dd8a0186cfbb7ae263cd75e0d02ccafcd40dd87e963",
+ "passed": true,
+ "errors": [],
+ "warnings": [],
+ "counts": {
+  "real_handwritten": 135,
+  "printed_aux": 12,
+  "synthetic_stress": 24,
+  "total": 171,
+  "real_splits": {
+   "train": 61,
+   "dev": 23,
+   "test": 51
+  },
+  "by_source": {
+   "gnhk": 40,
+   "mr3z4": 35,
+   "iam": 25,
+   "khatt": 15,
+   "hoda": 20,
+   "cord": 12,
+   "synthetic": 24
+  }
+ },
+ "gt_reverification": {
+  "gnhk": 40,
+  "mr3z4": 35,
+  "iam": 25,
+  "khatt": 15,
+  "hoda": 20,
+  "cord": 12,
+  "synthetic": 24
+ },
+ "source_image_byte_reverification": {
+  "gnhk": 40,
+  "iam": 25,
+  "khatt": 15,
+  "hoda": 20,
+  "cord": 12
+ },
+ "checks": {
+  "total_samples_171": {
+   "passed": true,
+   "detail": "171"
+  },
+  "unique_ids": {
+   "passed": true,
+   "detail": "171"
+  },
+  "unique_image_paths": {
+   "passed": true,
+   "detail": "171"
+  },
+  "unique_sha256_all": {
+   "passed": true,
+   "detail": "171"
+  },
+  "groups_135_12_24": {
+   "passed": true,
+   "detail": "(135, 12, 24)"
+  },
+  "counts_toward_real_135": {
+   "passed": true,
+   "detail": ""
+  },
+  "real_splits_61_23_51": {
+   "passed": true,
+   "detail": "{'train': 61, 'dev': 23, 'test': 51}"
+  },
+  "source_counts": {
+   "passed": true,
+   "detail": "{'gnhk': 40, 'mr3z4': 35, 'iam': 25, 'khatt': 15, 'hoda': 20, 'cord': 12, 'synthetic': 24}"
+  },
+  "real_source_counts": {
+   "passed": true,
+   "detail": ""
+  },
+  "manifest_counts_block": {
+   "passed": true,
+   "detail": ""
+  },
+  "page_or_line_115": {
+   "passed": true,
+   "detail": ""
+  },
+  "isolated_digits_20": {
+   "passed": true,
+   "detail": ""
+  },
+  "handwritten_flags": {
+   "passed": true,
+   "detail": ""
+  },
+  "synthetic_flags": {
+   "passed": true,
+   "detail": ""
+  },
+  "aux_splits": {
+   "passed": true,
+   "detail": ""
+  },
+  "all_images_exist_and_match_sha_dims": {
+   "passed": true,
+   "detail": "[]"
+  },
+  "khatt_15_distinct_prefixes": {
+   "passed": true,
+   "detail": "15"
+  },
+  "synthetic_24_rerender_ok": {
+   "passed": true,
+   "detail": "24"
+  },
+  "doc_split_disjoint": {
+   "passed": true,
+   "detail": "{}"
+  },
+  "no_gt_text_duplicate_across_docs_non_digit": {
+   "passed": true,
+   "detail": "{}"
+  },
+  "no_real_text_leak_train_vs_test": {
+   "passed": true,
+   "detail": "{}"
+  },
+  "no_orphan_images": {
+   "passed": true,
+   "detail": "{'on_disk': 171, 'referenced': 171, 'orphans': [], 'missing': []}"
+  },
+  "licenses_recorded": {
+   "passed": true,
+   "detail": ""
+  },
+  "sources_all_present": {
+   "passed": true,
+   "detail": ""
+  }
+ },
+ "gt_duplicate_texts_across_docs": {},
+ "gt_duplicate_texts_across_splits": {}
+}
