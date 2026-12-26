@@ -23,8 +23,9 @@ check() { if [ "$1" = "1" ]; then ok "$2"; else bad "$2" "${3:-}"; fi; }
 
 wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
 sql_scalar() {
-  docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps -e E2E_SQL="$1" --entrypoint wp cli \
-    eval 'global $wpdb; echo (string) $wpdb->get_var(getenv("E2E_SQL"));' | tr -d '\r\n '
+  docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli \
+    eval 'global $wpdb; echo (string) $wpdb->get_var("'"$1"'");' | tr -d '
+ '
 }
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
@@ -72,7 +73,10 @@ request_token() {
     -H 'Content-Type: application/json' \
     -d "{\"mobile\":\"$mobile\",\"name\":\"$name\"}" >/dev/null
   code=$(sql_scalar "SELECT code FROM wp_azin_otp_requests WHERE mobile='$mobile' ORDER BY id DESC LIMIT 1")
-  if [ -z "$code" ]; then echo "no OTP for $mobile" >&2; return 1; fi
+  if [ -z "$code" ]; then
+    echo "no OTP for $mobile; eval-out=$(docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli eval 'global $wpdb; echo "rows=" . $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}azin_otp_requests");' 2>&1 | tr -d '\r\n')" >&2
+    return 1
+  fi
   resp=$(curl -fsS -X POST "$BASE_URL/wp-json/azin/v1/auth/verify-code" \
     -H 'Content-Type: application/json' \
     -d "{\"mobile\":\"$mobile\",\"code\":\"$code\"}")

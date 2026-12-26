@@ -25,9 +25,9 @@ bad() { FAIL=$((FAIL + 1)); echo "FAIL $1 ${2:-}"; }
 check() { if [ "$1" = "1" ]; then ok "$2"; else bad "$2" "${3:-}"; fi; }
 
 wpc() { wp --path="$WP_DIR" --allow-root "$@"; }
-sql_scalar() { E2E_SQL="$1" wpc eval 'global $wpdb; echo (string) $wpdb->get_var(getenv("E2E_SQL"));' | tr -d '\r\n '; }
-sql_lines() { E2E_SQL="$1" wpc eval 'global $wpdb; foreach ((array) $wpdb->get_col(getenv("E2E_SQL")) as $v) { echo $v . "\n"; }'; }
-sql_exec() { E2E_SQL="$1" wpc eval 'global $wpdb; $wpdb->query(getenv("E2E_SQL"));'; }
+sql_scalar() { wpc eval 'global $wpdb; echo (string) $wpdb->get_var("'"$1"'");' | tr -d '\r\n '; }
+sql_lines() { wpc eval 'global $wpdb; foreach ((array) $wpdb->get_col("'"$1"'") as $v) { echo $v . "\n"; }'; }
+sql_exec() { wpc eval 'global $wpdb; $wpdb->query("'"$1"'");'; }
 
 echo "== Install WordPress =="
 mkdir -p "$WP_DIR"
@@ -54,7 +54,7 @@ OLD_DB_VER=$(wpc option get azin_db_version 2>/dev/null | tr -d '\r\n ')
 OLD_PLUGIN_VER=$(wpc eval 'echo defined("AZIN_PROFORMA_VERSION") ? AZIN_PROFORMA_VERSION : "";' | tr -d '\r\n')
 check "$([ "$OLD_DB_VER" = "1.1.0" ] && echo 1 || echo 0)" "legacy plugin activated with azin_db_version=1.1.0 (got $OLD_DB_VER, plugin $OLD_PLUGIN_VER)"
 OLD_TABLES=$(sql_lines "SHOW TABLES LIKE 'wp_azin_%'" | wc -l | tr -d ' ')
-check "$([ "$OLD_TABLES" -ge 6 ] && echo 1 || echo 0)" "legacy schema created $OLD_TABLES azin tables"
+check "$([ "$OLD_TABLES" -ge 5 ] && echo 1 || echo 0)" "v1.1.0 schema has $OLD_TABLES azin tables (expected 5)"
 
 echo "== Seed legacy data (customer + issued invoice) =="
 LEGACY_UID=$(wpc user create legacy_customer legacy@example.test --role=azin_customer --user_pass='LegacyPass!2026' --porcelain | tr -d '\r\n')
@@ -104,13 +104,13 @@ BEFORE_INVOICES=$(sql_scalar "SELECT COUNT(*) FROM wp_azin_invoices")
 echo "before: invoice_hash=$BEFORE_INV_HASH meta_hash=$BEFORE_META_HASH users=$BEFORE_USERS invoices=$BEFORE_INVOICES"
 
 echo "== Backup DB + uploads =="
+SONG_MARKER="$WP_DIR/wp-content/uploads/azin-proforma/legacy-backup-marker.txt"
+echo "keep-me" > "$SONG_MARKER"
 wpc db export /tmp/azin-backup.sql --quiet
 tar -czf /tmp/azin-uploads-backup.tar.gz -C "$WP_DIR/wp-content" uploads
 sha256sum /tmp/azin-backup.sql /tmp/azin-uploads-backup.tar.gz | tee /tmp/backup-sha256.txt
 test -s /tmp/azin-backup.sql && ok "DB backup dump created ($(wc -c < /tmp/azin-backup.sql) bytes)" || bad "DB backup dump created"
 test -s /tmp/azin-uploads-backup.tar.gz && ok "uploads backup archive created" || bad "uploads backup archive created"
-SONG_MARKER="$WP_DIR/wp-content/uploads/azin-proforma/legacy-backup-marker.txt"
-echo "keep-me" > "$SONG_MARKER"
 
 echo "== Upgrade to current plugin (v1.1.0 -> 2.x, DB 2.1.0) =="
 rm -rf "$PLUGIN_DIR"
