@@ -18,6 +18,7 @@ import 'package:azin_proforma/core/services/size_engine.dart';
 import 'package:azin_proforma/core/state/app_controller.dart';
 import 'package:azin_proforma/core/state/app_state.dart';
 import 'package:azin_proforma/core/storage/token_store.dart';
+import 'package:azin_proforma/core/theme/app_scroll_behavior.dart';
 import 'package:azin_proforma/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -403,6 +404,7 @@ Future<FakeAppController> pumpScreen(
         key: const Key('shot-boundary'),
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const AzinScrollBehavior(),
           theme: AppTheme.dark(),
           darkTheme: AppTheme.dark(),
           themeMode: ThemeMode.dark,

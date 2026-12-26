@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
+import 'core/theme/app_scroll_behavior.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/shell/main_shell.dart';
@@ -16,6 +17,7 @@ class AzinApp extends StatelessWidget {
     return MaterialApp(
       title: 'پیش‌فاکتور',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const AzinScrollBehavior(),
       theme: AppTheme.dark(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.dark,

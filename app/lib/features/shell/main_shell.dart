@@ -20,6 +20,7 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell> {
   int _index = 0;
   bool _autoCheckedUpdate = false;
+  final PageController _pageController = PageController();
 
   @override
   void initState() {
@@ -33,31 +34,58 @@ class _MainShellState extends ConsumerState<MainShell> {
         ) {
           if (!mounted) return;
           if (ref.read(updateControllerProvider).forced) {
-            showUpdateSheet(context, ref);
+            showUpdateSheet(context, ref, lock: true);
           }
         });
       }
     });
   }
 
-  void _go(int index) => setState(() => _index = index);
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _go(int index) {
+    if (index == _index) return;
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      setState(() => _index = index);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
       HomeScreen(
+        key: const Key('page-home'),
         onOpenCatalog: () => _go(1),
         onOpenInvoices: () => _go(2),
         onOpenMore: () => _go(3),
       ),
-      const CatalogScreen(),
-      const InvoicesScreen(),
-      const MoreScreen(),
+      const CatalogScreen(key: Key('page-catalog')),
+      const InvoicesScreen(key: Key('page-invoices')),
+      const MoreScreen(key: Key('page-more')),
     ];
     return Scaffold(
       extendBody: true,
       backgroundColor: AppColors.navy900,
-      body: IndexedStack(index: _index, children: pages),
+      body: PageView(
+        key: const Key('main-pages'),
+        controller: _pageController,
+        clipBehavior: Clip.hardEdge,
+        physics: const ClampingScrollPhysics(),
+        onPageChanged: (index) {
+          if (index != _index) setState(() => _index = index);
+        },
+        children: [for (final page in pages) _KeepAlivePage(child: page)],
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: const Color(0xF20A172B),
@@ -123,6 +151,28 @@ class _MainShellState extends ConsumerState<MainShell> {
         ),
       ),
     );
+  }
+}
+
+/// Keeps every tab's state alive inside the RTL-aware [PageView], so switching
+/// tabs by swipe or by the bottom bar preserves scroll position and input.
+class _KeepAlivePage extends StatefulWidget {
+  const _KeepAlivePage({required this.child});
+  final Widget child;
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
