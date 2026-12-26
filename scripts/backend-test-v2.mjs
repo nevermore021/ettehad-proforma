@@ -171,14 +171,18 @@ const state = {
   issuedGroupSkipped: false,
   priceGroupRan: false,
 };
+// Filled from GET /catalog?brand=iran-ettehad just before issuing test invoices
+// so snapshot-meta assertions compare against the list the client actually saw.
+const invoiceCtx = { brand: 'iran-ettehad', brandName: 'ایران اتصال', priceListVersion: '' };
 
 /* --------------------------- payload helpers --------------------------- */
 
-function invoiceBody({ status = 'issued', brand = TEST_BRAND, brandName = 'ZZ Test Brand', quantity = 1, notes = '' }) {
+function invoiceBody({ status = 'issued', brand = invoiceCtx.brand, brandName = invoiceCtx.brandName, priceListVersion = invoiceCtx.priceListVersion, quantity = 1, notes = '' }) {
   return {
     status,
     brand_id: brand,
     brand_name: brandName,
+    price_list_version: priceListVersion,
     customer: { name: 'AZIN V2 TEST', phone: '09120000000', address: 'TEST ADDRESS' },
     items: [
       {
@@ -423,12 +427,30 @@ async function run() {
   }
   state.issuedGroupRan = true;
 
+  // Snapshot base: the client (this script) uses the catalog it reads right now.
+  // Issued invoices must freeze exactly this list into meta; PDFs never re-read it.
+  const liveCatRes = await azin('GET', '/catalog?brand=iran-ettehad', { token: tokenA });
+  const liveCat = isObj(liveCatRes.data) ? liveCatRes.data : {};
+  invoiceCtx.priceListVersion = String(liveCat.version || '');
+  check('catalog iran-ettehad available for snapshot test (version + active_source)', liveCatRes.status === 200 && typeof liveCat.version === 'string' && liveCat.version !== '' && ['db', 'bundled'].includes(liveCat.active_source), `HTTP ${liveCatRes.status} source=${liveCat.active_source} version=${liveCat.version}`);
+  const liveDate = liveCat.source_date || liveCat.source_date_gregorian || liveCat.effective_from || '';
+  const snapshotMatches = (meta) => {
+    const m = isObj(meta) ? meta : {};
+    return m.active_source === liveCat.active_source &&
+      m.price_list_version === liveCat.version &&
+      (liveDate ? m.price_list_date === liveDate : Boolean(m.price_list_date)) &&
+      typeof m.seller_name === 'string' && m.seller_name.length > 0 &&
+      (!liveCat.list_no || m.price_list_no === liveCat.list_no) &&
+      (!liveCat.price_valid_until || m.price_valid_until === liveCat.price_valid_until) &&
+      (liveCat.active_source !== 'db' || num(m.price_version_id) === num(liveCat.price_version_id));
+  };
+
   // Draft: idempotency replay/conflict, verify fields never computed/stored, ordering refused.
   const draftBody = invoiceBody({ status: 'draft' });
   const draftKey = `v2-${RUN}-draft`;
   const d1 = await azin('POST', '/invoices', { token: tokenA, headers: { 'Idempotency-Key': draftKey }, body: draftBody });
   if (d1.data?.id) { draftA = d1.data; state.invoices.push({ id: num(d1.data.id), token: tokenA, status: 'draft' }); }
-  check('POST /invoices draft with Idempotency-Key -> 201', d1.status === 201 && d1.data?.status === 'draft' && !d1.data?.meta?.verify_token && num(d1.data?.user_id) === userA.uid, `HTTP ${d1.status} id=${d1.data?.id}`);
+  check('POST /invoices draft with Idempotency-Key -> 201 (no verify fields, no snapshot yet)', d1.status === 201 && d1.data?.status === 'draft' && !d1.data?.meta?.verify_token && !('verify_url' in (d1.data?.meta || {})) && !('active_source' in (d1.data?.meta || {})) && !('price_list_no' in (d1.data?.meta || {})) && d1.data?.price_list_version === invoiceCtx.priceListVersion && num(d1.data?.user_id) === userA.uid, `HTTP ${d1.status} id=${d1.data?.id} meta=${JSON.stringify(d1.data?.meta)}`);
   const d1replay = await azin('POST', '/invoices', { token: tokenA, headers: { 'Idempotency-Key': draftKey }, body: draftBody });
   check('Idempotency-Key replay -> same invoice, 201 + Idempotency-Replayed header', d1replay.status === 201 && num(d1replay.data?.id) === num(d1.data?.id) && d1replay.headers.get('idempotency-replayed') === 'true', `HTTP ${d1replay.status} id=${d1replay.data?.id} replay=${d1replay.headers.get('idempotency-replayed')}`);
   const d1conflict = await azin('POST', '/invoices', { token: tokenA, headers: { 'Idempotency-Key': draftKey }, body: invoiceBody({ status: 'draft', quantity: 2 }) });

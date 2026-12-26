@@ -481,6 +481,56 @@ Items are ordered by `revision ASC`. New invoice fields are additive:
   creates another revision only if the source is still current, otherwise
   `409 azin_invoice_superseded`.
 
+### Price-list snapshot frozen into `meta` at issuance/revise
+
+So PDFs and later reads never need the live catalog, the server freezes the
+price-list identity into the persisted `meta` object whenever a document is
+written as **issued** (`POST /invoices` with `status:"issued"`, draft → issued
+`PUT`/`PATCH`, or `POST /invoices/{id}/revise`). Drafts are left untouched until
+they are issued. The list is resolved from the invoice's `brand_id` and the
+client's top-level `price_list_version` (which the app sets to the catalog
+`version`):
+
+1. a DB price version for that brand whose `version` **or** `list_no` matches
+   `price_list_version` (any status, so a client still holding an archived list
+   gets that exact list);
+2. else the bundled `data/*.json` when its `version`/`list_no` matches;
+3. else the currently active catalog (published DB version, or bundled).
+
+Unknown brands (no catalog) produce **no snapshot**; nothing is fabricated and
+client-supplied meta is kept. When a snapshot is resolved, previous snapshot
+keys in the meta are replaced by the resolved values (e.g. on `revise`, so a
+stale list can never stick), while all other `meta` keys are preserved. Keys
+added to the persisted `meta`:
+
+| Key | Value |
+|---|---|
+| `active_source` | `"db"` or `"bundled"` (always present) |
+| `price_list_no` | Catalog `list_no` (only if non-empty; e.g. `PL1405-02`) |
+| `price_list_date` | `source_date` (Jalali e.g. `1405/02/22`); fallback `source_date_gregorian` → `effective_from` → published date (ISO) |
+| `price_list_version` | Resolved catalog `version` (e.g. `1405.02.22`); only if non-empty |
+| `seller_name` | Issuing company, default `آذین نیو پایپ ایران`, filterable via `azin_seller_name` (only if non-empty) |
+| `source_sha256` | SHA-256 of the source: DB version `source_sha256` (imported file) or bundled `source.sha256` (source PDF), only if available |
+| `price_version_id` | DB version id (only for DB versions) |
+| `price_valid_until` | DB version / catalog validity end date, only if available |
+
+If the client left top-level `price_list_version` empty, it is filled from the
+resolved snapshot's `price_list_version`; a client-supplied top-level value is
+kept as sent. The snapshot keys are **persisted** (unlike `verify_*`, which are
+computed only on read). PDF/read clients should use `meta.price_list_no` /
+`meta.price_list_date` / `meta.active_source` / `meta.seller_name` first and
+only fall back to top-level `price_list_version` / `brand_name`; they must never
+consult the live catalog. Documents issued before this feature (e.g. old v1
+invoices) have no snapshot keys; the fallback still applies. `seller_name` is
+the company issuing the proforma, not the price-list brand (`meta.brand_name`
+is not added; top-level `brand_name` remains the brand).
+
+`POST /invoices` (when it returns an **issued** invoice) and
+`POST /invoices/{id}/revise` responses include computed
+`meta.verify_url` / `meta.verify_token` exactly like `GET /invoices/{id}`,
+because all responses go through the same `format_invoice()` path. Draft
+create/read responses do not include `verify_*`.
+
 ## 3. Orders and status history
 
 ### Data
@@ -909,9 +959,10 @@ and `docs/backend-v2-report.md` for the evidence/limitations of this change.
 ## 8. Test scripts (status)
 
 - `scripts/php-unit/run.php` — pure-PHP harness (no WordPress) run locally:
-  **104 assertions pass** (rounding, price normalisation, size/unit, header
+  **110 assertions pass** (rounding, price normalisation, size/unit, header
   aliases, CSV/XLSX parsing, plan/diff/catalog, PDF rejection, long format,
-  SMS provider states, verify tokens/meta). See report for exact command.
+  SMS provider states, verify tokens/meta, price-list snapshot meta from
+  bundled + DB versions). See report for exact command.
 - `scripts/backend-test-v2.mjs` — live black-box test, **written but NOT run**
   (requires deployed 2.0.0 and lead approval). It uses two throwaway OTP users,
   one throwaway brand `zz-test-<runId>`, and cleans up via admin API + WPCC SQL

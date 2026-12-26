@@ -5,7 +5,7 @@ boot WordPress, touch a database, or call the live site.
 
 ```powershell
 C:\dev\tools\php81\php.exe scripts\php-unit\run.php
-# expected: PASS: 104  FAIL: 0   (exit 0)
+# expected: PASS: 110  FAIL: 0   (exit 0)
 ```
 
 Files:
@@ -14,7 +14,7 @@ Files:
   `rest_url`, `add_query_arg`, sanitizers, …) and requires the six plugin
   classes under test. It is **not** a WordPress bootstrap and must not be
   loaded in production.
-- `run.php` — 104 assertions grouped by area:
+- `run.php` — 110 assertions grouped by area:
   - invoice integer rounding helpers (`Azin_Invoices::round_percent_of_amount`,
     `round_bps_of_amount`) incl. half-up vectors, 2000 independent vectors and
     large-value overflow safety;
@@ -36,6 +36,10 @@ Files:
   - verify tokens (`Azin_Orders`): HMAC-SHA256(`id|number`, secret), computed
     `meta.verify_token`/`verify_url` only for issued+current rows, no mutation
     of the input array, lazy secret generation (64 hex, stable, `autoload=no`).
+  - price-list snapshot meta (`Azin_Catalog::invoice_snapshot_meta`): bundled
+    iran-ettehad/azin fields, client-version match, unknown brand → null,
+    fallback to active, archived DB version snapshot (sha/version id/validity),
+    filterable `seller_name`.
 
 What is **not** covered here: WordPress REST dispatch, `$wpdb`/dbDelta,
 transactions/locks, admin page rendering, real XLSX files from Excel,

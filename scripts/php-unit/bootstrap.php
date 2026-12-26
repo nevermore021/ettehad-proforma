@@ -13,6 +13,7 @@
 
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'AZIN_PROFORMA_REST_NS', 'azin/v1' );
+define( 'AZIN_PROFORMA_DIR', dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/' );
 
 if ( ! isset( $GLOBALS['azin_test_options'] ) ) {
 	$GLOBALS['azin_test_options'] = array();
@@ -125,8 +126,52 @@ function current_user_can( $capability ) {
 	return false;
 }
 
+/**
+ * Minimal $wpdb stub: every query returns "no row" by default. Tests may set
+ * `$GLOBALS['wpdb']->get_row_handler` to return a row object (e.g. a price
+ * version) for snapshot resolution tests.
+ */
+class Azin_Test_WPDB {
+	public $prefix = 'wp_';
+	public $get_row_handler = null;
+	public function prepare( $query, ...$args ) {
+		return (string) $query;
+	}
+	public function get_row( $query = '' ) {
+		if ( is_callable( $this->get_row_handler ) ) {
+			return call_user_func( $this->get_row_handler, $query );
+		}
+		return null;
+	}
+	public function get_results( $query = '' ) {
+		return array();
+	}
+	public function get_var( $query = '' ) {
+		return null;
+	}
+	public function get_col( $query = '' ) {
+		return array();
+	}
+	public function query( $query = '' ) {
+		return 0;
+	}
+	public function insert( $table, $data, $format = null ) {
+		return false;
+	}
+	public function update( $table, $data, $where, $format = null, $where_format = null ) {
+		return 0;
+	}
+	public function delete( $table, $where, $where_format = null ) {
+		return 0;
+	}
+}
+$GLOBALS['wpdb'] = new Azin_Test_WPDB();
+
 $azin_root = dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/';
 require_once $azin_root . 'class-azin-util.php';
+require_once $azin_root . 'class-azin-db.php';
+require_once $azin_root . 'config.php';
+require_once $azin_root . 'class-azin-catalog.php';
 require_once $azin_root . 'class-azin-invoices.php';
 require_once $azin_root . 'class-azin-price-versions.php';
 require_once $azin_root . 'class-azin-sms.php';

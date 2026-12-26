@@ -49,6 +49,7 @@
 - **هیچ backfill لازم نیست.** `azin_invoices` موجود بدون revision با `revision=1` و ... ساخته می‌شود؛ سندهای `issued` قدیمی به‌عنوان قفل‌شده/غیرقابل‌ویرایش رفتار می‌کنند. سندهای `draft` قدیمی با `is_current=1` قابل ویرایش می‌مانند.
 - `meta_json` سندهای قدیمی دست‌نخورده می‌ماند؛ `verify_*` فقط در پاسخ خواندن compute می‌شوند و ذخیره نمی‌شوند.
 - کاتالوگ‌های bundled (`data/*.json`) هرگز بازنویسی نمی‌شوند. تا وقتی نسخه‌ای publish نشده، `/catalog` و `/brands` همان دادهٔ فایل همراه را با فیلدهای افزودنی (`active_source:"bundled"`, `price_version_id:null`, ...) برمی‌گردانند.
+- **snapshot لیست قیمت در `meta` سند:** از این نسخه، هنگام صدور یا revise سند، سرور بر اساس `brand_id` + `price_list_version` (نسخه یا `list_no`) لیست استفاده‌شده را resolve می‌کند (نسخهٔ DB حتی آرشیو‌شده → لیست bundled منطبق → کاتالوگ فعال) و `price_list_no`, `price_list_date`, `active_source`, `seller_name` و در صورت وجود `price_list_version`, `source_sha256`, `price_version_id`, `price_valid_until` را در `meta` ذخیره می‌کند. این کلیدها persist می‌شوند (برخلاف `verify_*`). سندهای قدیمی‌تر این کلیدها را ندارند؛ PDF باید به `invoice.price_list_version`/`brand_name` fallback کند. `seller_name` نام شرکت صادرکننده است (پیش‌فرض «آذین نیو پایپ ایران»، قابل تغییر با فیلتر `azin_seller_name`). نیازی به backfill نیست؛ سندهای صادرشدهٔ قبلی دست‌نخورده می‌مانند.
 - جدول‌های جدید خالی شروع می‌کنند: orders/history خالی؛ price_versions خالی.
 
 ## ۳. مراحل استقرار (فقط lead، پس از تأیید مالک)
@@ -64,7 +65,7 @@
    - `GET /catalog?brand=iran-ettehad` با توکن کاربر → 200؛ شکل قبلی حفظ شده و `price_version_id`, `active_source`, `effective_from`, `price_valid_until`, `published_at` اضافه شده‌اند.
 5. پنل: Settings → پیش‌فاکتور آذین → بخش «نسخه‌های لیست قیمت» باید فرم آپلود/پیش‌نمایش و جدول خالی نمایش دهد؛ بخش پیامک در کانال‌های ارسال کد با وضعیت «هیچ ارائه‌دهنده‌ای متصل نیست» دیده شود (تغییر تنظیمات لازم نیست). **این بخش‌ها روی WordPress زنده رندر/کلیک نشده‌اند؛ اولین بررسی واقعی UI باید در همین مرحله انجام شود.**
 6. تست زنده (با تأیید lead): `node scripts/backend-test-v2.mjs`. اگر WPCC db/query فقط SELECT بپذیرد، اسکریپت بخش issued (immutability/orders/verify/IDOR سندها) را SKIP می‌کند و exit code 2 می‌دهد؛ برای اجرای کامل یا باید کانال پاک‌سازی DB فراهم شود یا `AZIN_V2_ALLOW_ISSUED_LEFTOVERS=1` (با پذیرش باقی‌ماندن سند/سفارش تست) استفاده شود. ارجاع: `docs/backend-v2-report.md`.
-7. تست‌های واحد بدون WordPress (قابل اجرا روی هر ماشین با PHP 8.1): `C:\dev\tools\php81\php.exe scripts/php-unit/run.php` → انتظار `PASS: 104 FAIL: 0` (در این working session همین نتیجه گرفته شد).
+7. تست‌های واحد بدون WordPress (قابل اجرا روی هر ماشین با PHP 8.1): `C:\dev\tools\php81\php.exe scripts/php-unit/run.php` → انتظار `PASS: 110 FAIL: 0` (در این working session همین نتیجه گرفته شد).
 8. پاک‌سازی: اسکریپت v2 برند `zz-test-<runId>` و کاربران موقت را حذف می‌کند. اگر اجرای تست نیمه‌کاره ماند، با admin API نسخه‌های برند تست را rollback/delete و با DB ردیف‌های همان user_idها/برند را پاک کنید. هیچ برند واقعی را publish/rollback نکنید.
 9. تنظیمات SMS: پیش‌فرض خاموش است؛ برای فعال‌سازی واقعی، provider را با فیلتر `azin_sms_provider` در یک mu-plugin/افزونهٔ جدا متصل و سپس `otp_sms_enabled` را روشن کنید. بدون provider، حتی با روشن‌بودن، `sms` برابر `disabled` می‌ماند و ایمیل/تلگرام/پنل بدون تغییر کار می‌کنند.
 

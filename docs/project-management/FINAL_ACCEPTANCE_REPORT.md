@@ -14,12 +14,12 @@
 | 8 | فهرست شفاف محدودیت‌ها/بدهی | ✅ این اسناد + BLOCKER |
 
 ## شمارش وضعیت (ماتریس)
-- VERIFIED: **5**
-- COMPLETED_UNTESTED: **1**
-- IN_PROGRESS: **4**
+- VERIFIED: **8**
+- COMPLETED_UNTESTED: **3**
+- IN_PROGRESS: **1**
 - PARTIAL: **20**
-- NOT_STARTED: **43**
-- BLOCKED: **0**
+- NOT_STARTED: **39**
+- BLOCKED: **2**
 - FAILED: **0**
 - جمع: **73**
 
