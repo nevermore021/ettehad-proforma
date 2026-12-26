@@ -24,8 +24,7 @@ check() { if [ "$1" = "1" ]; then ok "$2"; else bad "$2" "${3:-}"; fi; }
 wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
 sql_scalar() {
   docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli \
-    eval 'global $wpdb; echo (string) $wpdb->get_var("'"$1"'");' | tr -d '
- '
+    eval 'global $wpdb; echo (string) $wpdb->get_var("'"$1"'");' | tr -d '\r\n '
 }
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 json_get() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }

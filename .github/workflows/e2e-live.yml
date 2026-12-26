@@ -180,8 +180,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: |
-            adb reverse tcp:8080 tcp:8080
-            cd app && flutter pub get && flutter test integration_test/live_e2e_test.dart -d emulator-5554 --dart-define=AZIN_API_BASE=http://127.0.0.1:8080/wp-json/azin/v1 --dart-define=AZIN_E2E_BASE=http://127.0.0.1:8080
+            bash scripts/e2e/android_emulator_e2e.sh
       - name: Container logs on failure
         if: failure()
         run: docker compose -f scripts/e2e/compose.apache.yml logs --tail=250
