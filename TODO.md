@@ -9,12 +9,12 @@
 | وضعیت | تعداد |
 |---|---:|
 | VERIFIED | 17 |
-| COMPLETED | 8 |
+| COMPLETED | 14 |
 | PARTIAL | 1 |
-| IN_PROGRESS | 3 |
+| IN_PROGRESS | 6 |
 | FAILED | 0 |
 | BLOCKED | 2 |
-| NOT_STARTED | 60 |
+| NOT_STARTED | 51 |
 | **جمع** | **91** |
 
 > شمارش با اسکریپت از روی خود جدول‌ها (`_work/v2-audit/t1_2d/_count_todo.py`، ۱۴۰۵/۱۰/۰۴)؛ شمارش قبلی (۱۰۶) با ردیف‌ها هم‌خوان نبود.
@@ -73,12 +73,12 @@
 | T2.1c | تفکیک قیمت کارخانه/خرید/فروش؛ قیمت خرید فقط نقش مجاز | — | ۴۰۳ برای غیرمجاز | تست امنیت | — | — | NOT_STARTED |
 | T2.1d | موجودی بدون منبع معتبر = «نامشخص» | — | UI/API | تست | — | — | NOT_STARTED |
 | T2.1e | افزودن برند جدید بدون تغییر کد | — | برند چهارم آزمایشی از پنل | E2E | — | — | NOT_STARTED |
-| T2.2 | استخراج همهٔ سایزهای همهٔ کاتالوگ‌ها (برند، گروه، کد، متن اصلی، نوع اندازه، DN/NPS/OD، استاندارد، منبع، صفحه، تأیید) | T1.2b | جدول مرجع + گزارش پوشش هر برند | اسکریپت | `docs/catalog/SIZE_MASTER_TABLE.md` | — | NOT_STARTED |
-| T2.3a | پارسر ورودی آزاد: «یک اینچ»، `1"`، «۲.۵ سانت»، `25mm`، `3/4`، `20×1/2`، «25 به 20»، ارقام فارسی/عربی/لاتین | T2.2 | ≥۶۰ مورد طلایی | تست واحد | — | — | NOT_STARTED |
-| T2.3b | جداسازی تبدیل ریاضی از معادل تجاری؛ تطبیق وابسته به برند/گروه؛ حفظ اختلاف برندها | T2.2 | موارد ابهام → چند گزینه، بدون انتخاب خودکار | تست | — | — | NOT_STARTED |
-| T2.3c | سایز خارج از جدول → Custom، فقط با تأیید مدیر وارد مرجع | T2.3a | مسیر تأیید | E2E | — | — | NOT_STARTED |
-| T2.3d | اتصال موتور سایز به جست‌وجو/فیلتر/پیش‌فاکتور/PDF/ورود گروهی/OCR/مقایسه/پنل/API (یک موتور، همه‌جا) | T2.3a,b,c | همهٔ ۹ مسیر | تست یکپارچه | — | — | NOT_STARTED |
-| T2.3e | گزارش هر برند: منابع، سایزهای استخراج/تطبیق، اختلاف‌ها، ابهام‌ها، درصد پوشش، نتیجهٔ تست | T2.2، T2.3b | سه گزارش | — | `docs/catalog/BRAND_SIZE_REPORT_*.md` | — | NOT_STARTED |
+| T2.2 | استخراج همهٔ سایزهای همهٔ کاتالوگ‌ها (برند، گروه، کد، متن اصلی، نوع اندازه، DN/NPS/OD، استاندارد، منبع، صفحه، تأیید) | T1.2b | جدول مرجع + گزارش پوشش هر برند | اسکریپت | `docs/catalog/SIZE_MASTER_TABLE.md`، `SIZE_STANDARDIZATION_RULES.md`، `size_reference.json` (۹۸۷ مرجع، سه برند)؛ ۶۹ تست `app/test/size_engine_test.dart` پاس | 53e3836 | COMPLETED |
+| T2.3a | پارسر ورودی آزاد: «یک اینچ»، `1"`، «۲.۵ سانت»، `25mm`، `3/4`، `20×1/2`، «25 به 20»، ارقام فارسی/عربی/لاتین | T2.2 | ≥۶۰ مورد طلایی | تست واحد | ۶۹ تست `app/test/size_engine_test.dart` پاس (فارسی/عربی/لاتین، کسر، ترکیبی، بازه، مبهم) | 53e3836 | COMPLETED |
+| T2.3b | جداسازی تبدیل ریاضی از معادل تجاری؛ تطبیق وابسته به برند/گروه؛ حفظ اختلاف برندها | T2.2 | موارد ابهام → چند گزینه، بدون انتخاب خودکار | تست | ۶۹ تست پاس؛ `nearNominal`/`unitConversion` همیشه `needsConfirmation=true`؛ مبهم → چند خوانش؛ `docs/catalog/BRAND_SIZE_MAPPING.md` | 53e3836 | COMPLETED |
+| T2.3c | سایز خارج از جدول → Custom، فقط با تأیید مدیر وارد مرجع | T2.3a | مسیر تأیید | E2E | مدل `CustomSize` + سه وضعیت pending/approved/rejected در موتور؛ `docs/catalog/CUSTOM_SIZE_HANDLING.md`؛ مسیر تأیید مدیر در پنل/API/DB هنوز پیاده نشده | 53e3836 | IN_PROGRESS |
+| T2.3d | اتصال موتور سایز به جست‌وجو/فیلتر/پیش‌فاکتور/PDF/ورود گروهی/OCR/مقایسه/پنل/API (یک موتور، همه‌جا) | T2.3a,b,c | همهٔ ۹ مسیر | تست یکپارچه | `smartSearchCatalog` در `app/lib/core/utils/catalog_search.dart` به `catalog_screen` و `catalog_picker` وصل شد (رتبهٔ کد دقیق، دلیل تطبیق، هشدار تبدیل/نزدیک نامی)؛ ۶ تست `v2_smart_search_test.dart` پاس. باقی: فیلتر، PDF، Excel/CSV، OCR، مقایسه، پنل، API | 688cf76 | IN_PROGRESS |
+| T2.3e | گزارش هر برند: منابع، سایزهای استخراج/تطبیق، اختلاف‌ها، ابهام‌ها، درصد پوشش، نتیجهٔ تست | T2.2، T2.3b | سه گزارش | — | `docs/catalog/SIZE_TEST_REPORT.md`، `BRAND_SIZE_MAPPING.md`، `SIZE_STANDARDIZATION_RULES.md`، `SIZE_MASTER_TABLE.md` | 53e3836 | COMPLETED |
 
 ## مرحله ۳ — طراحی، امنیت، پنل
 
@@ -95,8 +95,8 @@
 | T3.3c | امنیت آپلود؛ فایل خصوصی؛ لاگ؛ بکاپ؛ وابستگی‌ها | — | چک‌لیست | اسکن | — | — | NOT_STARTED |
 | T3.3d | امضای APK و زنجیرهٔ به‌روزرسانی (امضای manifest، pin کردن Actions) | — | manifest امضاشده + verify | تست | — | — | NOT_STARTED |
 | T3.3e | محیط Dev/Staging/Prod؛ بکاپ خودکار و آزمون Restore؛ صف/Retry؛ مانیتورینگ؛ لاگ فعالیت مدیر | — | چرخهٔ restore | E2E | — | — | NOT_STARTED |
-| T3.4a | گزارش خطا از همهٔ صفحه‌ها (کاربر/صفحه/تاریخ/فنی/تصویر/خروجی) | — | ارسال از هر صفحه | E2E | — | — | NOT_STARTED |
-| T3.4b | پنل گزارش‌ها: فیلتر/ارجاع/علت/اصلاح/نسخهٔ رفع/بستن | T3.4a | چرخهٔ کامل | E2E پنل | — | — | NOT_STARTED |
+| T3.4a | گزارش خطا از همهٔ صفحه‌ها (کاربر/صفحه/تاریخ/فنی/تصویر/خروجی) | — | ارسال از هر صفحه | E2E | اپ: `report_issue_sheet.dart` + ورودی در More/Catalog/Compare/Invoices/Models/Lead/Notifications/About/Editor/Preview + `postMultipart` + `AppController.submitReport`؛ بک‌اند: `class-azin-reports.php` (جدول `user_reports`، ذخیرهٔ خصوصی تصویر، رضایت صریح `consent_to_dataset`، تاریخچهٔ وضعیت/Audit)؛ ۵ تست `v2_report_center_test.dart` + `php scripts/php-unit/run.php` ۱۵۹ pass؛ E2E زنده روی وردپرس اجرا نشده | 0098301 + 688cf76 | COMPLETED |
+| T3.4b | پنل گزارش‌ها: فیلتر/ارجاع/علت/اصلاح/نسخهٔ رفع/بستن | T3.4a | چرخهٔ کامل | E2E پنل | `class-azin-reports.php` + بخش پنل مدیر (`class-azin-admin.php`) با فیلتر/ارجاع/علت/اقدام اصلاحی/نسخهٔ رفع/بستن + تست‌های PHP؛ E2E پنل زنده اجرا نشده | 0098301 | COMPLETED |
 
 ## مرحله ۴ — OCR و AI
 
@@ -105,7 +105,7 @@
 | T4.1a | دیتاست ≥۱۰۰ تصویر دست‌نویس مستقل و دارای مجوز + نمونه‌های چاپی | — | manifest با منبع/مجوز | اسکریپت verify | `scripts/ocr-data/manifest.*` | — | NOT_STARTED |
 | T4.1b | Ground Truth با بازبینی دوبارهٔ اعداد؛ Train/Val/Test جدا؛ مصنوعی جدا | T4.1a | نشت صفر | verify | — | — | NOT_STARTED |
 | T4.2a | مقایسهٔ موتورها: فعلی، Unlimited OCR، FarsiOCR، Ketab OCR، PaddleOCR، Tesseract، موتور دست‌نویس — CER/WER/دقت قیمت و کد و جدول/زمان/حافظه/هزینه/نرخ ساختگی/مجوز | T4.1b | جدول کامل | بنچمارک | `docs/ocr/OCR_ENGINE_BENCHMARK.md` | — | NOT_STARTED |
-| T4.2b | آزمایشگاه: آپلود تکی/گروهی، جواب صحیح، یک نمونه×چند مدل، مقایسه، تاریخچهٔ Benchmark | T4.2a | پنل کامل | E2E | — | — | NOT_STARTED |
+| T4.2b | آزمایشگاه: آپلود تکی/گروهی، جواب صحیح، یک نمونه×چند مدل، مقایسه، تاریخچهٔ Benchmark | T4.2a | پنل کامل | E2E | `class-azin-lab.php` (نمونه/ground truth/گروه split بدون نشت/benchmark runs/REST ادمین) + بخش پنل مدیر + تست‌های PHP؛ موتورهای واقعی OCR هنوز به lab وصل نشده‌اند | 0098301 | IN_PROGRESS |
 | T4.2c | انتقال گزارش کاربر به آزمایشگاه فقط با مجوز | T3.4b، T4.2b | بدون مجوز رد شود | تست | — | — | NOT_STARTED |
 | T4.3a | جریان OCR: کیفیت/چرخش/پرسپکتیو → چاپی/دست‌نویس → متن/جدول → نرمال‌سازی اعداد → تطبیق کاتالوگ → اطمینان → تأیید انسانی | T4.1b | خروجی هر ردیف ۹ فیلد | تست | — | — | NOT_STARTED |
 | T4.3b | UI: دوربین، گالری، PDF چندصفحه‌ای، متن کنار تصویر، اصلاح دستی، تأیید هر ردیف، ذخیرهٔ پیش‌نویس | T4.3a | همهٔ مسیرها | E2E | — | — | NOT_STARTED |

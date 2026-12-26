@@ -1,6 +1,6 @@
 # ماتریس الزامات نسخه ۲ — پیش‌فاکتور آذین
 
-آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۵ (Asia/Tehran) • آخرین Commit پایه: `82ac87f` • هدف: `goal-f2a148a8-63a4-434a-9253-e7c618582632`
+آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۵ (Asia/Tehran) • آخرین Commit پایه: `688cf76` • هدف: `goal-f2a148a8-63a4-434a-9253-e7c618582632`
 
 > **منبع ردیف‌ها:** `docs/requirements/RECEIVED_DIRECTIVES.md` (بازسازی ساخت‌یافتهٔ پیام‌های مالک: پرامپت نسخه ۲، الحاقیه، مأموریت ۳ قابلیت/UI، OCR دست‌نویس/OpenCode Go، فرمان خودمختار، موتور سایزبندی، مرکز گزارش/آزمایشگاه).
 > **دو سند پایه `MASTER PROMPT` و `COMMERCIAL EXPANSION MASTER PROMPT` در `docs/requirements` یافت نشدند** (جست‌وجوی مکرر در مخزن و ورک‌اسپیس). این موضوع `BLOCKER-001` است؛ با دریافت آن‌ها ردیف‌ها تکمیل می‌شوند.
@@ -9,11 +9,11 @@
 
 | وضعیت | تعداد |
 |---|---:|
-| VERIFIED | 9 |
-| COMPLETED_UNTESTED | 0 |
+| VERIFIED | 10 |
+| COMPLETED_UNTESTED | 4 |
 | IN_PROGRESS | 1 |
-| PARTIAL | 20 |
-| NOT_STARTED | 42 |
+| PARTIAL | 26 |
+| NOT_STARTED | 31 |
 | BLOCKED | 1 |
 | FAILED | 0 |
 | **جمع** | **73** |
@@ -95,20 +95,22 @@
 | **URGENT-OTP** | ارسال خودکار OTP هم ایمیل هم ربات تلگرام؛ هر دو کامل | §6 | VERIFIED | class-azin-otp-delivery.php; class-azin-admin.php | زنده: request 29/30/31 → email=sent, telegram=sent؛ ایمیل روی صندوق تست Guerrilla دریافت و کد مطابقت کرد؛ Telegram message_id 4453؛ پنل مدیر ستون «ارسال خودکار» | بهبود: صف/تایم‌اوت هم‌زمان (audit A-01) |
 | **URGENT-UI-LOGIN** | رفع بیرون‌زدن صفحه ورود از پایین/Safe Zone، خط‌به‌خط | §6 | PARTIAL | app/lib/features/auth/auth_screen.dart; app/test/auth_layout_test.dart | ۱۰ تست چیدمان در ۵ اندازه+کیبورد+TextScale+خطا pass؛ commit bba4e74؛ اسکرین‌شات امولاتور نه | نیازمند تأیید بصری امولاتور |
 | **URGENT-OCR-MODELS** | مدل‌های OCR قوی‌تر/حجیم‌تر و حرفه‌ای‌تر | §6 | NOT_STARTED | docs/MODELS.md | v1: tessdata_best fas/eng؛ Gemma 4 | بخشی از OCR-1/HW-3 |
-| **SIZE-1** | استخراج کامل جدول‌های سایزبندی هر سه برند؛ تفکیک اینچ/میلی‌متر/سانتی‌متر؛ DN/NPS/OD؛ اختلاف‌ها | §8 | NOT_STARTED | — | — | پیاده‌سازی/تحلیل نشده |
-| **SIZE-2** | جدول مرجع مرکزی سایزها با منبع/صفحه/اعتماد؛ تطبیق برند+گروه محصول | §8 | NOT_STARTED | — | — | — |
-| **SIZE-3** | ورودی آزاد سایز (اینچ/میل/سانت/کسر/اعشار/ترکیبی/فارسی-عربی) با ابهام و چند گزینه | §8 | NOT_STARTED | — | — | — |
-| **SIZE-4** | اتصال سایزبندی به جست‌وجو/فیلتر/انتخاب/پیش‌فاکتور/سفارشی/Excel/OCR/مقایسه/پنل/API | §8 | NOT_STARTED | app/lib/core/utils/catalog_utils.dart | v1 فقط نرمال‌سازی ساده سایز در جست‌وجو | — |
-| **SIZE-5** | مدیریت سایز سفارشی با حفظ ورودی اصلی؛ تأیید مدیر؛ عدم تبدیل خودکار | §8 | NOT_STARTED | — | — | — |
-| **SIZE-6** | تست‌های سایزبندی + گزارش هر برند | §8 | NOT_STARTED | — | — | — |
-| **SIZE-7** | ۵ فایل docs/catalog الزامی | §8 | NOT_STARTED | docs/catalog | پوشه وجود ندارد | — |
-| **REP-1** | مرکز گزارش کاربران از همه صفحات؛ ذخیره تصویر/فایل؛ پنل مدیریت؛ تاریخچه/وضعیت/کنترل دسترسی | §9 | NOT_STARTED | — | — | — |
-| **LAB-1** | آزمایشگاه نمونه تصاویر/PDF؛ Ground Truth؛ اجرای چند مدل؛ CER/WER/دقت/زمان/هزینه؛ split | §9 | NOT_STARTED | — | — | — |
-| **LAB-2** | اتصال گزارش‌های تأییدشده کاربران به آزمایشگاه با مجوز | §9 | NOT_STARTED | — | — | — |
-| **LAB-3** | اتصال واقعی هر دو بخش به اپ/Backend/DB/پنل + تست+مستندات | §9 | NOT_STARTED | — | — | — |
+| **SIZE-1** | استخراج کامل جدول‌های سایزبندی هر سه برند؛ تفکیک اینچ/میلی‌متر/سانتی‌متر؛ DN/NPS/OD؛ اختلاف‌ها | §8 | COMPLETED_UNTESTED | docs/catalog/SIZE_MASTER_TABLE.md; size_reference.json | ۹۸۷ مرجع سه برند؛ ۶۹ تست `size_engine_test.dart` پاس (commit 53e3836)؛ بازبینی مستقل نشده | نیازمند بازبینی مستقل/مقایسه با منابع چاپی |
+| **SIZE-2** | جدول مرجع مرکزی سایزها با منبع/صفحه/اعتماد؛ تطبیق برند+گروه محصول | §8 | COMPLETED_UNTESTED | docs/catalog/SIZE_STANDARDIZATION_RULES.md; BRAND_SIZE_MAPPING.md | استانداردساز برند/دسته‌محور + تست‌ها؛ نیازمند تأیید مالک برای معادل‌های تجاری | بازبینی مستقل |
+| **SIZE-3** | ورودی آزاد سایز (اینچ/میل/سانت/کسر/اعشار/ترکیبی/فارسی-عربی) با ابهام و چند گزینه | §8 | COMPLETED_UNTESTED | app/lib/core/services/size_engine.dart | ۶۹ تست پاس؛ ورودی مبهم چند خوانش می‌دهد؛ ۶ تست wiring جست‌وجو (688cf76) | اتصال به باقی مسیرها |
+| **SIZE-4** | اتصال سایزبندی به جست‌وجو/فیلتر/انتخاب/پیش‌فاکتور/سفارشی/Excel/OCR/مقایسه/پنل/API | §8 | PARTIAL | app/lib/core/utils/catalog_search.dart | جست‌وجوی کاتالوگ و انتخاب کالای پیش‌فاکتور وصل شد؛ ۶ تست پاس (688cf76)؛ فیلتر/PDF/Excel/OCR/مقایسه/پنل/API باقی | ادامه T2.3d |
+| **SIZE-5** | مدیریت سایز سفارشی با حفظ ورودی اصلی؛ تأیید مدیر؛ عدم تبدیل خودکار | §8 | PARTIAL | size_engine.dart; docs/catalog/CUSTOM_SIZE_HANDLING.md | مدل CustomSize + وضعیت‌ها در موتور؛ مسیر تأیید مدیر در پنل/API/DB باقی | پیاده‌سازی مسیر تأیید |
+| **SIZE-6** | تست‌های سایزبندی + گزارش هر برند | §8 | COMPLETED_UNTESTED | app/test/size_engine_test.dart; docs/catalog/SIZE_TEST_REPORT.md | ۶۹ تست موتور + ۶ تست جست‌وجو پاس؛ بخشی از ۳۳۹ تست Flutter | بازبینی مستقل |
+| **SIZE-7** | ۵ فایل docs/catalog الزامی | §8 | VERIFIED | docs/catalog | هر ۵ فایل موجود است: SIZE_MASTER_TABLE.md، SIZE_STANDARDIZATION_RULES.md، BRAND_SIZE_MAPPING.md، CUSTOM_SIZE_HANDLING.md، SIZE_TEST_REPORT.md | — |
+| **REP-1** | مرکز گزارش کاربران از همه صفحات؛ ذخیره تصویر/فایل؛ پنل مدیریت؛ تاریخچه/وضعیت/کنترل دسترسی | §9 | PARTIAL | app/lib/features/reports/report_issue_sheet.dart; backend/wordpress-plugin/includes/class-azin-reports.php | اپ+بک‌اند+پنل پیاده؛ ۵ تست ویجت + ۱۵۹ تست PHP پاس؛ E2E زنده وردپرس/دستگاه اجرا نشده (commit 0098301, 688cf76) | E2E زنده |
+| **LAB-1** | آزمایشگاه نمونه تصاویر/PDF؛ Ground Truth؛ اجرای چند مدل؛ CER/WER/دقت/زمان/هزینه؛ split | §9 | PARTIAL | backend/wordpress-plugin/includes/class-azin-lab.php | جداول lab_samples/lab_runs، ground truth، split بدون نشت، benchmark runs، REST ادمین + تست PHP (0098301)؛ موتور واقعی/دیتاست ۱۰۰ نمونه هنوز نه | موتورها + دیتاست |
+| **LAB-2** | اتصال گزارش‌های تأییدشده کاربران به آزمایشگاه با مجوز | §9 | PARTIAL | class-azin-lab.php; class-azin-reports.php | گارد انتقال فقط با `consent_to_dataset=1` و وضعیت resolved + تست PHP؛ انتقال E2E با گزارش واقعی اجرا نشده | E2E |
+| **LAB-3** | اتصال واقعی هر دو بخش به اپ/Backend/DB/پنل + تست+مستندات | §9 | PARTIAL | اپ + class-azin-reports.php + class-azin-lab.php + class-azin-admin.php | اتصال کد کامل و تست‌های واحد/ویجت/PHP پاس؛ تست زنده روی WordPress/دستگاه انجام نشده | E2E زنده |
 
 ## یادداشت‌های صداقت
 
 - «کامل» در معنای مالک = اجرای واقعی UI→API→DB. در این ماتریس فقط `URGENT-OTP` (ایمیل+تلگرام زنده) و چند الزام فرآیندی/قانونی `VERIFIED` هستند؛ بقیه صادقانه ناقص/انجام‌نشده ثبت شده‌اند.
 - ارقام تست از اجرای واقعی ۲۰۲۶-۱۲-۲۵: `flutter test` → 318 pass (`_work/v2-audit/t1_4e/_flutter_full.txt`)، suite تمیز HEAD+PDF → 213 pass (`_work/v2-audit/t1_5/_staged_full.txt`)، PDF 28/28، T1.4a Dart 1065/1065 + PHP 2072/0 + REST 110/110، T1.4e 10/10؛ **T0.2c شمارش**: 73/73 شناسهٔ `RECEIVED_DIRECTIVES.md` ردیف دارند (`_work/v2-audit/t0_2c/count_matrix.py`)، `v2_finance_parser_test.dart` → 11 pass، `v2_invoice_revision_test.dart` → 2 pass، `auth_layout_test.dart` → 10 pass؛ `php -l` همهٔ فایل‌ها بدون خطا.
 - امولاتور/دستگاه، OCR handwritten، بنچمارک موتورها، PDF مرجع، بکاپ/بازیابی و بار هنوز اجرا نشده‌اند.
+
+- به‌روزرسانی ۲۰۲۶-۱۲-۲۶: موتور سایز (SIZE-1/2/3/6) با ۶۹ تست، اتصال جست‌وجو/انتخاب کالا (۶ تست، `v2_smart_search_test.dart`)، مرکز گزارش کاربران اپ (۵ تست `v2_report_center_test.dart`) + بک‌اند گزارش/آزمایشگاه (۱۵۹ تست PHP) افزوده شد؛ Suite Flutter **۳۳۹/۳۳۹ پاس**، analyze ۰ error (`_work/v2-audit/round13/flutter_verify.txt`). E2E زندهٔ وردپرس/دستگاه هنوز اجرا نشده است.
