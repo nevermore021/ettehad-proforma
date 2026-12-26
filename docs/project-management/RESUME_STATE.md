@@ -11,7 +11,7 @@
   - `0098301` — بک‌اند مرکز گزارش کاربران (`class-azin-reports.php`) و آزمایشگاه (`class-azin-lab.php`)، جداول جدید (DB 2.1.0)، تست PHP ۱۵۹ pass
   - `688cf76` — اپ: فرم گزارش خطا با رضایت صریح + اتصال موتور سایز به جست‌وجوی کاتالوگ و انتخاب کالای پیش‌فاکتور + ۱۱ تست جدید
   - `48e808f` — اصلاحات E2E زنده/ذخیرهٔ خصوصی/امولاتور؛ همهٔ workflowها سبز
-  - `52aa78e` — تاریخچهٔ تغییر وضعیت گزارش‌ها (`report_events`، DB 2.2.0، REST/پنل/API، تست PHP ۱۷۰ pass، E2E)
+  - `ecfb9b8` — تاریخچهٔ تغییر وضعیت گزارش‌ها (`report_events`، DB 2.2.0، REST/پنل/API، تست PHP ۱۷۰ pass، E2E)
 - **working tree:** فقط اسناد PM این commit (TODO، ماتریس، DECISIONS D-025/D-026، CHANGELOG، DAILY_PROGRESS، RESUME_STATE) — پس از commit باید تمیز باشد.
 - **وضعیت تست فعلی (۲۰۲۶-۱۲-۲۶):**
   - `flutter test --no-pub --reporter expanded` → **۳۳۹/۳۳۹ pass** (`_work/v2-audit/round13/flutter_verify.txt`)
