@@ -1153,11 +1153,7 @@ class AppController extends StateNotifier<AppState> {
     }
     final errors = customSize.validate();
     if (errors.isNotEmpty) {
-      throw ApiException(
-        'invalid_custom_size',
-        errors.first,
-        statusCode: 400,
-      );
+      throw ApiException('invalid_custom_size', errors.first, statusCode: 400);
     }
     final json = await _api.post(
       'custom-sizes',

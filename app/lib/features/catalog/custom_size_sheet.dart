@@ -30,10 +30,7 @@ Future<int?> showCustomSizeSheet(
 }
 
 class _CustomSizeSheet extends ConsumerStatefulWidget {
-  const _CustomSizeSheet({
-    required this.parsed,
-    required this.originalInput,
-  });
+  const _CustomSizeSheet({required this.parsed, required this.originalInput});
 
   final SizeQuery parsed;
   final String originalInput;
@@ -127,9 +124,11 @@ class _CustomSizeSheetState extends ConsumerState<_CustomSizeSheet> {
               children: [
                 for (var i = 0; i < candidates.length; i++)
                   ChoiceChip(
-                    label: Text(candidates[i].reason.isEmpty
-                        ? candidates[i].key
-                        : candidates[i].reason),
+                    label: Text(
+                      candidates[i].reason.isEmpty
+                          ? candidates[i].key
+                          : candidates[i].reason,
+                    ),
                     selected: _selectedCandidate == i,
                     onSelected: (_) => setState(() => _selectedCandidate = i),
                   ),

@@ -94,12 +94,10 @@ class _CompareScreenState extends ConsumerState<CompareScreen> {
           final category = catalog.categories
               .where((c) => c.id == selectedCategory)
               .firstOrNull;
-          final variant = category?.variants
-              .where((v) {
-                final k = parseSize(v.size).normalizedKey;
-                return (k.isEmpty ? v.size : k) == groupKey;
-              })
-              .firstOrNull;
+          final variant = category?.variants.where((v) {
+            final k = parseSize(v.size).normalizedKey;
+            return (k.isEmpty ? v.size : k) == groupKey;
+          }).firstOrNull;
           if (variant != null && variant.minPrice != null) {
             prices[brand.slug] = _ComparePrice(
               price: variant.minPrice!,
