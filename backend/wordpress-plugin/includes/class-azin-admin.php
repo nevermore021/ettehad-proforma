@@ -37,6 +37,8 @@ class Azin_Admin {
 		add_action( 'admin_post_azin_notification_create', array( __CLASS__, 'handle_notification_create' ) );
 		add_action( 'admin_post_azin_price_version_form', array( 'Azin_Price_Versions', 'handle_admin_form' ) );
 		add_action( 'admin_post_azin_price_version_action', array( 'Azin_Price_Versions', 'handle_admin_action' ) );
+		Azin_Reports::init_admin();
+		Azin_Lab::init_admin();
 	}
 
 	/**
@@ -988,6 +990,11 @@ class Azin_Admin {
 				</table>
 
 			<?php Azin_Price_Versions::render_admin_section(); ?>
+
+			<!-- ===================== USER REPORTS ===================== -->
+			<hr />
+			<?php Azin_Reports::render_admin_section(); ?>
+			<?php Azin_Lab::render_admin_section(); ?>
 
 			<hr />
 

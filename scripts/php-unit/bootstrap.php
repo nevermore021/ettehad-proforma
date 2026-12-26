@@ -177,3 +177,5 @@ require_once $azin_root . 'class-azin-price-versions.php';
 require_once $azin_root . 'class-azin-sms.php';
 require_once $azin_root . 'class-azin-otp-delivery.php';
 require_once $azin_root . 'class-azin-orders.php';
+require_once $azin_root . 'class-azin-reports.php';
+require_once $azin_root . 'class-azin-lab.php';

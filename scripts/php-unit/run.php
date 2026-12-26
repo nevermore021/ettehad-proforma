@@ -567,6 +567,104 @@ azin_check( 'seller_name is filterable via azin_seller_name', is_array( $snap_se
 $GLOBALS['azin_test_filters'] = array();
 Azin_Catalog::flush_catalog_cache();
 
+echo "\n== User reports (REP-1): validation, access and consent gate ==\n";
+
+$rep_min = Azin_Reports::validate_report_input( array( 'error_type' => 'ocr_wrong', 'description' => 'قیمت اشتباه خوانده شد', 'page' => '/scan' ) );
+azin_check( 'minimal report accepted with defaults (status/user_id cannot be injected)', is_array( $rep_min ) && 'ocr_wrong' === $rep_min['error_type'] && 'new' === ( $rep_min['status'] ?? 'new' ) && ! isset( $rep_min['user_id'] ) && 0 === $rep_min['consent_to_dataset'] );
+$rep_bad_type = Azin_Reports::validate_report_input( array( 'error_type' => 'hack', 'description' => 'x' ) );
+azin_check( 'unknown error_type rejected (400)', is_wp_error( $rep_bad_type ) && 400 === $rep_bad_type->get_error_data()['status'] );
+$rep_empty = Azin_Reports::validate_report_input( array( 'error_type' => 'ui_bug', 'description' => '   ' ) );
+azin_check( 'empty description rejected', is_wp_error( $rep_empty ) && 'azin_invalid_input' === $rep_empty->get_error_code() );
+$rep_consent = Azin_Reports::validate_report_input( array( 'error_type' => 'ocr_wrong', 'description' => 'x', 'consent_to_dataset' => true, 'status' => 'resolved', 'user_id' => 99 ) );
+azin_check( 'consent flag normalized to 1; status/user_id from body ignored', is_array( $rep_consent ) && 1 === $rep_consent['consent_to_dataset'] && ! isset( $rep_consent['status'] ) && ! isset( $rep_consent['user_id'] ) );
+$rep_json = Azin_Reports::validate_report_input( array( 'error_type' => 'ocr_wrong', 'description' => 'x', 'technical_json' => array( 'engine' => 'tesseract' ), 'ocr_output_json' => '{"rows":[]}' ) );
+azin_check( 'technical/ocr JSON accepted as array or JSON string', is_array( $rep_json ) && false !== strpos( (string) $rep_json['technical_json'], 'tesseract' ) && false !== strpos( (string) $rep_json['ocr_output_json'], 'rows' ) );
+$rep_bad_json = Azin_Reports::validate_report_input( array( 'error_type' => 'ocr_wrong', 'description' => 'x', 'technical_json' => '{broken' ) );
+azin_check( 'broken technical JSON rejected', is_wp_error( $rep_bad_json ) );
+$rep_long = Azin_Reports::validate_report_input( array( 'error_type' => 'ocr_wrong', 'description' => str_repeat( 'ا', 5001 ) ) );
+azin_check( 'description over 5000 chars rejected', is_wp_error( $rep_long ) );
+
+$admin_upd = Azin_Reports::validate_admin_update( array( 'status' => 'resolved', 'priority' => 'high', 'cause' => 'فونت', 'fixed_in_version' => '2.0.1', 'user_id' => 5 ) );
+azin_check( 'admin update keeps whitelisted fields only (user_id ignored)', is_array( $admin_upd ) && 'resolved' === $admin_upd['status'] && 'high' === $admin_upd['priority'] && ! isset( $admin_upd['user_id'] ) );
+$admin_bad = Azin_Reports::validate_admin_update( array( 'status' => 'closed_by_hack' ) );
+azin_check( 'admin update rejects unknown status', is_wp_error( $admin_bad ) );
+
+$png_1x1 = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' );
+$img_ok  = Azin_Reports::validate_image_bytes( $png_1x1 );
+azin_check( 'valid PNG accepted by magic bytes + structure', is_array( $img_ok ) && 'image/png' === $img_ok['mime'] && 'png' === $img_ok['ext'] );
+$img_txt = Azin_Reports::validate_image_bytes( '<?php echo 1;' );
+azin_check( 'non-image bytes rejected', is_wp_error( $img_txt ) && 'azin_report_invalid_image' === $img_txt->get_error_code() );
+$img_big = Azin_Reports::validate_image_bytes( "\xFF\xD8\xFF" . str_repeat( 'x', Azin_Reports::MAX_IMAGE_BYTES ) );
+azin_check( 'image over 10 MB rejected (413)', is_wp_error( $img_big ) && 413 === $img_big->get_error_data()['status'] );
+
+$row_no_consent = (object) array( 'id' => 1, 'consent_to_dataset' => 0, 'status' => 'resolved' );
+$row_draft     = (object) array( 'id' => 2, 'consent_to_dataset' => 1, 'status' => 'reviewing' );
+$row_ok        = (object) array( 'id' => 3, 'user_id' => 7, 'consent_to_dataset' => 1, 'status' => 'resolved' );
+azin_check( 'transfer gate blocks missing consent (409)', is_wp_error( Azin_Reports::transfer_gate( $row_no_consent ) ) && 409 === Azin_Reports::transfer_gate( $row_no_consent )->get_error_data()['status'] );
+azin_check( 'transfer gate blocks unresolved report', is_wp_error( Azin_Reports::transfer_gate( $row_draft ) ) && 'azin_report_not_resolved' === Azin_Reports::transfer_gate( $row_draft )->get_error_code() );
+azin_check( 'transfer gate passes consented resolved report', true === Azin_Reports::transfer_gate( $row_ok ) );
+azin_check( 'report visibility: owner and admin yes, other user no', true === Azin_Reports::can_view_report( $row_ok, 7, false ) && false === Azin_Reports::can_view_report( $row_ok, 8, false ) && true === Azin_Reports::can_view_report( $row_ok, 8, true ) );
+
+$rep_types = Azin_Reports::ERROR_TYPES;
+azin_check( 'report error types cover OCR/UI/price/product/crash/other', array( 'ocr_wrong', 'ui_bug', 'wrong_price', 'wrong_product', 'app_crash', 'other' ) === $rep_types );
+
+// Wiring checks: the reports + lab classes must be loaded by the plugin and
+// registered on REST/admin hooks (a feature that is not wired is not shipped).
+$plugin_main = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/azin-proforma-api.php' );
+$rest_php    = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-rest.php' );
+$admin_php2  = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-admin.php' );
+$db_php      = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-db.php' );
+azin_check( 'plugin main requires reports + lab classes', false !== strpos( $plugin_main, 'class-azin-reports.php' ) && false !== strpos( $plugin_main, 'class-azin-lab.php' ) );
+azin_check( 'Azin_Rest registers reports + lab routes', false !== strpos( $rest_php, 'Azin_Reports::register_routes()' ) && false !== strpos( $rest_php, 'Azin_Lab::register_routes()' ) );
+azin_check( 'admin renders reports + lab sections and inits handlers', false !== strpos( $admin_php2, 'Azin_Reports::render_admin_section()' ) && false !== strpos( $admin_php2, 'Azin_Lab::render_admin_section()' ) && false !== strpos( $admin_php2, 'Azin_Reports::init_admin()' ) && false !== strpos( $admin_php2, 'Azin_Lab::init_admin()' ) );
+azin_check( 'DB schema creates user_reports + lab tables', false !== strpos( $db_php, 'user_reports' ) && false !== strpos( $db_php, 'lab_samples' ) && false !== strpos( $db_php, 'lab_runs' ) && false !== strpos( $db_php, 'private/reports' ) );
+
+// Admin UI must never print raw secrets: the reports/lab admin sections only
+// render masked/normal fields (no remote_ai_key / token output).
+$lab_php = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-lab.php' );
+azin_check( 'lab admin never echoes a secret setting', false === strpos( $lab_php, 'remote_ai_key' ) && false === strpos( $lab_php, 'otp_telegram_bot_token' ) );
+
+// Data-leakage guard: samples from the same source group cannot split apart.
+$ls = Azin_Lab::guard_split( 'train', array( 1 => 'train', 2 => 'unassigned' ), 1 );
+$lc = Azin_Lab::guard_split( 'test', array( 1 => 'train', 2 => 'test' ), 2 );
+$lu = Azin_Lab::guard_split( 'unassigned', array( 1 => 'train' ), 2 );
+azin_check( 'split guard allows same split and unassigned siblings', 'train' === $ls && 'unassigned' === $lu );
+azin_check( 'split guard blocks different split for shared source group', is_wp_error( $lc ) && 'azin_lab_split_leak' === $lc->get_error_code() && 409 === $lc->get_error_data()['status'] );
+azin_check( 'split guard rejects unknown split', is_wp_error( Azin_Lab::guard_split( 'dev', array(), 1 ) ) );
+
+$gt = Azin_Lab::validate_ground_truth_input( array( 'ground_truth' => array( 'rows' => array( array( 'price' => '12000' ) ) ), 'category' => 'invoice', 'split' => 'validation', 'ground_truth_status' => 'reviewed' ) );
+azin_check( 'ground truth JSON + category/split/status accepted', is_array( $gt ) && false !== strpos( (string) $gt['ground_truth_json'], '12000' ) && 'validation' === $gt['split'] && 'reviewed' === $gt['ground_truth_status'] );
+$gt_bad = Azin_Lab::validate_ground_truth_input( array( 'category' => 'photo' ) );
+azin_check( 'unknown category rejected', is_wp_error( $gt_bad ) );
+$gt_bad_json = Azin_Lab::validate_ground_truth_input( array( 'ground_truth' => '{oops' ) );
+azin_check( 'broken ground truth JSON rejected', is_wp_error( $gt_bad_json ) );
+$gt_empty = Azin_Lab::validate_ground_truth_input( array() );
+azin_check( 'empty ground truth update rejected', is_wp_error( $gt_empty ) );
+
+$run_ok = Azin_Lab::validate_run_input( array( 'engine' => 'tesseract', 'engine_version' => '5.3', 'cer' => 0.22, 'wer' => 0.31, 'price_accuracy' => 0.0, 'latency_ms' => 1500, 'memory_mb' => 180, 'cost' => 0, 'critical_errors' => 2, 'evidence' => 'fas psm4' ) );
+azin_check( 'valid run accepted with normalized metrics', is_array( $run_ok ) && 'tesseract' === $run_ok['engine'] && 0.22 === $run_ok['metrics']['cer'] && 1500 === $run_ok['latency_ms'] && '0.000000' === $run_ok['cost'] && 2 === $run_ok['critical_errors'] );
+$run_no_engine = Azin_Lab::validate_run_input( array( 'cer' => 0.1 ) );
+azin_check( 'run without engine rejected', is_wp_error( $run_no_engine ) );
+$run_bad_metric = Azin_Lab::validate_run_input( array( 'engine' => 'x', 'cer' => 1.5 ) );
+azin_check( 'metric outside 0..1 rejected', is_wp_error( $run_bad_metric ) );
+$run_no_metrics = Azin_Lab::validate_run_input( array( 'engine' => 'x' ) );
+azin_check( 'missing metrics stored as null (never invented)', is_array( $run_no_metrics ) && null === $run_no_metrics['metrics_json'] && array() === $run_no_metrics['metrics'] && null === $run_no_metrics['latency_ms'] );
+$run_neg = Azin_Lab::validate_run_input( array( 'engine' => 'x', 'latency_ms' => -5 ) );
+azin_check( 'negative latency rejected', is_wp_error( $run_neg ) );
+
+$nic = Azin_Lab::normalize_json_value( '{"a":1}', 'x' );
+$nic_bad = Azin_Lab::normalize_json_value( 'plain text', 'x' );
+azin_check( 'JSON normalizer accepts object string, rejects plain text', is_string( $nic ) && is_wp_error( $nic_bad ) );
+
+$lab_rows_php = $lab_php;
+azin_check( 'lab REST routes are admin-only', false !== strpos( $lab_rows_php, "'/admin/lab/samples'" ) && false !== strpos( $lab_rows_php, "require_admin" ) );
+
+// Report transfer into lab copies only consented + resolved rows and is idempotent
+// by unique report_id; create_from_report must consult the gate before insert.
+$src_create = (string) file_get_contents( dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-lab.php' );
+azin_check( 'create_from_report calls the consent gate and checks existing sample', false !== strpos( $src_create, 'Azin_Reports::transfer_gate' ) && false !== strpos( $src_create, 'sample_by_report' ) );
+
+
 echo "\n== Distribution hygiene: no live Telegram chat id in plugin/dist ==\n";
 
 // The admin settings field used to carry the owner's REAL Telegram chat id as its

@@ -80,6 +80,33 @@ class Azin_DB {
 	}
 
 	/**
+	 * User reports table name (V2 report center).
+	 *
+	 * @return string
+	 */
+	public static function reports_table() {
+		return self::table( 'user_reports' );
+	}
+
+	/**
+	 * AI lab samples table name (V2).
+	 *
+	 * @return string
+	 */
+	public static function lab_samples_table() {
+		return self::table( 'lab_samples' );
+	}
+
+	/**
+	 * AI lab benchmark runs table name (V2).
+	 *
+	 * @return string
+	 */
+	public static function lab_runs_table() {
+		return self::table( 'lab_runs' );
+	}
+
+	/**
 	 * Activation routine. Safe to run on reactivation.
 	 *
 	 * @return void
@@ -122,6 +149,9 @@ class Azin_DB {
 		$price_versions  = self::price_versions_table();
 		$orders          = self::orders_table();
 		$order_history   = self::order_history_table();
+		$reports         = self::reports_table();
+		$lab_samples     = self::lab_samples_table();
+		$lab_runs        = self::lab_runs_table();
 
 		$invoices_sql = "CREATE TABLE {$invoices} (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -315,6 +345,88 @@ class Azin_DB {
   KEY created_at (created_at)
 ) ENGINE=InnoDB {$charset_collate};";
 
+		$reports_sql = "CREATE TABLE {$reports} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  mobile VARCHAR(20) NOT NULL DEFAULT '',
+  page VARCHAR(190) NOT NULL DEFAULT '',
+  error_type VARCHAR(30) NOT NULL DEFAULT 'other',
+  description TEXT NULL,
+  expected TEXT NULL,
+  technical_json LONGTEXT NULL,
+  device_json LONGTEXT NULL,
+  image_path VARCHAR(255) NOT NULL DEFAULT '',
+  image_mime VARCHAR(40) NOT NULL DEFAULT '',
+  image_size BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  image_sha256 CHAR(64) NOT NULL DEFAULT '',
+  ocr_output_json LONGTEXT NULL,
+  module VARCHAR(60) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT 'new',
+  assignee_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  priority VARCHAR(20) NOT NULL DEFAULT 'normal',
+  cause TEXT NULL,
+  corrective_action TEXT NULL,
+  fixed_in_version VARCHAR(64) NOT NULL DEFAULT '',
+  admin_note TEXT NULL,
+  consent_to_dataset TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  resolved_at DATETIME NULL,
+  PRIMARY KEY  (id),
+  KEY user_id (user_id),
+  KEY status (status),
+  KEY error_type (error_type),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
+		$lab_samples_sql = "CREATE TABLE {$lab_samples} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  user_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  image_path VARCHAR(255) NOT NULL DEFAULT '',
+  image_mime VARCHAR(40) NOT NULL DEFAULT '',
+  image_sha256 CHAR(64) NOT NULL DEFAULT '',
+  source_group VARCHAR(80) NOT NULL DEFAULT '',
+  category VARCHAR(30) NOT NULL DEFAULT 'other',
+  split VARCHAR(20) NOT NULL DEFAULT 'unassigned',
+  ocr_output_json LONGTEXT NULL,
+  ground_truth_json LONGTEXT NULL,
+  ground_truth_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  error_cause VARCHAR(190) NOT NULL DEFAULT '',
+  model_version VARCHAR(100) NOT NULL DEFAULT '',
+  license VARCHAR(190) NOT NULL DEFAULT '',
+  consent_to_dataset TINYINT(1) NOT NULL DEFAULT 0,
+  notes TEXT NULL,
+  created_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY report_id (report_id),
+  KEY source_group (source_group),
+  KEY split (split),
+  KEY category (category),
+  KEY ground_truth_status (ground_truth_status)
+) ENGINE=InnoDB {$charset_collate};";
+
+		$lab_runs_sql = "CREATE TABLE {$lab_runs} (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  sample_id BIGINT UNSIGNED NOT NULL,
+  engine VARCHAR(60) NOT NULL DEFAULT '',
+  engine_version VARCHAR(60) NOT NULL DEFAULT '',
+  metrics_json LONGTEXT NULL,
+  latency_ms INT NULL,
+  memory_mb INT NULL,
+  cost DECIMAL(12,6) NULL,
+  critical_errors INT NULL,
+  evidence TEXT NULL,
+  created_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY  (id),
+  KEY sample_id (sample_id),
+  KEY engine (engine),
+  KEY created_at (created_at)
+) ENGINE=InnoDB {$charset_collate};";
+
 		dbDelta( $invoices_sql );
 		dbDelta( $otp_sql );
 		dbDelta( $leads_sql );
@@ -324,6 +436,9 @@ class Azin_DB {
 		dbDelta( $price_versions_sql );
 		dbDelta( $orders_sql );
 		dbDelta( $order_history_sql );
+		dbDelta( $reports_sql );
+		dbDelta( $lab_samples_sql );
+		dbDelta( $lab_runs_sql );
 	}
 
 	/**
@@ -377,6 +492,33 @@ class Azin_DB {
 		$base = trailingslashit( $uploads['basedir'] ) . 'azin-proforma';
 		$pdfs = wp_mkdir_p( $base . '/pdfs' );
 		$mods = wp_mkdir_p( $base . '/models' );
-		return $pdfs && $mods;
+		$private = wp_mkdir_p( $base . '/private/reports' );
+		if ( $private ) {
+			self::write_private_deny_rules( $base . '/private' );
+			self::write_private_deny_rules( $base . '/private/reports' );
+		}
+		return $pdfs && $mods && $private;
+	}
+
+	/**
+	 * Write directory-level deny rules for private uploads. The REST endpoints
+	 * stream these files after an authenticated owner/admin check; a direct
+	 * HTTP request must never succeed (Apache .htaccess + empty index.php).
+	 *
+	 * @param string $dir Absolute directory.
+	 * @return void
+	 */
+	public static function write_private_deny_rules( $dir ) {
+		if ( ! is_dir( $dir ) ) {
+			return;
+		}
+		$htaccess = $dir . '/.htaccess';
+		if ( ! file_exists( $htaccess ) ) {
+			@file_put_contents( $htaccess, "Require all denied\n<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order deny,allow\n  Deny from all\n</IfModule>\n" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		$index = $dir . '/index.php';
+		if ( ! file_exists( $index ) ) {
+			@file_put_contents( $index, "<?php\n// Silence is golden.\n" ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
 	}
 }
