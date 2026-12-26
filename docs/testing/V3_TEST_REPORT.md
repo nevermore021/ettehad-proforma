@@ -1,0 +1,75 @@
+# گزارش تست نسخه ۳ (V3_TEST_REPORT)
+
+تاریخ اجرای تست‌های این گزارش: ۲۰۲۶-۱۲-۲۶ (۲۷ دسامبر ۲۰۲۶، Asia/Tehran) • Commit کد: `a2d5bb7` • نسخه: `3.0.0+4` (versionCode 4).
+
+> همه اعداد این گزارش از اجرای واقعی در همین محیط هستند. هر مورد اجرا‌نشده با `NOT TESTED` یا `BLOCKED` مشخص شده است.
+
+## ۱. خلاصه نتایج
+
+| رده | دستور | نتیجه |
+|---|---|---|
+| Flutter analyze | `flutter analyze --no-fatal-infos --no-fatal-warnings` | **exit 0** — ۰ error، ۱۴۱ issue (info/warning) |
+| Flutter format | `dart format --output=none --set-exit-if-changed lib test` | **exit 0** — ۰ تغییر (Flutter/Dart 3.50.2 / 3.14.2) |
+| Flutter tests | `flutter test --no-pub` | **۳۸۰/۳۸۰ pass** (شامل ۴۱ تست جدید V3) |
+| PHP unit tests | `php scripts/php-unit/run.php` | **PASS 195 / FAIL 0** (شامل ۱۳ تست V3 update) |
+| PHP lint | `php -l` روی همه فایل‌های افزونه | **OK** |
+| Secret scan | `node scripts/security/secret-scan.mjs` | **CRITICAL=0 HIGH=0** (MEDIUM=38 INFO=286) |
+| Release APK build | `flutter build apk --release --target-platform android-arm64` | **موفق** — 75,730,243 بایت |
+| Release AAB build | `flutter build appbundle --release --target-platform android-arm64` | **موفق** — 59,990,165 بایت |
+| امضا/شناسه APK | `apksigner verify --verbose --print-certs` + `aapt2 dump badging` | **Verifies** (v2=true)، گواهی سازگار با نسخه ۱ |
+| تست دستگاه/Emulator | نصب v1→ارتقا→v3 | **BLOCKED** (B-004) |
+| CI / Security / Live E2E / Release workflow | GitHub Actions | Push این commit‌ها workflowها را اجرا می‌کند؛ **نتیجه CI پس از push در ادامه ثبت می‌شود** (Live E2E/Release نیازمند Secret/محیط زنده یا تگ هستند) |
+
+## ۲. تست‌های جدید نسخه ۳
+
+| شناسه | فایل | تعداد | پوشش | نتیجه |
+|---|---|---:|---|---|
+| V3-T-UPD-01 | `app/test/v3_update_test.dart` | ۱۵ | قرارداد `UpdateInfo` (version_code، notes، platform، download_enabled)، `fromJson` fallback، `canOffer` (build بالاتر/مساوی/قدیمی، HTTPS، SHA، disabled، non-android، mandatory)، رد URL غیر HTTPS/disabled بدون HTTP، resume با Range (206)، سرور نادیده‌گیرنده Range (200) → restart تمیز، دانلود چندبخشی با آفست، حفظ `.part` در لغو/پاسخ ناقص، حذف فایل در SHA اشتباه، رد فایل غیر APK در نصب، `AzinScrollBehavior` | **PASS** |
+| V3-T-UPD-02 | `app/test/v3_update_sheet_test.dart` | ۴ | شیت اختیاری/اجباری، نمایش نسخه/حجم/دکمه‌ها، قفل شیت اجباری (`PopScope`/غیرقابل‌بستن) | **PASS** |
+| V3-T-UI-01 | `app/test/v3_shell_rtl_test.dart` | ۶ | سوایپ RTL دوطرفه در ۳۶۰×۸۰۰، ۳۹۳×۸۷۳، ۴۱۲×۹۱۵، ۴۸۰×۹۶۰؛ هماهنگی `NavigationBar` با PageView؛ عدم وجود `StretchingOverscrollIndicator`؛ بازگشت محتوای لیست افقی RTL به داخل viewport پس از overscroll؛ `AzinScrollBehavior` | **PASS** |
+| V3-T-SIZE-01 | `app/test/v3_size_wiring_test.dart` | 8 | `filterCatalogBySize` (تطبیق دقیق، مبهم بدون انتخاب خودکار، خارج از کاتالوگ → پیشنهاد سایز سفارشی، تأیید دستی برای تبدیل واحد/نزدیک اسمی) + UI فیلتر سایز کاتالوگ | **PASS** |
+| V3-T-SIZE-02 | `app/test/v3_size_labels_test.dart` | ۸ | `buildInvoiceSizeLabel` (کاتالوگی ساده، سایز دستی با «سایز سفارشی — تأیید لازم» + معادل ریاضی و «معادل تجاری نیست»، مبهم بدون mm، غیرکاتالوگی)؛ تشخیص سایز در OCR متن نامطابق؛ پرچم سایز مبهم/سفارشی در AI JSON | **PASS** |
+| V3-T-PHP-01 | `scripts/php-unit/run.php` بخش «Update manifest contract (V3 in-app update)» | ۱۳ | فیلدهای قرارداد V3، missing manifest، build مساوی/قدیمی‌تر، min_supported_build، non-android، parts HTTPS/HTTP، SHA نامعتبر، `download_enabled=false`، mandatory، admin summary | **PASS** |
+
+تست‌های رگرسیون قبلی نیز همگی در اجرای کامل ۳۸۰ تستی PASS شدند (از جمله `parser_test`، `invoice_pdf_service_test`، `v2_screens_test`، `update_service_test`، تست‌های مالی/نسخه/گزارش).
+
+## ۳. ساخت Release و بررسی APK/AAB
+
+- Commit ساخت: `a2d5bb7` (کد) — اسناد/گزارش پس از ساخت در commit جدا اضافه شد.
+- Flutter: 3.50.2 / Dart 3.14.2؛ JDK 17.0.21.1؛ AGP 9.3.1؛ Build Tools 36.0.0؛ targetSdk 36.
+- امضا: keystore `C:\important_mohsen\.secrets\azin-release.jks`، alias `azin-proforma` (خارج از repo؛ هرگز commit/چاپ نشد).
+- APK:
+  - مسیر ساخت: `app/build/app/outputs/flutter-apk/app-release.apk`
+  - مسیر تحویل: `C:\important_mohsen\deliverables\azin-proforma-3.0.0-arm64.apk`
+  - حجم: **75,730,243 بایت** (۷۲٫۲ مگابایت)
+  - SHA-256: `38d66c6d8d2416958e77dd2953378c47cc612f2223d38a5deffc6ebb6ee4416b`
+  - `package`: `ir.mohsenfathiai.azin_proforma` • `versionCode=4` • `versionName=3.0.0` • `native-code: arm64-v8a`
+  - `apksigner verify`: **Verifies** • v2 scheme true • Signer DN: `CN=Azin Proforma, OU=Azin New Pipe Iran, O=Azin New Pipe Iran, L=Tehran, ST=Tehran, C=IR`
+  - گواهی SHA-256: `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` — **دقیقاً همان گواهی نسخه ۱** (docs/audits/security-audit.md) → امضا سازگار با نسخه نصب‌شده.
+- AAB:
+  - مسیر: `C:\important_mohsen\deliverables\azin-proforma-3.0.0-arm64.aab`
+  - حجم: **59,990,165 بایت**
+  - SHA-256: `ec2daf324a0278aed3e4b8f9f6d832c763ff5b224b8c8035f343e5c7dbdc2731`
+- `SHA256SUMS-v3.txt` در کنار فایل‌ها ذخیره شد.
+- نکته محیط بیلد: `~/.gradle/init.gradle` سراسری (Aliyun mirror) به build پلاگین Flutter اضافه می‌شد و خطای `FAIL_ON_PROJECT_REPOS` می‌داد؛ بیلد با `GRADLE_USER_HOME` موقت `_work/gradle-home-v3` و init script اصلاح‌شده (بدون mirror روی build پلاگین Flutter) انجام شد. هیچ تغییری در کد repo یا تنظیمات سراسری کاربر داده نشد.
+
+## ۴. تست واقعی آپدیت و نصب — BLOCKED
+
+سناریوی خواسته‌شده (نصب نسخه قبلی، اجرا، ارائه نسخه ۳ از سرور، دانلود/قطع/ادامه، SHA-256، نصب نسخه ۳، بررسی داده‌های قبلی و بررسی مجدد نسخه) و تست‌های تصویری/سوایپ روی Emulator **اجرا نشد**. شواهد بازبینی‌شده در همین نشست:
+
+- `emulator -accel-check` → `Android Emulator hypervisor driver is not installed on this machine`.
+- `adb devices` → هیچ دستگاهی متصل نیست.
+- AVD `azin30` → `abi.type = x86_64`؛ system-images نصب‌شده فقط `android-30/default/x86_64` و `google_apis`؛ APK فقط `arm64-v8a` است.
+- بوت TCG نرم‌افزاری در تلاش قبلی ~۳۷ دقیقه بدون بوت کامل بود (BLOCKER-004).
+
+جایگزین لازم: گوشی arm64 Android 11+ متصل با USB/ADB، یا نصب درایور AEHD با دسترسی مدیر و system image arm64. تا آن زمان ادعای «آپدیت VERIFIED» یا «نصب روی دستگاه» نمی‌شود.
+
+## ۵. موارد NOT TESTED / BLOCKED
+
+- ارتقای واقعی v1→v3 و نصب APK روی دستگاه/Emulator — **BLOCKED**.
+- اسکرین‌شات واقعی Emulator در ۳۶۰×۸۰۰، ۳۹۳×۸۷۳، ۴۱۲×۹۱۵، ۴۸۰×۹۶۰ — **BLOCKED** (اسکرین‌شات‌های رندر ویجت Flutter با همان اندازه‌ها در `docs/screenshots/` به‌روز شدند).
+- استقرار زنده بک‌اند V3، آپلود manifest/APK روی سایت، GitHub Release — **انجام نشد** (نیازمند تأیید مالک؛ B-003).
+- Live E2E روی WordPress زنده برای V3 — **NOT TESTED** (نیازمند استقرار زنده).
+- CI/Security workflow برای این commit — پس از push توسط GitHub Actions اجرا می‌شود؛ وضعیت آن در گزارش نهایی/بررسی API ثبت می‌شود.
+- OCR دست‌نویس/بنچمارک ≥۱۰۰ نمونه — **NOT TESTED** (خارج از محدوده این تغییر).
+- Excel/CSV قیمت با موتور سایز — **NOT IMPLEMENTED** (PHP موتور سایز Dart را ندارد؛ در ماتریس باز است).

@@ -114,3 +114,27 @@
 - امولاتور/دستگاه، OCR handwritten، بنچمارک موتورها، PDF مرجع، بکاپ/بازیابی و بار هنوز اجرا نشده‌اند.
 
 - به‌روزرسانی ۲۰۲۶-۱۲-۲۶: موتور سایز (SIZE-1/2/3/6) با ۶۹ تست، اتصال جست‌وجو/انتخاب کالا (۶ تست، `v2_smart_search_test.dart`)، مرکز گزارش کاربران اپ (۵ تست `v2_report_center_test.dart`) + بک‌اند گزارش/آزمایشگاه (۱۵۹ تست PHP) افزوده شد؛ Suite Flutter **۳۳۹/۳۳۹ پاس**، analyze ۰ error (`_work/v2-audit/round13/flutter_verify.txt`). E2E زندهٔ وردپرس/دستگاه هنوز اجرا نشده است.
+
+---
+
+## به‌روزرسانی V3 — ۲۰۲۶-۱۲-۲۶ (Commit `a2d5bb7`)
+
+| ردیف V3 | نیازمندی | وضعیت | شاهد |
+|---|---|---|---|
+| V3-01 | manifest نسخه‌بندی‌شده آپدیت (۱۱ فیلد) | VERIFIED | تست PHP (۱۳ تست V3) + `v3_update_test.dart` |
+| V3-02 | فقط versionCode بالاتر / مساوی و پایین‌تر رد | VERIFIED | تست PHP + Dart |
+| V3-03 | URL فقط HTTPS، حذف part نامعتبر، `download_enabled` محاسبه‌شده | VERIFIED | تست PHP + Dart |
+| V3-04 | دانلود Range/resume، حفظ `.part` در قطع/لغو، سرور ۲۰۰ → restart | VERIFIED (تست خودکار) | `v3_update_test.dart` |
+| V3-05 | بررسی SHA-256/حجم و حذف فایل نامعتبر + ZIP magic | VERIFIED (تست خودکار) | `v3_update_test.dart` |
+| V3-06 | UI آپدیت (درصد، اعتبارسنجی، خطا، تلاش مجدد، لغو) | VERIFIED (تست ویجت) | `v3_update_sheet_test.dart` |
+| V3-07 | قفل آپدیت اجباری (بدون دور زدن) | VERIFIED (تست ویجت) | `v3_update_sheet_test.dart` |
+| V3-08 | تست ارتقای واقعی v1→v3 روی Emulator | BLOCKED | B-004 |
+| V3-09 | رفع ریشه‌ای بریدگی چپ / Stretch overscroll | VERIFIED (تست ویجت) | `v3_shell_rtl_test.dart` |
+| V3-10 | سوایپ RTL دوطرفه + هماهنگی نوار تب در ۴ اندازه | VERIFIED (تست ویجت)؛ دستگاه BLOCKED | `v3_shell_rtl_test.dart` |
+| V3-11 | بررسی بصری واقعی Emulator در ۴ اندازه | BLOCKED | B-004؛ اسکرین‌شات‌های ویجت به‌روز |
+| V3-12 | فیلتر سایز کاتالوگ با ابهام/سفارشی/تأیید دستی | VERIFIED | `v3_size_wiring_test.dart` |
+| V3-13 | برچسب سایز PDF (سفارشی/مبهم/معادل ریاضی) | VERIFIED | `v3_size_labels_test.dart` + `invoice_pdf_service_test` |
+| V3-14 | اتصال موتور سایز به OCR متن و AI JSON | VERIFIED | `v3_size_labels_test.dart` |
+| V3-15 | Excel/CSV با موتور سایز (PHP) | PARTIAL / باز | فقط ستون خام CSV/XLSX؛ موتور Dart در PHP نیست |
+| V3-16 | Release Notes + نسخه `3.0.0+4` + امضا با keystore قبلی | VERIFIED | `RELEASE_NOTES_3.0.0.md`، APK/AAB، `apksigner` |
+| V3-17 | انتشار زنده / manifest روی سایت / GitHub Release | BLOCKED (تأیید مالک) | B-003 |

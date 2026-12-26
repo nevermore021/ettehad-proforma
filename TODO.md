@@ -178,3 +178,25 @@
 | ۲۰۲۶-۱۲-۲۵ | T1.6a | NOT_STARTED → VERIFIED (منطق) | `aafe809` + `6bfd8e4` (format): ۶ تست widget در مرز پلاگین؛ worktree تمیز ۲۱۹/۲۱۹؛ یافته‌های هارنس (SharePlus static final، SharedPreferences mock) |
 | ۲۰۲۶-۱۲-۲۵ | T1.6b | NOT_STARTED → PARTIAL | `224e19d`: sheet تاریخچه ۲/۲ (ترتیب، «نسخه جاری»، خطای API)؛ tap-to-open پیاده نشده؛ worktree تمیز ۲۲۱/۲۲۱ |
 | ۲۰۲۶-۱۲-۲۵ | T1.6d | NOT_STARTED → COMPLETED | `STAGE1_REPORT.md` + APK `82ac87f` (SHA-256 `a1928fd5…1f08`) + چک‌لیست گوشی؛ **توقف اجباری ۱** |
+
+---
+
+## بخش V3 — ۲۰۲۶-۱۲-۲۶
+
+| شناسه | کار | وضعیت | شاهد |
+|---|---|---|---|
+| V3-UPD-01 | بازنویسی endpoint آپدیت V3 + تست PHP | VERIFIED | `class-azin-update.php`، PHP 195/195 |
+| V3-UPD-02 | مدل/سرویس آپدیت: canOffer، HTTPS، SHA، resume، ZIP magic | VERIFIED | `v3_update_test.dart` |
+| V3-UPD-03 | شیت آپدیت: اختیاری/اجباری با قفل، خطا، تلاش مجدد | VERIFIED | `v3_update_sheet_test.dart` |
+| V3-UPD-04 | تست واقعی ارتقای v1→v3 روی Emulator | BLOCKED | B-004 |
+| V3-UI-01 | AzinScrollBehavior (Glow overscroll) | VERIFIED | `v3_shell_rtl_test.dart` |
+| V3-UI-02 | PageView RTL + keepalive + هماهنگی نوار تب | VERIFIED | `v3_shell_rtl_test.dart` (۴ اندازه) |
+| V3-UI-03 | بازبینی بصری Emulator در ۴ اندازه | BLOCKED | B-004 |
+| V3-SIZE-01 | فیلتر سایز کاتالوگ | VERIFIED | `v3_size_wiring_test.dart` |
+| V3-SIZE-02 | برچسب سایز PDF | VERIFIED | `v3_size_labels_test.dart` |
+| V3-SIZE-03 | سایز در OCR متن و AI JSON | VERIFIED | `v3_size_labels_test.dart` |
+| V3-SIZE-04 | Excel/CSV با موتور سایز | NOT_STARTED (باز) | — |
+| V3-REL-01 | بامپ `3.0.0+4` + Release Notes + publish V3 | VERIFIED | `pubspec.yaml`، `publish-release.mjs` |
+| V3-REL-02 | ساخت APK/AAB امضاشده + SHA + تطبیق گواهی | COMPLETED (نتیجه در V3_TEST_REPORT) | `docs/testing/V3_TEST_REPORT.md` |
+| V3-REL-03 | انتشار زنده و manifest سایت | BLOCKED (تأیید مالک) | B-003 |
+| V3-DOC-01 | IN_APP_UPDATE / UI_UX_AUDIT_V3 / V3_TEST_REPORT | VERIFIED | همان فایل‌ها |
