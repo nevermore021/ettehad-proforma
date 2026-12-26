@@ -1,0 +1,108 @@
+# سیستم آپدیت داخلی (In-App Update) — نسخه ۳
+
+این سند قرارداد، پیاده‌سازی، سخت‌گیری‌ها، تست‌ها و محدودیت‌های واقعی سیستم آپدیت داخلی نسخه ۳ را توضیح می‌دهد.
+
+## ۱. معماری
+
+```
+WordPress (class-azin-update.php)
+  wp-content/uploads/azin-proforma/update.json   ← manifest نسخه‌بندی‌شده (V3)
+        │  GET /wp-json/azin/v1/app/update?platform=android&version_code=N&abi=arm64-v8a
+        ▼
+Flutter
+  UpdateInfo (models.dart)      ← پارس قرارداد V3 (با fallback به aliasهای v1)
+  UpdateLogic / UpdateService   ← بررسی، دانلود Range/resume، SHA-256، آماده‌سازی نصب
+  UpdateController              ← state: idle/checking/available/downloading/verifying/ready/error
+  UpdateSheet                   ← UI اختیاری/اجباری، درصد واقعی، خطا، تلاش مجدد، لغو
+```
+
+- منبع حقیقت: فایل `wp-content/uploads/azin-proforma/update.json` که توسط `scripts/publish-release.mjs` نوشته می‌شود.
+- سرور فیلدهای V3 را به‌صورت **additive** برمی‌گرداند؛ فیلدهای v1 (`build_number`, `size`, `apk_url`, `apk_parts`, `mandatory`, `min_supported_build`, `changelog`) برای سازگاری با نسخه‌های قبلی حفظ شده‌اند.
+- `scripts/publish-release.mjs` هنگام انتشار، فیلدهای V3 را می‌نویسد و پس از آپلود، endpoint را برای build قدیمی/فعلی بررسی می‌کند.
+
+## ۲. قرارداد manifest
+
+| فیلد | نوع | توضیح |
+|---|---|---|
+| `version` | string | نام نسخه، مثلاً `3.0.0` |
+| `version_code` | int | build number یکتا؛ مبنای مقایسه |
+| `minimum_supported_version` | string | کمینه نسخه پشتیبانی‌شده (فقط نمایش/قرارداد) |
+| `min_supported_build` | int | اگر `version_code` نصب‌شده کمتر از این باشد → آپدیت اجباری |
+| `release_notes` | string | متن تغییرات (اگر نبود از `changelog` ساخته می‌شود) |
+| `apk_download_url` | string | URL مستقیم HTTPS (در نبود آن `apk_url`) |
+| `apk_parts` | array | قطعات `{url, size}` فقط با URL HTTPS و size مثبت |
+| `apk_size` | int | حجم نهایی APK (بایت) |
+| `sha256` | string | ۶۴ رقم hex کوچک |
+| `release_date` | string | ISO date |
+| `update_type` | string | `optional` / `mandatory` / `none` (سرور بر اساس build و min_supported محاسبه می‌کند) |
+| `supported_platform` | string | پیش‌فرض `android` |
+| `download_enabled` | bool | در سرور از نو محاسبه می‌شود: `has_source && sha_ok && effective_size > 0` |
+
+### نرمال‌سازی سمت سرور (`normalize_manifest`)
+
+- URL دانلود غیر HTTPS → حذف (`apk_url=''`) و `download_enabled=false`.
+- هر part غیر HTTPS یا نامعتبر → **کل** `apk_parts` خالی می‌شود تا APK ناقص/خراب هرگز از قطعات ناهمگون ساخته نشود.
+- SHA نامعتبر → `sha256=''`, `download_enabled=false`.
+- `download_enabled` درخواستی `false` هرگز به `true` ارتقا نمی‌یابد.
+- `supported_platform` خالی → `android`.
+- `update_type` در پاسخ `/app/update`: `none` وقتی نسخه `<=` نسخه نصب‌شده یا پلتفرم/دانلود آماده نیست؛ `mandatory` وقتی `min_supported_build > version_code` نصب‌شده؛ در غیر این صورت `optional`.
+- نسخه مساوی یا پایین‌تر هرگز به‌عنوان به‌روزرسانی پیشنهاد نمی‌شود (فقط `latest.version_code > version_code`).
+
+## ۳. منطق اپ (`UpdateLogic.canOffer`)
+
+به‌روزرسانی فقط وقتی پیشنهاد می‌شود که همه شرایط زیر برقرار باشد:
+
+1. `version_code` مانیفست بزرگ‌تر از `versionCode` نصب‌شده باشد.
+2. پلتفرم شامل `android` باشد (`supportsPlatform`).
+3. `download_enabled == true`.
+4. حداقل یک منبع دانلود HTTPS معتبر وجود داشته باشد (`apk_download_url` معتبر یا `apk_parts` همگی HTTPS).
+5. `sha256` دقیقاً ۶۴ رقم hex باشد و حجم مثبت باشد.
+6. `update_type != none`.
+
+نوع اجباری: `update_type == mandatory` یا `version_code < min_supported_build`.
+
+## ۴. دانلود و ادامه (resume)
+
+- دانلود در فایل موقت `...apk.part` با `http.Client.send(Request)` انجام می‌شود.
+- اگر `.part` موجود و اندازه آن بین ۰ و حجم کل باشد:
+  - سرآیند `Range: bytes=<offset>-` ارسال می‌شود (برای هر بخش چندبخشی، آفست درست بخش محاسبه می‌شود).
+  - پاسخ `206`: ادامه از همان آفست با `append`.
+  - پاسخ `200` (سرور Range را نادیده گرفت): فایل بخش از ابتدا truncate و از صفر نوشته می‌شود.
+- قطع/لغو یا پایان ناقص: `.part` حفظ می‌شود؛ تلاش بعدی از همان‌جا ادامه می‌دهد.
+- درصد پیشرفت واقعی از بایت‌های دریافت‌شده/حجم کل (`onProgress(received, total)`).
+- خطای شبکه → پیام فارسی قابل فهم + دکمه «تلاش مجدد» که `downloadAndInstall` را دوباره اجرا می‌کند.
+- متن حالت‌ها: «در حال اعتبارسنجی…» (`onVerifying`) و «آماده‌سازی نصب…».
+
+## ۵. اعتبارسنجی فایل و نصب
+
+- اندازه فایل نهایی باید دقیقاً برابر حجم اعلام‌شده باشد؛ در غیر این صورت فایل حذف و خطا اعلام می‌شود.
+- SHA-256 محاسبه و با مانیفست مقایسه می‌شود؛ عدم تطابق → حذف فایل (هم `.part` هم نهایی) و خطا؛ فایل هرگز به نصب ارائه نمی‌شود.
+- پیش از نصب، امضای ZIP/APK (4 بایت `PK\x03\x04`) بررسی می‌شود؛ فایل غیر APK رد می‌شود.
+- نصب با پلاگین `open_filex` و Intent سیستم Android انجام می‌شود. Android برای هر نصب از منبع خارجی تأیید کاربر را الزامی می‌کند؛ مجوز `REQUEST_INSTALL_PACKAGES` در Manifest اعلام شده است. برنامه ادعای نصب بی‌تعامل ندارد.
+- سازگاری امضا (کلید امضای یکسان با نسخه نصب‌شده) توسط Android Package Manager بررسی و در صورت ناسازگاری نصب رد می‌شود؛ UI این را شفاف بیان می‌کند. APK نسخه ۳ با همان keystore نسخه ۱/۲ امضا می‌شود (تطبیق گواهی در گزارش تست ثبت شده است).
+- پس از بازگشت کاربر به برنامه، بررسی نسخه دوباره اجرا می‌شود؛ اگر نسخه نصب‌شده به‌روز شده باشد، دیگر پیشنهادی نمایش داده نمی‌شود.
+
+## ۶. UI آپدیت (`update_sheet.dart`)
+
+- نسخه فعلی (`versionName` + `versionCode`) و نسخه جدید، توضیحات (`release_notes`)، حجم به مگابایت، نوار پیشرفت با درصد واقعی.
+- حالت اختیاری: دکمه بستن/«بعداً»، دکمه «دریافت آپدیت»، امکان لغو دانلود.
+- حالت اجباری (`lock`): شیت `isDismissible: false` و `enableDrag: false`، `PopScope(canPop: false)`، بدون دکمه دور زدن. تنها اقدام ممکن «انتخاب دکمه بازگشت سیستم» نیست؛ کاربر باید آپدیت را نصب کند.
+- خطاها: متن فارسی + دکمه «تلاش مجدد».
+- هیچ کلید امضا/Secret در کد اپ، manifest یا لاگ منتشر نمی‌شود (SHA-256 عمومی است).
+
+## ۷. تست‌های خودکار (اجراشده)
+
+- `app/test/v3_update_test.dart` — قرارداد مدل، `canOffer`، رد HTTP/non-HTTPS/disabled، resume با `Range` (206)، سرور نادیده‌گیرنده Range (200)، دانلود چندبخشی با آفست، حفظ `.part` در لغو/پاسخ ناقص، حذف فایل در SHA اشتباه، رد فایل غیر APK در نصب، `AzinScrollBehavior`.
+- `app/test/v3_update_sheet_test.dart` — رندر شیت اختیاری/اجباری، متن‌ها و دکمه‌ها.
+- `scripts/php-unit/run.php` بخش «Update manifest contract (V3 in-app update)» — ۱۳ تست سرور: فیلدها، build مساوی/قدیمی، min_supported، non-android، parts HTTPS/HTTP، SHA نامعتبر، `download_enabled=false`، mandatory، admin summary.
+- `app/test/update_service_test.dart` — تست‌های قبلی سرویس آپدیت (به‌روزشده با fixture امضای ZIP).
+
+## ۸. تست واقعی ارتقا روی Emulator — وضعیت: BLOCKED
+
+سناریوی کامل «نصب نسخه قبلی → اجرا → ارائه نسخه ۳ از سرور → دانلود/قطع/ادامه → بررسی SHA-256 → نصب نسخه ۳ → بررسی داده‌ها → بررسی مجدد نسخه» در این محیط اجرا **نشده** است:
+
+- سیستم hypervisor (AEHD/WHPX) نصب نیست و شل غیرمدیر است.
+- بوت نرم‌افزاری (TCG) پس از ~۳۷ دقیقه به بوت کامل نرسید.
+- APK تنها `arm64-v8a` است و AVD موجود `x86_64` است؛ دانلود system image arm64 با خطای ۴۰۴ شبکه ممکن نشد.
+
+جزئیات و شواهد در `docs/project-management/BLOCKER_REGISTER.md` (BLOCKER-004) و `docs/testing/V3_TEST_REPORT.md`. تا اجرای این سناریو، سیستم آپدیت **VERIFIED نیست**؛ فقط بخش‌های خودکار آن PASS هستند.

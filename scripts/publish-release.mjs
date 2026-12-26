@@ -230,16 +230,29 @@ function releaseNotesMarkdown(manifest) {
 async function main() {
   // Flat manifest on disk: class-azin-update.php normalizes these fields and
   // wraps them in `{update_available, current_version_code, latest}` itself.
+  const publishedAt = new Date().toISOString();
+  const changelog = readChangelog();
   const manifest = {
     version: VERSION,
+    // V3 versioned manifest contract (class-azin-update.php also keeps the
+    // legacy v1 aliases below for older clients).
+    version_code: BUILD,
     build_number: BUILD,
-    published_at: new Date().toISOString(),
-    changelog: readChangelog(),
+    minimum_supported_version: '1.0.0',
+    min_supported_build: 2,
+    release_notes: changelog.join('\n'),
+    release_date: publishedAt.slice(0, 10),
+    update_type: 'optional',
+    supported_platform: 'android',
+    download_enabled: true,
+    published_at: publishedAt,
+    changelog,
     mandatory: false,
-    min_supported_build: 0,
     size: apkBytes.length,
+    apk_size: apkBytes.length,
     sha256: apkSha,
     apk_url: '',
+    apk_download_url: '',
     apk_parts: [],
     release_url: `https://github.com/${REPO}/releases/tag/${TAG}`,
   };

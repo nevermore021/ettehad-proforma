@@ -2,6 +2,28 @@
 
 پروژه از [Semantic Versioning](https://semver.org/lang/fa/) پیروی می‌کند.
 
+## [3.0.0] — 2026-12-26 (build 4، `versionCode=4`)
+
+نسخه ۳ کاندید انتشار محلی (مستندات کامل: `docs/RELEASE_NOTES_3.0.0.md`).
+
+### افزوده شد
+
+- **آپدیت داخلی V3:** قرارداد manifest نسخه‌بندی‌شده در `class-azin-update.php` و `UpdateInfo` (version_code، minimum_supported_version، release_notes، apk_download_url، apk_size، sha256، release_date، update_type، supported_platform، download_enabled)؛ فقط versionCode بالاتر، URL فقط HTTPS، حذف کل partها در صورت نامعتبر بودن یک part، دانلود با Range/resume و ادامه از `.part`، بررسی حجم/SHA-256/ZIP magic، شیت اختیاری/اجباری با قفل کامل (`PopScope` + `isDismissible:false` + `enableDrag:false`)، درصد واقعی، خطا و تلاش مجدد. سند: `docs/update/IN_APP_UPDATE.md`.
+- **رفع بریدگی چپ و سوایپ RTL:** `AzinScrollBehavior` (GlowingOverscrollIndicator)، `PageView` RTL-آگاه با `ClampingScrollPhysics`/`Clip.hardEdge`/keepalive در MainShell، جایگزینی پدینگ‌های فیزیکی `left` با `EdgeInsetsDirectional`. سند: `docs/ui/UI_UX_AUDIT_V3.md`.
+- **اتصال موتور سایز (T2.3d):** فیلتر سایز کاتالوگ (`filterCatalogBySize` با هشدار ابهام/سایز سفارشی/تأیید دستی)، برچسب سایز PDF (`buildInvoiceSizeLabel` با «سایز سفارشی — تأیید لازم» و «معادل ریاضی؛ معادل تجاری نیست»)، اتصال موتور سایز به OCR متن و خروجی AI (تشخیص سایز نامطابق، پرچم سایز مبهم/سفارشی/ناهم‌خوان با کاتالوگ).
+- تست‌های جدید: `v3_update_test.dart`، `v3_update_sheet_test.dart`، `v3_shell_rtl_test.dart`، `v3_size_wiring_test.dart`، `v3_size_labels_test.dart` و ۱۳ تست PHP برای قرارداد manifest V3.
+- `scripts/publish-release.mjs`: نوشتن فیلدهای V3 در manifest.
+
+### نسخه
+
+- `pubspec.yaml`: `3.0.0+4`؛ DB بدون تغییر (`2.3.0`)؛ امضا با همان keystore نسخه قبل.
+
+### شناخته‌شده / تأییدنشده
+
+- تست واقعی ارتقای v1→v3 روی Emulator به دلیل نبود hypervisor/شتاب سخت‌افزاری و ناسازگاری ABI (`arm64` در برابر AVD `x86_64`) BLOCKED است (BLOCKER-004).
+- استقرار زنده بک‌اند V3 و انتشار manifest روی سایت انجام نشده (نیازمند تأیید مالک).
+- خروجی Excel/CSV قیمت‌ها در PHP به موتور سایز Dart وصل نشده؛ فقط PDF/OCR/کاتالوگ/مقایسه/Custom Size/API/DB وصل هستند.
+
 ## [1.0.0] — 2026-12-24 (۱۴۰۵/۱۰/۰۳)
 
 اولین انتشار عمومی «پیش‌فاکتور — آذین نیو پایپ ایران» (build 2، `versionCode=2`؛ build 1 نسخه داخلی توسعه بود).
