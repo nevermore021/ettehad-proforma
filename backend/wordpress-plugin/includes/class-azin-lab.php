@@ -6,7 +6,8 @@
  * Security / honesty model:
  * - Every lab endpoint requires `manage_options` (admin only).
  * - A sample enters the lab only through the reports consent gate
- *   (explicit user consent + resolved report) or an admin upload, and always
+ *   (explicit user consent + resolved report); manual admin upload is not
+ *   implemented yet, and samples are always
  *   carries its license / source group.
  * - Samples that share a `source_group` (same image bytes / same document)
  *   can never be assigned to different splits (train/validation/test).
@@ -889,7 +890,7 @@ class Azin_Lab {
 		?>
 		<hr />
 		<h2 id="azin-lab">آزمایشگاه ارزیابی AI</h2>
-		<p>نمونه‌های وارد‌شده از گزارش‌های دارای رضایت کاربر یا بارگذاری مدیر. هر نمونه Ground Truth، تقسیم (train/validation/test) و نتایج Benchmark موتورها را نگه می‌دارد. نمونه‌های هم‌منبع (هش تصویر یکسان یا گزارش مشترک) اجازهٔ قرار گرفتن در تقسیم‌های متفاوت را ندارند (ضد نشت داده). هیچ مدلی در اینجا آموزش داده نمی‌شود و هیچ عددی بدون ثبت مدیر ساخته نمی‌شود.</p>
+		<p>نمونه‌های وارد‌شده از گزارش‌های دارای رضایت کاربر. هر نمونه Ground Truth، تقسیم (train/validation/test) و نتایج Benchmark موتورها را نگه می‌دارد. نمونه‌های هم‌منبع (هش تصویر یکسان یا گزارش مشترک) اجازهٔ قرار گرفتن در تقسیم‌های متفاوت را ندارند (ضد نشت داده). بارگذاری دستی نمونه و اجرای خودکار مدل‌ها هنوز پیاده‌سازی نشده است؛ اعداد Benchmark فقط با ثبت دستی مدیر ذخیره می‌شوند و هیچ مدلی در اینجا آموزش داده نمی‌شود.</p>
 
 		<?php if ( '' !== $msg ) : ?>
 			<?php if ( 0 === strpos( $msg, 'err:' ) ) : ?>
