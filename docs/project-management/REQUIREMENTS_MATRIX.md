@@ -140,3 +140,21 @@
 | V3-17 | انتشار زنده / manifest روی سایت / GitHub Release | BLOCKED (تأیید مالک) | B-003 |
 
 > **به‌روزرسانی ۲۰۲۶-۱۲-۲۸ (T2.3d / V3-15):** موتور سایز PHP روی مسیر قیمت CSV/XLSX/متن چسبانده‌شده و خروجی CSV admin-post اضافه شد؛ جزئیات قرارداد در `docs/API_CONTRACT.md` بخش «Size normalisation (PHP size engine)» و نتایج در `docs/testing/V3_TEST_REPORT.md` بخش ۶.۱. **تست‌نشده:** E2E زندهٔ وردپرس (رندر پنل/نونس admin-post/دانلود)، ذخیره‌سازی واقعی DB (create_payload)، XLSX خروجی واقعی Excel و Playwright. هیچ migration یا bump نسخه‌ای انجام نشد (DB `2.3.0`، افزونه `2.0.0`).
+
+---
+
+## به‌روزرسانی نهایی V3 — ۲۰۲۶-۱۲-۲۸ (Commit `dd9616f`، Tag `v3.0.0`)
+
+| ردیف | نیازمندی | وضعیت نهایی | شاهد |
+|---|---|---|---|
+| V3-08 | تست ارتقای واقعی v1→v3 روی Emulator | **VERIFIED** (امولاتور x86_64؛ گوشی arm64 واقعی NOT TESTED) | GitHub Actions run `52307344202` — UI 24 PASS/Shell 7 PASS؛ [`evidence/v3-upgrade-e2e-20261228`](../testing/evidence/v3-upgrade-e2e-20261228/README.md) |
+| V3-09 | رفع ریشه‌ای بریدگی چپ / Stretch overscroll | **VERIFIED** | `AzinScrollBehavior` + تست‌های RTL/سطوح؛ [`UI_UX_AUDIT_V3.md`](../ui/UI_UX_AUDIT_V3.md) |
+| V3-10 | سوایپ RTL دوطرفه + هماهنگی نوار تب در ۴ اندازه | **VERIFIED** (تست ویجت ۴ اندازه + ناوبری واقعی امولاتور) | `v3_shell_rtl_test.dart` ۲۲/۲۲، `v3_swipe_visual_test.dart` ۴/۴ |
+| V3-11 | بررسی بصری امولاتور در ۴ اندازه | **PARTIAL** — ۴ اندازه با رندر واقعی Flutter (flutter_tester/PNG) پوشش دارد؛ امولاتور واقعی برای مسیر ارتقا اسکرین‌شات دارد، نه همهٔ صفحات در ۴ اندازه | `docs/screenshots/**` + شواهد E2E؛ محدودیت در FINAL_ACCEPTANCE |
+| V3-15 | Excel/CSV با موتور سایز (PHP) | **VERIFIED (تست واحد)** — E2E پنل/دانلود زنده NOT TESTED | PHP 349/349؛ `class-azin-size.php`، `scripts/php-unit/run.php` |
+| V3-16 | Release Notes + نسخه `3.0.0+4` + امضا با keystore قبلی | **VERIFIED** | `RELEASE_NOTES_3.0.0.md`، CI/Release artifact، `apksigner` (گواهی v1) |
+| V3-17 | انتشار زنده / manifest روی سایت / GitHub Release | **VERIFIED** (Release workflow `52311429349`؛ جزئیات در FINAL_ACCEPTANCE) | live `/app/update` build 4؛ GitHub Release `v3.0.0` |
+| V3-18 | پردازش تصویر واقعی از اپ تا OpenCode Go + انتخاب مدل (الزام جدید مالک) | **VERIFIED (API/زنده + تست‌های اپ)**؛ اسکن روی دستگاه واقعی NOT TESTED | live `POST /ai/extract` ۲۰۰ با DeepSeek V4.1 Flash؛ ۶ تست `v3_ai_remote_test`؛ [`V3_VISION_BENCHMARK.md`](../ocr/V3_VISION_BENCHMARK.md) |
+| V3-19 | مرکز گزارش: ورودی همهٔ صفحات کلیدی، ارسال OCR، رضایت strict، حذف فیلد داخلی | **VERIFIED** (تست/ممیزی؛ E2E کامل پنل گزارش NOT TESTED) | `report_issue_sheet.dart`، `class-azin-reports.php`، ممیزی مستقل |
+| V3-20 | آزمایشگاه OCR: بارگذاری نمونه، اجرای خودکار مدل، CER/WER خودکار، مقایسهٔ تجمعی | **PARTIAL / باز** | ثبت دستی GT/run و split موجود؛ اجرای خودکار/بارگذاری ادمین پیاده نشده |
+| V3-21 | استقرار زنده بک‌اند + مهاجرت DB + حفظ داده | **VERIFIED** | plugin 2.0.0/DB 2.3.0 روی `mohsenfathiai.ir`؛ ۳ کاربر و ۵ OTP حفظ شد؛ بکاپ DB |

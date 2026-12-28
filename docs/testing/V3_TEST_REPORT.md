@@ -172,7 +172,9 @@
 | Security | [52299296477](https://github.com/nevermore021/ettehad-proforma/actions/runs/52299296477) | `578e486` | **SUCCESS** |
 | Live E2E | [52299296424](https://github.com/nevermore021/ettehad-proforma/actions/runs/52299296424) | `578e486` | **SUCCESS** — Live API/panel، DB upgrade 1.1.0→2.3.0 + backup/restore، Report privacy (apache/nginx)، App E2E emulator x86_64 |
 | **V3 Upgrade E2E** | [52307344202](https://github.com/nevermore021/ettehad-proforma/actions/runs/52307344202) | `abeed84` (کد اپ/بک‌اند `578e486`) | **SUCCESS** — Shell PASS=7/FAIL=0؛ UI PASS=24/FAIL=0/SKIP=0/WARN=1 (WARN فقط hex گواهی در dumpsys) |
-| CI / Security / Live E2E روی `abeed84` | `52307340391` / `52307340272` / `52307340384` | `abeed84` | Security **SUCCESS**؛ CI و Live E2E در زمان نگارش این بخش اجرا/تأیید نهایی می‌شوند (جزئیات در FINAL_ACCEPTANCE_REPORT) |
+| CI / Security / Live E2E روی `abeed84` | `52307340391` / `52307340272` / `52307340384` | `abeed84` | هر سه **SUCCESS** |
+| CI / Security / Live E2E روی `dd9616f` | `52311417403` / `52311417618` / `52311417366` | `dd9616f` | هر سه **SUCCESS** |
+| **Release** | [52311429349](https://github.com/nevermore021/ettehad-proforma/actions/runs/52311429349) | `dd9616f` (tag `v3.0.0`) | **SUCCESS** — build/sign/test + انتشار GitHub Release و سایت + تأیید دانلود قطعات |
 
 ### ۸.۳ تست واقعی آپدیت (v1.0.0 → V3.0.0)
 
@@ -180,7 +182,8 @@
 - دنبالهٔ موفق: نصب v1 → ورود OTP واقعی → بنر و شیت آپدیت v1 → دانلود قطعه از **HTTPS عمومی** (cloudflared → WP محلی) → تأیید SHA-256 توسط v1 → Package Installer واقعی (تپ `install` و `done`) → `versionName=3.0.0`, `versionCode=4` → حفظ دایرکتوری/فایل‌ها/نشست → V3 بدون OTP وارد شد → شیت V3: «شما از آخرین نسخه استفاده می‌کنید» و «نسخهٔ فعلی ۳.۰.۰ (ساخت ۴)» → دیگر پیشنهاد آپدیت نداد.
 - لاگ وردپرس: `app/update?version_code=2` (v1)، `app/update?version_code=4` (V3)، `/auth/me` ۲۰۰ (۲ بار)، دانلود قطعه با UA `AzinProformaUpdater/1.0` — همه ثبت شدند.
 - شواهد ماندگار: [`evidence/v3-upgrade-e2e-20261228/README.md`](evidence/v3-upgrade-e2e-20261228/README.md) + ۱۰ اسکرین‌شات کلیدی + `report.md`/`ui-results.json`/`shell-results.tsv`؛ artifact کامل `v3-upgrade-e2e-evidence` (۲۹MB) در GitHub Actions و کپی محلی `D:\myproject\azin-deliverables\v3-upgrade-e2e-evidence-52307344202.zip`.
-- APK نهایی production (arm64): از CI commit `578e486` — 75,730,155 بایت، SHA-256 `c44c9695f6cebf3cbe7412326c860b058770b7440a934d2f2473669571fbdb50`، `apksigner`: Verifies، v2=true، گواهی `ee5ae5a9…f4f6` (همان v1)، package `ir.mohsenfathiai.azin_proforma`, versionCode 4, versionName 3.0.0, ABI arm64-v8a. (انتشار نهایی و SHA Release در FINAL_ACCEPTANCE_REPORT ثبت می‌شود.)
+- **APK نهایی production (arm64):** ساختهٔ Release workflow `52311429349` از tag `v3.0.0` (commit `dd9616f`، کد اپ `578e486`) — **75,730,155 بایت**، SHA-256 **`f800e27ab4505f091fe233504a7b3b8f19dacb4b8ad57314805e940a0eea8a75`**، `apksigner`: **Verifies**، v2=true، گواهی `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` (همان v1)، package `ir.mohsenfathiai.azin_proforma`, versionCode 4, versionName 3.0.0, ABI arm64-v8a. AAB: 60,041,255 بایت، SHA-256 `5c3dd72d6b4d6e0560b35b3dde87d8075f58130d07ccd54746ed431929496739`.
+- **انتشار زنده:** GitHub Release `v3.0.0` با APK/AAB/SHA256SUMS/update.json؛ `update.json` زنده با ۲ قطعه و SHA `f800e27a…`؛ بازسازی قطعات سایت = 75,730,155 بایت با همان SHA؛ `version_code=2` → optional، `version_code=4` → none، `version_code=1` → mandatory. صفحهٔ دانلود سایت به نسخهٔ ۳٫۰٫۰ به‌روز شد. API live: `POST /ai/extract` با DeepSeek V4.1 Flash در ۶٫۳ ثانیه پاسخ ۲۰۰ داد؛ DB زنده 2.3.0 و داده‌های قبلی حفظ شدند.
 
 ### ۸.۴ موارد باقی‌ماندهٔ صریح
 

@@ -3,6 +3,8 @@
 > سند زنده. هر کار: شناسه، نیازمندی، وابستگی، معیار پذیرش، تست، مدرک، Commit، وضعیت.
 > وضعیت‌ها: `NOT_STARTED`، `IN_PROGRESS`، `FAILED`، `BLOCKED`، `COMPLETED`، `VERIFIED`. **فقط `VERIFIED` تیک می‌خورد** (= با اجرای واقعی و مدرک ثبت‌شده تأیید شده). `COMPLETED` یعنی کد/کار انجام شده ولی بازبینی مستقل/اجرای دوباره نشده.
 > وضعیت اولیه در ۲۰۲۶-۱۲-۲۵ فقط بر پایهٔ مدرک اجراشدهٔ همین نشست (نه ادعای نشست‌های قبل) تعیین شده است.
+>
+> **به‌روزرسانی ۲۰۲۶-۱۲-۲۸ (V3):** این فایل تاریخچهٔ برنامه‌ریزی V2 است و برای وضعیت نهایی V3 معتبر نیست. وضعیت نهایی V3 در [`docs/project-management/FINAL_ACCEPTANCE_REPORT.md`](docs/project-management/FINAL_ACCEPTANCE_REPORT.md)، ماتریس نهایی در انتهای [`docs/project-management/REQUIREMENTS_MATRIX.md`](docs/project-management/REQUIREMENTS_MATRIX.md) و شواهد تست در [`docs/testing/V3_TEST_REPORT.md`](docs/testing/V3_TEST_REPORT.md) ثبت شده است. موارد باز صریح: آزمایشگاه OCR (بارگذاری/اجرای خودکار مدل/CER-WER)، امضای manifest، تست گوشی arm64 واقعی، E2E پنل CSV/XLSX.
 
 ## شمارش (زنده)
 
