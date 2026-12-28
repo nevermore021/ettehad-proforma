@@ -1,0 +1,104 @@
+{
+  "schema": "v3-vision-benchmark-gt/1",
+  "id": "price-list-codes",
+  "document_type": "price_list",
+  "language": "fa",
+  "image": {
+    "path": "docs/ocr/evidence/v3-benchmark/images/price-list-codes.png",
+    "sha256": "2311fdf24bdbbcb23b575dcd23aaaebe2293bfde27b6762f6792e4d0faa8ac56",
+    "width": 1500,
+    "height": 1230,
+    "bytes": 87581
+  },
+  "source": {
+    "kind": "synthetic",
+    "html": "scripts/ocr-lab/v3-price-list.html",
+    "html_sha256": "5ba348304925c6c20bfd6e91fec18fbac8a94e2adf6300a08f1229f7f393beaf",
+    "render": "node scripts/ocr-lab/render_v3_images.mjs --what price-list (Chrome headless, --force-device-scale-factor=1.5, --window-size=1000,820)",
+    "note": "Structured ground truth is transcribed from the HTML source above, not from any model output. All names, codes, prices and totals are synthetic project test data (no real customer data)."
+  },
+  "expected": {
+    "brand": "بازرگانی آذرین نیو پایپ ایران",
+    "invoice_number": null,
+    "date": "1405/03/10",
+    "economic_code": null,
+    "customer_name": null,
+    "customer_address": null,
+    "customer_phone": null,
+    "currency": "IRT",
+    "items": [
+      {
+        "row": 1,
+        "code": "NZ-EL-906",
+        "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+        "size": "۶ اینچ",
+        "quantity": null,
+        "unit": "عدد",
+        "unit_price": 3350000,
+        "total": null
+      },
+      {
+        "row": 2,
+        "code": "NZ-TE-606",
+        "description": "سه راهی ۶ اینچ مانیسمان",
+        "size": "۶ اینچ",
+        "quantity": null,
+        "unit": "عدد",
+        "unit_price": 4850000,
+        "total": null
+      },
+      {
+        "row": 3,
+        "code": "NZ-CP-406",
+        "description": "سردنده ۴ اینچ",
+        "size": "۴ اینچ",
+        "quantity": null,
+        "unit": "عدد",
+        "unit_price": 620000,
+        "total": null
+      },
+      {
+        "row": 4,
+        "code": "NZ-BS-404",
+        "description": "بوش ۴ اینچ",
+        "size": "۴ اینچ",
+        "quantity": null,
+        "unit": "عدد",
+        "unit_price": 850000,
+        "total": null
+      },
+      {
+        "row": 5,
+        "code": "NZ-EL-454",
+        "description": "زانویی ۴۵ درجه ۴ اینچ",
+        "size": "۴ اینچ",
+        "quantity": null,
+        "unit": "عدد",
+        "unit_price": 1580000,
+        "total": null
+      },
+      {
+        "row": 6,
+        "code": "NZ-PP-200",
+        "description": "لوله مانیسمان ۲ اینچ رده ۴۰",
+        "size": "۲ اینچ",
+        "quantity": null,
+        "unit": "شاخه",
+        "unit_price": 2750000,
+        "total": null
+      }
+    ],
+    "subtotal": null,
+    "discount": null,
+    "tax": null,
+    "payable": null
+  },
+  "grounding": {
+    "money_values": [3350000, 4850000, 620000, 850000, 1580000, 2750000],
+    "quantity_values": [],
+    "codes": ["NZ-EL-906", "NZ-TE-606", "NZ-CP-406", "NZ-BS-404", "NZ-EL-454", "NZ-PP-200"],
+    "null_scalar_fields": ["invoice_number", "economic_code", "customer_name", "customer_address", "customer_phone", "subtotal", "discount", "tax", "payable"],
+    "note": "This is a price list: it has no quantity column, no row totals, no invoice number, no customer block and no subtotal/discount/tax/payable rows. The footer says prices exclude VAT, which is a note, not a tax amount. Any non-null value in those fields is a hallucination."
+  },
+  "reference_text": "بازرگانی آذرین نیو پایپ ایران پخش اتصالات جوشی فولادی و مانیسمان لیست قیمت محصولات تاریخ: ۱۴۰۵/۰۳/۱۰ صفحه: ۱ از ۱ مبنای ارز: تومان نوع قیمت: نقدی ردیف کد کالا شرح کالا سایز واحد قیمت واحد (تومان) ۱ NZ-EL-906 زانویی ۹۰ درجه ۶ اینچ درزدار ۶ اینچ عدد ۳٬۳۵۰٬۰۰۰ ۲ NZ-TE-606 سه راهی ۶ اینچ مانیسمان ۶ اینچ عدد ۴٬۸۵۰٬۰۰۰ ۳ NZ-CP-406 سردنده ۴ اینچ ۴ اینچ عدد ۶۲۰٬۰۰۰ ۴ NZ-BS-404 بوش ۴ اینچ ۴ اینچ عدد ۸۵۰٬۰۰۰ ۵ NZ-EL-454 زانویی ۴۵ درجه ۴ اینچ ۴ اینچ عدد ۱٬۵۸۰٬۰۰۰ ۶ NZ-PP-200 لوله مانیسمان ۲ اینچ رده ۴۰ ۲ اینچ شاخه ۲٬۷۵۰٬۰۰۰ قیمت‌ها به تومان و برای خرید نقدی می‌باشد. قیمت‌ها بدون احتساب مالیات بر ارزش افزوده است. این لیست تا پایان تاریخ درج‌شده معتبر است. کالاهای موجود تا ۷ روز ضمانت سلامت دارند."
+}

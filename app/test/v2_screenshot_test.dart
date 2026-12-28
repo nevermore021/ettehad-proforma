@@ -1,4 +1,4 @@
-﻿// Renders the real widget tree with real bundled data/fonts to PNG files for
+// Renders the real widget tree with real bundled data/fonts to PNG files for
 // visual evidence. These are Flutter widget-test renders (flutter_tester), NOT
 // emulator screenshots; see docs/VISUAL_REGRESSION_REPORT.md.
 //
@@ -12,6 +12,7 @@ import 'package:azin_proforma/core/providers.dart';
 import 'package:azin_proforma/core/state/app_controller.dart';
 import 'package:azin_proforma/core/state/app_state.dart';
 import 'package:azin_proforma/core/storage/token_store.dart';
+import 'package:azin_proforma/core/theme/app_scroll_behavior.dart';
 import 'package:azin_proforma/core/theme/app_theme.dart';
 import 'package:azin_proforma/features/auth/auth_screen.dart';
 import 'package:azin_proforma/features/shell/main_shell.dart';
@@ -254,6 +255,9 @@ class _Host extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      // Same scroll behaviour as `AzinApp`, so the screenshots show the
+      // glow overscroll (no Android-12 stretch) the real app uses.
+      scrollBehavior: const AzinScrollBehavior(),
       theme: AppTheme.dark(),
       darkTheme: AppTheme.dark(),
       themeMode: ThemeMode.dark,

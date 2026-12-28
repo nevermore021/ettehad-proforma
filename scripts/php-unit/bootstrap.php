@@ -237,3 +237,4 @@ require_once $azin_root . 'class-azin-reports.php';
 require_once $azin_root . 'class-azin-custom-sizes.php';
 require_once $azin_root . 'class-azin-lab.php';
 require_once $azin_root . 'class-azin-update.php';
+require_once $azin_root . 'class-azin-ai.php';

@@ -114,7 +114,7 @@
 - Release workflow برای `9818370` با `dry_run=true` اجرا نشد؛ dry-run موفق روی `89d7c6f` (فقط تفاوت: رفع باگ PHP و اسناد) و CI run `52019271845` روی `9818370` ساخت APK/AAB امضاشده را با موفقیت انجام داد.
 - تست واقعی «ارتقای از نسخه قبلی» روی GitHub Actions emulator انجام **نشد**: جاب `App E2E on Android emulator (x86_64)` در Live E2E موفق است اما نسخه debug/x86_64 را با سرور محلی تست می‌کند، نه ارتقای APK امضاشده arm64 نسخه ۱/۲ به نسخه ۳ از manifest.
 - OCR دست‌نویس/بنچمارک ≥۱۰۰ نمونه — **NOT TESTED** (خارج از محدوده این تغییر).
-- Excel/CSV قیمت با موتور سایز — **NOT IMPLEMENTED** (PHP موتور سایز Dart را ندارد؛ در ماتریس باز است).
+- Excel/CSV قیمت با موتور سایز — اکنون در PHP خالص پیاده و واحد‌تست شده است (بخش ۷)؛ E2E زندهٔ وردپرس/رندر پنل/دانلود admin-post هنوز **NOT TESTED** است.
 
 ## ۶. ثبت نهایی Commit `617ac2e` (تست‌های ۷۵٫۷ مگابایت و سازگاری v1)
 
@@ -125,3 +125,22 @@
   - Live E2E `52023393877`: **SUCCESS** — Live API + admin panel E2E، DB upgrade 1.1.0→2.3.0 + backup/restore، privacy nginx/apache، App E2E روی emulator x86_64.
 - بازسازی محلی APK Release از همین Commit: SHA-256 `38d66c6d8d2416958e77dd2953378c47cc612f2223d38a5deffc6ebb6ee4416b` (بایت‌به‌بایت یکسان با ساخت قبلی؛ کد اپ تغییری نداشت).
 - فایل تحویل: `C:\important_mohsen\deliverables\azin-proforma-3.0.0-arm64.apk` — 75,730,243 بایت.
+
+## ۷. به‌روزرسانی T2.3d / V3-15 — موتور سایز PHP برای ورود/خروجی CSV/XLSX (۲۰۲۶-۱۲-۲۸)
+
+این بخش اجرای واقعی همین نشست است و اعداد بالای گزارش (PASS 198 در ۲۰۲۶-۱۲-۲۶) را بازنویسی نمی‌کند.
+
+- **دستور:** `D:\myproject\wpcc\tools\php83\php.exe -d extension_dir=D:\myproject\wpcc\tools\php83\ext -d extension=zip scripts/php-unit/run.php`
+- **نتیجه:** **PASS: 335 / FAIL: 0** (PHP 8.3.14؛ baseline پیش از تغییر ۱۹۸/۱۹۸؛ ۱۳۷ assertion جدید). تنها warning خروجی `Azin_Test_WPDB::$insert_id` در stub تست است که پیش از این تغییر هم وجود داشت.
+- **php -l:** بدون خطا روی `class-azin-size.php`، `class-azin-price-versions.php`، `azin-proforma-api.php` (و `class-azin-admin.php` پس از بازگردانی یک‌خطی که به lead سپرده شد — بخش «باقی‌مانده»).
+- **پوشش واقعی تست‌ها:**
+  - هم‌خوانی مرجع: کپی `data/size_reference.json` با SHA-256 برابر `docs/catalog/size_reference.json`؛ پارسر PHP برای **۹۸۷/۹۸۷** ردیف، `normalized_key/kind/measurement_type/confidence/confidence_label/status/flags/parts/range_to_parts` را بازتولید می‌کند (۰ عدم‌تطابق).
+  - تحلیل خودی همهٔ ردیف‌های رسمی با brand/category/variant خودشان: **۸۴۶ `matched` + ۱۴۰ `matched_needs_review` + ۱ `ambiguous` (`4*110`)**؛ **۹۸۶** ردیف به همان واریانت مرجع `auto_mapped` می‌شوند؛ هیچ ردیف رسمی به‌اشتباه `out_of_catalog`/`needs_confirmation`/`non_dimensional`/`unparsed` نمی‌شود.
+  - گرامر: mm، اینچ/کسر/عدد مختلط، cm، ارقام و واژه‌های فارسی، محدوده، ترکیبی هیبرید، M10/branch/مدل/متن، DN25 و NPS 1.
+  - قواعد «بدون معادل‌سازی کاذب»: `exact_raw`/`exact_normalized` تنها حالت `auto_mapped=true`؛ `unit_conversion`، `near_nominal` و `range_cover` همیشه `needs_confirmation=true`/`auto_mapped=false`؛ ابهام (`4*110`, `2/5` بدون برند, `20` بدون برند) و خارج از کاتالوگ (`77 mm`, `99 mm`, `DN25`, `3"`) هرگز `match` نمی‌گیرند؛ qualifier/orientation/order سخت‌گیرانه؛ `equivalence_claim="none"` و `dn/nps/od="unknown"` برای همهٔ ردیف‌های مرجع.
+  - یکپارچگی ورود: `rows[].size_info` و `first_rows[].size_info`، `size_review`، `summary.size_*`، هشدارهای `size_*` (بدون بلاک‌کردن import)، حفظ `size` خام و شکل قدیمی `catalog`؛ سازگاری import قدیمی.
+  - parity CSV↔XLSX: `size_info` یکسان per variant، catalog یکسان، export بایت‌به‌بایت یکسان.
+  - خروجی CSV: ۳۲ ستون، long format، `*` برای قیمت خالی، محافظ تزریق فرمول، ورود مجدد بدون خطا/`unknown_column` با catalog یکسان، بازتولید metadata برای payload قدیمی بدون `size_info`، شناسایی DN25/NPS 1، پرچم `out_of_catalog`/`unit_conversion`/`near_nominal`.
+- **تست‌نشده / باز:** E2E زندهٔ وردپرس (رندر پنل مدیریت، admin-post/nonce/هدرهای دانلود، `create_payload` با `$wpdb` واقعی، ارسال payload > چند مگابایت)، XLSX واقعی Excel (فقط XLSX مصنوعی harness)، Playwright. هوک `admin_post_azin_price_version_csv` در `Azin_Admin::init()` توسط lead اضافه شد (در `class-azin-admin.php` موجود است)، اما مسیر واقعی دانلود در وردپرس تست نشده است.
+- **کارایی اندازه‌گیری‌شده (harness، PHP 8.3.14):** ورود ۱۰۰۰ ردیف با ۲ ستون قیمت → plan ‏~۰٫۶۸s، payload ‏۱٫۷۲MB؛ ۵۰۰۰ ردیف → plan ‏~۳٫۱۲s، payload ‏۸٫۴۲MB، اوج حافظهٔ PHP ‏~۷۲MB (با `memory_limit=128M` در harness کامل شد؛ سربار وردپرس/پنل جداگانه است). سقف ۵۰۰۰ ردیف تغییر نکرد.
+- **بدون migration:** payload نسخه‌ها JSON است؛ DB `2.3.0` و نسخهٔ افزونه `2.0.0` تغییر نکردند. ردیف V3-15 ماتریس با همین صراحت (`VERIFIED (تست PHP؛ E2E زنده تست نشده)`) به‌روزرسانی شد.

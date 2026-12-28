@@ -1043,6 +1043,7 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = <String>[
+      if (item.productCode.trim().isNotEmpty) 'کد ${item.productCode.trim()}',
       if (item.size.trim().isNotEmpty) 'سایز ${item.size.trim()}',
       if (item.spec.trim().isNotEmpty) item.spec.trim(),
     ].join(' • ');

@@ -863,6 +863,7 @@ class CustomerInfo {
 class InvoiceItem {
   const InvoiceItem({
     required this.description,
+    this.productCode = '',
     this.size = '',
     this.spec = '',
     this.quantity = 1,
@@ -877,6 +878,7 @@ class InvoiceItem {
   }) : total = total ?? quantity * unitPrice;
 
   final String description;
+  final String productCode;
   final String size;
   final String spec;
   final int quantity;
@@ -895,6 +897,7 @@ class InvoiceItem {
     final total = _intOrNull(json['total']) ?? quantity * unitPrice;
     return InvoiceItem(
       description: _str(json['description']),
+      productCode: _str(json['product_code']),
       size: _str(json['size']),
       spec: _str(json['spec']),
       quantity: quantity,
@@ -911,6 +914,7 @@ class InvoiceItem {
 
   Map<String, dynamic> toJson() => {
     'description': description.trim(),
+    'product_code': productCode.trim(),
     'size': size.trim(),
     'spec': spec.trim(),
     'quantity': quantity,
@@ -926,6 +930,7 @@ class InvoiceItem {
 
   InvoiceItem copyWith({
     String? description,
+    String? productCode,
     String? size,
     String? spec,
     int? quantity,
@@ -942,6 +947,7 @@ class InvoiceItem {
     final p = unitPrice ?? this.unitPrice;
     return InvoiceItem(
       description: description ?? this.description,
+      productCode: productCode ?? this.productCode,
       size: size ?? this.size,
       spec: spec ?? this.spec,
       quantity: q,

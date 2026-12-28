@@ -48,16 +48,22 @@ Future<int?> showReportIssueSheet(
 
 /// AppBar action that opens [showReportIssueSheet] from any screen.
 class ReportIssueAction extends ConsumerWidget {
-  const ReportIssueAction({super.key, this.page = ''});
+  const ReportIssueAction({super.key, this.page = '', this.ocrOutput});
 
   final String page;
+  final Object? ocrOutput;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return IconButton(
       key: Key('report-issue-$page'),
       tooltip: 'گزارش خطا',
-      onPressed: () => showReportIssueSheet(context, page: page),
+      onPressed: () => showReportIssueSheet(
+        context,
+        page: page,
+        initialErrorType: ocrOutput == null ? 'other' : 'ocr_wrong',
+        ocrOutput: ocrOutput,
+      ),
       icon: const Icon(
         Icons.bug_report_outlined,
         color: AppColors.silverBright,

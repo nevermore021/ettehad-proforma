@@ -39,10 +39,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
 
-/// The two required viewport sizes for the screen coverage pass.
+/// The four required viewport sizes for the screen coverage pass (VIS-1).
+/// `v2_screens_test.dart` iterates this map, so every primary screen, sheet
+/// and dialog it covers is rendered at all four sizes.
 const screenSizes = <String, Size>{
   '360x800': Size(360, 800),
+  '393x873': Size(393, 873),
   '412x915': Size(412, 915),
+  '480x960': Size(480, 960),
 };
 
 AzinApi fakeApi() => AzinApi(

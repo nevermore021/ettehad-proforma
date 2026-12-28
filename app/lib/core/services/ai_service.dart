@@ -106,11 +106,18 @@ class RemoteAiService {
         'ai/extract',
         token: token,
         body: body,
-        timeout: const Duration(seconds: 100),
+        timeout: const Duration(seconds: 150),
       );
       final result = json['result'];
-      if (result is Map) return Map<String, dynamic>.from(result);
-      if (json['items'] is List) return json;
+      if (result is Map) {
+        final mapped = Map<String, dynamic>.from(result);
+        if (json['model'] is String) mapped['_model'] = json['model'];
+        if (json['provider'] is String) mapped['_provider'] = json['provider'];
+        if (json['latency_ms'] is num)
+          mapped['_latency_ms'] = json['latency_ms'];
+        return mapped;
+      }
+      if (json['items'] is List) return Map<String, dynamic>.from(json);
       throw AiException(
         'پاسخ سرویس هوش مصنوعی ساختار معتبری نداشت.',
         code: 'ai_invalid_response',

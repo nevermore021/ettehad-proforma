@@ -419,6 +419,7 @@ class Azin_Invoices {
 
 			$items[] = array(
 				'description'  => $description,
+				'product_code' => self::item_text( $raw_item, 'product_code', 120 ),
 				'size'         => self::item_text( $raw_item, 'size', 255 ),
 				'spec'         => self::item_text( $raw_item, 'spec', 500 ),
 				'quantity'     => $quantity,
@@ -633,6 +634,7 @@ class Azin_Invoices {
 				}
 				$items[] = array(
 					'description' => isset( $item['description'] ) ? (string) $item['description'] : '',
+					'product_code' => isset( $item['product_code'] ) ? (string) $item['product_code'] : '',
 					'size'        => isset( $item['size'] ) ? (string) $item['size'] : '',
 					'spec'        => isset( $item['spec'] ) ? (string) $item['spec'] : '',
 					'quantity'    => isset( $item['quantity'] ) ? $item['quantity'] : 1,

@@ -193,7 +193,8 @@ class Azin_Rest {
 			'enabled' => Azin_Config::remote_ai_configured( $settings ),
 		);
 		if ( $remote['enabled'] ) {
-			$remote['model'] = (string) $settings['remote_ai_model'];
+			$remote['provider'] = Azin_Config::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible';
+			$remote['model']    = (string) $settings['remote_ai_model'];
 		}
 		$models['remote_ai'] = $remote;
 

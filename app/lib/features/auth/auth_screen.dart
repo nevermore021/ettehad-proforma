@@ -10,6 +10,7 @@ import '../../core/state/app_state.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../reports/report_issue_sheet.dart';
 
 class _PersianDigitsFormatter extends TextInputFormatter {
   @override
@@ -337,6 +338,31 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 4),
+                          Center(
+                            child: TextButton.icon(
+                              key: const Key('auth-report-issue'),
+                              onPressed: _sending || _verifying
+                                  ? null
+                                  : () => showReportIssueSheet(
+                                      context,
+                                      page: '/auth',
+                                    ),
+                              icon: const Icon(
+                                Icons.bug_report_outlined,
+                                size: 16,
+                              ),
+                              label: const Text(
+                                'گزارش مشکل در ورود',
+                                style: TextStyle(fontSize: 11.5),
+                              ),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.blue300,
+                                minimumSize: const Size(44, 36),
+                                tapTargetSize: MaterialTapTargetSize.padded,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -420,7 +446,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             counterText: '',
             hintText: '۰۹۱۲۱۲۳۴۵۶۷',
             prefixIcon: const Padding(
-              padding: EdgeInsets.only(right: 14, left: 6),
+              padding: EdgeInsetsDirectional.only(start: 14, end: 6),
               child: Icon(Icons.phone_iphone_rounded, color: AppColors.blue300),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 46),

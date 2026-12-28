@@ -14,6 +14,7 @@ import '../invoices/invoice_preview_screen.dart';
 import '../leads/lead_screen.dart';
 import '../models/models_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../reports/report_issue_sheet.dart';
 import '../scan/scan_sheet.dart';
 import '../update/update_sheet.dart';
 import 'price_source_sheet.dart';
@@ -36,6 +37,7 @@ class HomeScreen extends ConsumerWidget {
     final controller = ref.read(appControllerProvider.notifier);
     final update = ref.watch(updateControllerProvider);
     final models = ref.watch(modelManagerProvider);
+    final remoteAiEnabled = state.config.models.remoteAi.enabled;
     final user = state.user;
     final activeBrand = state.activeBrand;
     final activeCatalog = state.activeCatalog;
@@ -120,6 +122,7 @@ class HomeScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
+                            ReportIssueAction(page: '/home'),
                             Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -195,7 +198,19 @@ class HomeScreen extends ConsumerWidget {
                           const SizedBox(height: 12),
                           _UpdateBanner(update: update, forced: update.forced),
                         ],
-                        if (!models.loading && !models.ocrReady) ...[
+                        if (!models.loading &&
+                            !models.ocrReady &&
+                            remoteAiEnabled) ...[
+                          const SizedBox(height: 10),
+                          const InfoBanner(
+                            message: 'مدل OCR محلی نصب نیست؛ اسکن تصویر مستقیماً با هوش مصنوعی آنلاین پردازش می‌شود و نتیجه برای بازبینی نمایش داده می‌شود.',
+                            icon: Icons.cloud_outlined,
+                            color: AppColors.info,
+                          ),
+                        ],
+                        if (!models.loading &&
+                            !models.ocrReady &&
+                            !remoteAiEnabled) ...[
                           const SizedBox(height: 10),
                           InfoBanner(
                             message: 'برای اسکن عکس و PDF تصویری، مدل OCR فارسی را نصب کنید؛ حجم مدل حدود ۳ مگابایت است.',
@@ -231,6 +246,7 @@ class HomeScreen extends ConsumerWidget {
                           SizedBox(
                             height: 103,
                             child: ListView.separated(
+                              key: const Key('home-brand-strip'),
                               scrollDirection: Axis.horizontal,
                               itemCount: state.brands.length,
                               separatorBuilder: (_, __) =>
@@ -238,6 +254,7 @@ class HomeScreen extends ConsumerWidget {
                               itemBuilder: (context, index) {
                                 final brand = state.brands[index];
                                 return _BrandStripCard(
+                                  key: Key('home-brand-${brand.slug}'),
                                   brand: brand,
                                   selected: brand.slug == state.selectedBrand,
                                   onTap: () async {
@@ -757,6 +774,7 @@ class _HeroMiniAction extends StatelessWidget {
 
 class _BrandStripCard extends StatelessWidget {
   const _BrandStripCard({
+    super.key,
     required this.brand,
     required this.selected,
     required this.onTap,

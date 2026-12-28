@@ -679,7 +679,8 @@ helpers; live tests not run).
 `id`, `brand_slug`, `version`, `list_no`, `source_date`, `effective_from DATE
 NULL`, `price_valid_until DATE NULL`, `status draft|published|archived`,
 `payload LONGTEXT` (JSON: `rows`, `catalog`, `detected`, `warnings`, `summary`,
-`context`), `source_name`, `source_sha256` (SHA-256 of the raw source bytes or
+`context`, and (since V3-15) `size_review`; every `rows[]` entry also carries
+`size_info`), `source_name`, `source_sha256` (SHA-256 of the raw source bytes or
 text), `parent_version` (published version at creation time, or `""`),
 `created_by`, `created_at`, `published_at`; `UNIQUE(brand_slug, version)`,
 indexes `(brand_slug,status)`, `created_at`. A version's content is immutable
@@ -695,21 +696,23 @@ after creation; a new upload creates a new version. Delete drafts/archived only.
   "source_name": "list.xlsx", "source_sha256": "<64-hex>",
   "parent_version": "PL1405-02",
   "created_by": 1, "created_at": "2026-12-24T10:00:00+00:00", "published_at": null,
-  "summary": {"rows": 167, "categories": 11, "variants": 167, "changed": 0, "added": 0, "removed": 0}
+  "summary": {"rows": 167, "categories": 11, "variants": 167, "changed": 0, "added": 0, "removed": 0, "size_needs_review": 0, "size_auto_mapped": 0}
 }
 ```
 The list payload is not returned; use `/catalog?brand=` for the active catalog.
+`size_needs_review` / `size_auto_mapped` are additive (0 for legacy versions).
 
 ### Routes (all admin-only: `403 azin_forbidden` for customers/anonymous)
 
 | Route | Purpose |
 |---|---|
-| `POST /admin/price-versions/preview` | Dry-run. JSON body or multipart. Returns `200 {ok, brand, errors[], warnings[], detected, summary, changed_prices[], first_rows[]}`. Never writes. |
+| `POST /admin/price-versions/preview` | Dry-run. JSON body or multipart. Returns `200 {ok, brand, errors[], warnings[], detected, summary, changed_prices[], first_rows[], size_review}`. Never writes. |
 | `POST /admin/price-versions` | Create draft (or `publish:true`). JSON or multipart. `201 {ok, version, published}`. |
 | `GET /admin/price-versions?brand=` | List newest first: `{items:[<version>], total, brand, active:<version>|null}` (≤100). |
 | `POST /admin/price-versions/{id}/publish` | Archive previous published version of the brand and publish this one. `200 {ok, version, archived_version_id}` (idempotent if already published). |
 | `POST /admin/price-versions/{id}/rollback` | Only a published version; archives it → brand falls back to bundled. `200 {ok, version, published_version:null, active_source:"bundled"}`. Not published → `409 azin_price_version_not_published`. |
 | `DELETE /admin/price-versions/{id}` | Draft/archived only → `200 {success:true}`. Published → `409 azin_price_version_active`. |
+| `GET admin-post.php?action=azin_price_version_csv&version_id=<id>&_wpnonce=<nonce>` | Admin-only CSV download of a stored version (raw + normalised size + review flags; long format). Nonce action `azin_price_version_csv_<id>`; see «Size normalisation» below. Not a REST route. |
 
 Create body (JSON) / multipart fields: `brand` (required; `[a-z0-9_-]{1,40}`
 after sanitising; unknown slugs are allowed, e.g. test brand `zz-test`),
@@ -742,7 +745,14 @@ azin_xlsx_invalid|azin_xlsx_unsupported|azin_import_parse_failed`,
     "headers":["category_id","..."],"columns":{"category_id":0,"variant_id":1,"size":2,"price":3,"price_light":4},
     "price_columns":[{"header":"price_light","label":"light","generic":false}],
     "unknown_columns":[]},
-  "summary": {"rows":167,"categories":11,"variants":167,"changed":4,"added":0,"removed":0,"changed_prices":6},
+  "summary": {"rows":167,"categories":11,"variants":167,"changed":4,"added":0,"removed":0,"changed_prices":6,
+    "size_needs_review":1,"size_auto_mapped":166,"size_ambiguous":0,"size_out_of_catalog":1,"size_needs_confirmation":0},
+  "size_review": {
+    "reference": {"engine":"php-size-1","available":true,"schema":"azin.size_reference.v1","generated_at":"2026-12-24","variants":987,"source":"data/size_reference.json"},
+    "summary": {"rows":167,"matched":166,"matched_needs_review":0,"needs_confirmation":0,"ambiguous":0,"out_of_catalog":1,"non_dimensional":0,"unparsed":0,"needs_review":1,"auto_mapped":166,"hybrid":0},
+    "flagged": [{"row":9,"category_id":"cap","variant_id":"cap-x","size":"99 mm","size_key":"mm:99","size_kind":"millimetre","review_status":"out_of_catalog","needs_confirmation":false,"auto_mapped":false,"custom":true,"match_type":"","reference_variant_id":"","reference_raw_size":"","flags":["out_of_catalog"]}],
+    "flagged_total": 1, "flagged_truncated": false, "warnings_total": 1, "warnings_listed": 1
+  },
   "changed_prices": [
     {"category_id":"cap","variant_id":"cap-2","size":"2","price_key":"light","old":45000,"new":47000}
   ],
@@ -756,10 +766,16 @@ azin_xlsx_invalid|azin_xlsx_unsupported|azin_import_parse_failed`,
   `added`/`removed` = variants vs the diff base (active DB catalog, else bundled);
   `changed_prices` = price-level diff count (list is capped at 500 entries; includes
   `old:null` for added prices and `new:null` for removed prices/variants).
+  Additive size counts: `size_needs_review`, `size_auto_mapped`,
+  `size_ambiguous`, `size_out_of_catalog`, `size_needs_confirmation`.
 - `warnings`: `{row,column,code,message}` (`unknown_column`,
-  `category_title_defaulted`, `unit_defaulted`); `errors`: same shape with codes
-  listed below. A preview with errors is still HTTP 200 with `ok:false`;
+  `category_title_defaulted`, `unit_defaulted`, plus the size warnings described
+  in «Size normalisation»); `errors`: same shape with codes listed below. A
+  preview with errors is still HTTP 200 with `ok:false`;
   `POST /admin/price-versions` with errors is `400 azin_price_version_invalid`.
+- Each `first_rows[]` entry and every persisted `rows[]` entry additionally
+  carries `size_info` (schema in «Size normalisation»); this is additive, the
+  existing row keys are unchanged. `size` stays the raw text.
 
 ### Accepted import format
 
@@ -823,6 +839,8 @@ punctuation and collapses whitespace. Duplicate canonical headers →
 - `category_id`/`variant_id`: lowercased ASCII `[a-z0-9][a-z0-9._-]*` (≤64 chars
   each; anything else is an error, not silently stripped).
 - `size` required, non-empty, ≤100 chars; kept verbatim (`2/5`, `2"`, `25 mm`).
+  The PHP size engine only adds `size_info` metadata (canonical key/kind/review
+  flags); it never rewrites `size` or blocks the row (see «Size normalisation»).
   `unit` optional, ≤50 chars; defaults to `عدد`; must be consistent within a
   category (`inconsistent_unit`).
 - `title` ≤190, `spec` ≤500, `description` ≤1000, `category_title` ≤190,
@@ -846,6 +864,149 @@ punctuation and collapses whitespace. Duplicate canonical headers →
   brand/category rows it contains).
 - Row-level errors do not abort parsing; they are all returned. If any exist the
   resulting catalog is discarded (preview `ok:false`; create rejected).
+
+### Size normalisation (PHP size engine) — V3-15 / T2.3d
+
+CSV, XLSX and pasted-CSV imports pass every accepted row through the PHP size
+engine (`includes/class-azin-size.php`). It is a port of the Dart parser and
+matcher semantics, backed by the shared reference
+`docs/catalog/size_reference.json` embedded byte-identically at plugin
+`data/size_reference.json` (`schema=azin.size_reference.v1`, `generated_at=2026-12-24`,
+987 variants, 3 brands, 306 globally distinct raw sizes, 978
+category-size groups). The raw `size` cell is still stored verbatim in
+`rows[].size` and in the catalog variant `size`; normalisation is additive
+metadata only.
+
+Evidence in the pure harness (`scripts/php-unit/run.php`): the PHP parser
+reproduces all 987 reference rows' `normalized_key`, `kind`,
+`measurement_type`, `confidence`/`confidence_label`,
+`status`/`flags` and `parts`/`range_to_parts` with **0 mismatches**, and the
+embedded file's SHA-256 equals the docs snapshot. Live WordPress runtime is
+not covered by that harness (see the end of this section).
+
+**`size_info` (on every accepted `rows[]` and on `first_rows[]`):**
+
+| Field | Meaning |
+|---|---|
+| `raw` | Cleaned raw size cell (same string as `size`). Never rewritten. |
+| `normalized` | Light-normalised text used for parsing (e.g. `۲۵ میلی‌متر` → `25 میلی متر`). |
+| `key` | Canonical key. mm-canonical for dimensions (`mm:25.4` for `1"`), `dn:25` for explicit DN, `branch:2`, `thread:m10`, `model:*`, `text:*`, `range[..]`, or `unknown:*`. |
+| `kind` | `nominal_inch`, `millimetre`, `centimetre`, `fraction`, `combo`, `range`, `thread`, `branch_count`, `model_or_text`, `unknown`; PHP extension `nominal_dn` for explicit `DN25`; `ambiguous` when there are multiple readings. |
+| `unit`, `value`, `value_mm` | Primary part's unit/value. `value_mm` is **mathematical only** (inch×25.4, cm×10); `null` when not applicable (DN, threads, non-dimensional). |
+| `hybrid` | `true` when the preferred reading mixes non-thread units (`mixed_unit_combo`), e.g. `20*1/2"` = 20 mm × 1/2 in. |
+| `measurement_type` | `nominal_size_as_printed`, `length_or_dimension`, `thread_size`, `branch_count`, `range_envelope`, `model_or_non_dimensional`, `unknown`. |
+| `confidence`, `confidence_label` | Parser confidence only (0–1; high≥0.8, medium≥0.6, low otherwise) — not a commercial/standard confidence. |
+| `ambiguous`, `ambiguity_note`, `candidates[]`, `candidates_truncated` | Multiple plausible readings (up to 8 shown; each `{key,kind,unit,value,value_mm,confidence,reason}`). Ambiguous input is never resolved or mapped automatically. |
+| `parts[]`, `range_to_parts[]`, `qualifiers[]` | Parsed parts (`text,value,unit,value_mm,explicit_unit,source_kind`, optional `orientation,is_thread,thread,kind_hint`), range endpoints, and parenthetical qualifiers (`branchCount`, `length` with mm value, `series`). |
+| `match` | `null` or `{type,score,auto_mapped,needs_confirmation,reason,match_count,reference,variant_mismatch?}`. `reference` is the compact shared-reference row (`brand_id,category_id,category_title,variant_id,variant_code,raw_size,normalized_key,kind,measurement_type,status,confidence,confidence_label,flags,dn,nps,od,standard_reference,source_ref`). |
+| `review_status` | `matched`, `matched_needs_review`, `needs_confirmation`, `ambiguous`, `out_of_catalog`, `non_dimensional`, `unparsed`. |
+| `needs_review`, `needs_confirmation`, `auto_mapped`, `custom` | `needs_review = review_status !== matched`; `custom = review_status === out_of_catalog`; `auto_mapped` is true only for `exact_raw`/`exact_normalized`; `needs_confirmation` is true only for `needs_confirmation` rows. |
+| `flags[]` | Sorted review tags: parse/reference flags plus import tags such as `out_of_catalog`, `unit_conversion_math_only`, `near_nominal_heuristic`, `range_cover_confirmation`, `reference_row_needs_review`, `variant_reference_raw_size_mismatch`, `brand_not_in_reference`, `category_not_in_reference`, `dn_designation`, `nps_designation`. |
+| `reference_available` | Whether the row's brand+category exists in the shared reference. |
+| `standard` | `{dn,nps,od,reference,equivalence_claim}`. `equivalence_claim` is always `"none"`. Reference rows keep `dn/nps/od="unknown"` and `reference="not stated in the extracted catalog; DN/NPS/OD need source-PDF confirmation"`. |
+
+**Match tiers (import safety; stricter than the Dart search query):**
+
+- `exact_raw` — same raw string after light normalisation in the same
+  brand+category → `matched` (`matched_needs_review` when the reference row
+  itself is flagged, e.g. range/thread/length); `auto_mapped=true`.
+- `exact_normalized` — same canonical key and same units (e.g. `25 mm` vs raw
+  `25`, `NPS 1` vs `1"`, `2.5"` vs `2/5` in Iran Ettehad); symmetric
+  qualifier/orientation compatibility; `auto_mapped=true`.
+- `unit_conversion` — same mathematical mm value with different units
+  (`25.4 mm` vs `1"`, `2.54cm` vs `1"`); `needs_confirmation=true`,
+  `auto_mapped=false`, flag `unit_conversion_math_only`, reason explicitly
+  says conversion only, not a commercial/standard equivalence.
+- `near_nominal` — mm/cm query vs an inch reference row within 0.5 mm per part
+  (e.g. `25 mm` → `1"`); `needs_confirmation=true`, `auto_mapped=false`, flag
+  `near_nominal_heuristic`.
+- `range_cover` — an unlisted point inside a listed range row (e.g. `5"*2"`
+  inside `5"*1" تا 5"*4"`); `needs_confirmation=true`, `auto_mapped=false`.
+- No other tier: no fuzzy matching, no numeric-similarity match, no
+  cross-brand/cross-category substitution. Branch counts (`2b`) match only an
+  exact raw row, never another row's `(Nb)` qualifier. For non-`exact_raw`
+  tiers, qualifiers and orientations must match symmetrically, so plain `1/2"`
+  is **not** auto-mapped to `1/2" (طول توپیچ 25mm)` and an unqualified oriented
+  combo is **not** mapped to a `(طرح B)` row. Combo order is significant.
+- Ambiguous input → `review_status=ambiguous`, `match=null`. No reference for
+  the brand/category → `out_of_catalog` plus `brand_not_in_reference` /
+  `category_not_in_reference`. If the row's `variant_id` exists in the
+  reference group but its reference size differs (different key/qualifier/
+  orientation), `variant_reference_raw_size_mismatch` is added.
+
+**PHP-only DN / NPS handling:** an explicit printed `DN25` / `DN 25` / `dn-25`
+parses as `kind=nominal_dn`, `key=dn:25`, `value=25`, `value_mm=null`,
+`standard.dn="DN25"`, flag `dn_designation`; it is never converted to
+`mm:25`/`mm:25.4` or an inch/NPS size and, since the reference has no DN rows,
+it is flagged `out_of_catalog` (review). `NPS 1` is read as nominal inch 1
+(`mm:25.4` mathematically), `standard.nps="NPS 1"`, flag `nps_designation`; it
+never asserts a DN equivalence. OD is always `unknown`. Only an explicit
+printed DN/NPS designation is echoed; all reference matches keep
+`dn/nps/od="unknown"` and `equivalence_claim="none"`.
+
+**Preview/create additions (all additive):**
+
+- `summary` gains `size_needs_review`, `size_auto_mapped`, `size_ambiguous`,
+  `size_out_of_catalog`, `size_needs_confirmation` (also stored in the payload;
+  version-object `summary` exposes `size_needs_review` and `size_auto_mapped`,
+  defaulting to 0 for legacy versions).
+- Top-level `size_review`:
+  `{reference:{engine,available,schema,generated_at,variants,counts,brands,source,notice,source_of_truth},
+  summary:{rows,matched,matched_needs_review,needs_confirmation,ambiguous,out_of_catalog,non_dimensional,unparsed,needs_review,auto_mapped,hybrid},
+  flagged:[{row,category_id,variant_id,size,size_key,size_kind,review_status,needs_confirmation,auto_mapped,custom,match_type,reference_variant_id,reference_raw_size,flags}],
+  flagged_total,flagged_truncated,warnings_total,warnings_listed}`.
+  `flagged` lists up to 100 rows; counts cover all accepted rows. Counts are
+  per accepted input row (long-format rows repeat per price key).
+- Size warnings are appended to `warnings[]` as `{row,column:"size",code,message}`
+  (at most 200 listed; `warnings_total`/`warnings_listed` give the exact
+  numbers): `size_ambiguous`, `size_needs_confirmation`, `size_out_of_catalog`,
+  `size_needs_review`, `size_non_dimensional`, `size_unparsed`; plus one
+  `size_reference_unavailable` (row 0) when the embedded reference cannot be
+  loaded. **Size warnings never block an import**: `ok:true`, raw sizes are
+  kept, and rows still become catalog variants. Existing warnings/errors are
+  unchanged.
+- The version payload (create) persists `rows[].size_info`, `size_review` and
+  the extended `summary`. **No DB/schema migration is required**
+  (`payload` is JSON; DB version stays `2.3.0`, plugin header stays `2.0.0`).
+  `/catalog` is unchanged: catalog variants do **not** carry `size_info`, and
+  `size` stays raw. Legacy payloads (no `size_info`/`size_review`) still
+  preview/list; export recomputes their metadata on the fly.
+  Measured footprint in the pure harness (PHP 8.3.14): a 5000-row,
+  2-price-column import yields an **8.42 MB** payload JSON, about **72 MB**
+  peak PHP memory and **~3.1 s** plan time (WordPress/admin overhead is
+  additional; lower `memory_limit` hosts may need to split very large lists).
+
+**CSV export (admin-only, long format):**
+`GET admin-post.php?action=azin_price_version_csv&version_id=<id>&_wpnonce=<nonce>`
+— nonce action `azin_price_version_csv_<id>`, `manage_options`, no-store.
+Response: UTF-8 CSV attachment with BOM, ASCII filename
+`azin-price-version-<brand>-<version>-<id>.csv`. One row per variant × price
+key (long format) so exports can be re-imported. Header (32 columns):
+
+```
+category_id,category_title,variant_id,title,size,size_normalized_text,size_key,size_kind,size_unit,size_value_mm,size_measurement_type,size_hybrid,size_match_type,size_review_status,size_needs_review,size_needs_confirmation,size_auto_mapped,size_custom,size_flags,size_reference_variant_id,size_reference_raw,size_dn,size_nps,size_od,size_standard_reference,unit,bag_count,spec,description,price_key,price_label,price
+```
+
+- `size` is raw; `size_normalized_text`/`size_key`/`size_kind`/… describe the
+  normalisation; `size_flags` is `|`-joined; booleans are `1`/`0`; null prices
+  are `*`; `size_value_mm` is the mathematical value only; `size_dn/nps/od` are
+  `unknown` unless explicitly printed (`DN25`, `NPS 1`).
+- The `size_*` headers are recognised by the importer and ignored (`size` is
+  always recomputed), so re-importing an export yields the same catalog
+  (tested: CSV- and XLSX-derived exports are byte-identical; round-trip
+  categories equal, `*` null prices preserved, no `unknown_column` warnings).
+- Formula-like text cells (`=`, `+`, `-`, `@`, tab, CR at the start) are
+  prefixed with `'` (spreadsheet-injection guard), so such text is
+  intentionally not round-tripped verbatim.
+- Legacy payloads without `rows[].size_info` are analysed on the fly; the
+  export is byte-identical to a freshly normalised payload. Row count is
+  sum(price keys per variant); re-import still obeys the 5000-row cap.
+- The export builder (`Azin_Price_Versions::build_export_csv`) and headers are
+  pure and unit-tested. **Not covered by the pure harness:** admin-post
+  dispatch/nonce, download headers, admin UI rendering and live WordPress E2E.
+  The admin table links to the export via `Azin_Price_Versions::export_url()`;
+  the hook is registered in `Azin_Admin::init()` as
+  `admin_post_azin_price_version_csv`.
 
 ### Publish / rollback semantics
 
@@ -959,10 +1120,22 @@ and `docs/backend-v2-report.md` for the evidence/limitations of this change.
 ## 8. Test scripts (status)
 
 - `scripts/php-unit/run.php` — pure-PHP harness (no WordPress) run locally:
-  **110 assertions pass** (rounding, price normalisation, size/unit, header
-  aliases, CSV/XLSX parsing, plan/diff/catalog, PDF rejection, long format,
-  SMS provider states, verify tokens/meta, price-list snapshot meta from
-  bundled + DB versions). See report for exact command.
+  **335 assertions pass, 0 fail** with PHP 8.3.14
+  (`php -d extension_dir=<ext> -d extension=zip scripts/php-unit/run.php`) —
+  rounding, price normalisation, size/unit validation, header aliases,
+  CSV/XLSX parsing, plan/diff/catalog, PDF rejection, long format, no-price
+  `*`, SMS provider states, verify tokens/meta, price-list snapshot meta from
+  bundled + DB versions, reports/lab, V3 update manifest, and (V3-15) 137
+  assertions for the PHP size engine: 987-row shared-reference parity and
+  987-row self-analysis (846 `matched`, 140 `matched_needs_review`, 1
+  `ambiguous`; 986 rows auto-map to their own variant), parser
+  grammar (metric, inch, cm, fractions/mixed, Persian words/digits, ranges,
+  hybrid combos, threads, branch counts, qualifiers/orientations, DN/NPS),
+  no-false-equivalence analysis (exact/convert/near/range/ambiguous/custom),
+  CSV↔XLSX metadata parity, import-plan `size_info`/`size_review`/warnings,
+  legacy-import compatibility and CSV export/round-trip. The pre-existing
+  `Azin_Test_WPDB::$insert_id` undefined-property notice in the harness stub is
+  unrelated to this work. See report for exact command.
 - `scripts/backend-test-v2.mjs` — live black-box test, **written but NOT run**
   (requires deployed 2.0.0 and lead approval). It uses two throwaway OTP users,
   one throwaway brand `zz-test-<runId>`, and cleans up via admin API + WPCC SQL

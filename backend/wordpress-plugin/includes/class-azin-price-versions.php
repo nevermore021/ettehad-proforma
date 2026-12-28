@@ -18,6 +18,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+if ( ! class_exists( 'Azin_Size' ) ) {
+	require_once __DIR__ . '/class-azin-size.php';
+}
+
 /**
  * Price version service.
  */
@@ -34,6 +38,11 @@ class Azin_Price_Versions {
 	const MAX_XLSX_ENTRY = 20971520; // 20 MB uncompressed per XML part.
 	const MAX_SHARED     = 100000;
 	const MAX_CHANGED    = 500;
+
+	/** Cap on size-review warnings added to the plan warnings list. */
+	const MAX_SIZE_WARNINGS = 200;
+	/** Cap on flagged size rows listed in `size_review.flagged`. */
+	const MAX_SIZE_REVIEW_ROWS = 100;
 
 	/**
 	 * Register admin routes (all `manage_options` via Azin_Rest::require_admin).
@@ -169,6 +178,29 @@ class Azin_Price_Versions {
 			'price'          => array( 'price', 'unit_price', 'final_price', 'قیمت', 'قیمت واحد', 'قیمت فروش', 'قیمت تومان', 'مبلغ', 'قیمت هر واحد', 'قیمت فروش واحد' ),
 			'price_key'      => array( 'price_key', 'pricekey', 'key', 'کلید قیمت', 'کد ستون قیمت', 'ستون قیمت', 'شناسه قیمت' ),
 			'price_label'    => array( 'price_label', 'pricelabel', 'label', 'عنوان قیمت', 'نام ستون قیمت', 'برچسب قیمت', 'نام قیمت' ),
+			// Export-only size metadata columns. They are recognised so a CSV
+			// exported by this plugin can be re-imported without unknown_column
+			// warnings; the importer always recomputes the metadata from `size`.
+			'size_normalized_text'      => array( 'size_normalized_text', 'size_normalized', 'normalized_size_text' ),
+			'size_key'                  => array( 'size_key', 'normalized_key', 'size_normalized_key' ),
+			'size_kind'                 => array( 'size_kind', 'size_type' ),
+			'size_unit'                 => array( 'size_unit' ),
+			'size_value_mm'             => array( 'size_value_mm', 'size_mm' ),
+			'size_measurement_type'     => array( 'size_measurement_type' ),
+			'size_hybrid'               => array( 'size_hybrid' ),
+			'size_match_type'           => array( 'size_match_type', 'size_match' ),
+			'size_review_status'        => array( 'size_review_status', 'size_review' ),
+			'size_needs_review'         => array( 'size_needs_review', 'needs_review' ),
+			'size_needs_confirmation'   => array( 'size_needs_confirmation' ),
+			'size_auto_mapped'          => array( 'size_auto_mapped' ),
+			'size_custom'               => array( 'size_custom' ),
+			'size_flags'                => array( 'size_flags' ),
+			'size_reference_variant_id' => array( 'size_reference_variant_id' ),
+			'size_reference_raw'        => array( 'size_reference_raw' ),
+			'size_dn'                   => array( 'size_dn' ),
+			'size_nps'                  => array( 'size_nps' ),
+			'size_od'                   => array( 'size_od' ),
+			'size_standard_reference'   => array( 'size_standard_reference' ),
 		);
 	}
 
@@ -1149,6 +1181,9 @@ class Azin_Price_Versions {
 		$header   = array_values( is_array( $header ) ? $header : array() );
 		$data     = array_values( is_array( $data ) ? $data : array() );
 		$context  = is_array( $context ) ? $context : array();
+		// Size-review accumulators (only accepted rows are committed).
+		$size_entries  = array();
+		$size_warnings = array();
 
 		$mapped = self::map_headers( $header );
 		$errors = array_merge( $errors, $mapped['errors'] );
@@ -1241,6 +1276,7 @@ class Azin_Price_Versions {
 				'normalized_rows' => array(),
 				'catalog'        => null,
 				'context'        => $context,
+				'size_review'    => self::summarize_size_review( array() ),
 			);
 		}
 
@@ -1277,6 +1313,7 @@ class Azin_Price_Versions {
 				'normalized_rows' => array(),
 				'catalog'        => null,
 				'context'        => $context,
+				'size_review'    => self::summarize_size_review( array() ),
 			);
 		}
 
@@ -1358,6 +1395,13 @@ class Azin_Price_Versions {
 				$row_errors[] = array( 'row' => $row_num, 'column' => 'category_title', 'code' => 'field_too_long', 'message' => 'عنوان دسته در ردیف ' . $row_num . ' بیش از ۱۹۰ کاراکتر است.' );
 			}
 
+			// Size normalisation metadata. Computed here (raw `size` stays
+			// untouched) and committed to the plan only if the row is accepted.
+			$size_info = null;
+			if ( empty( $row_errors ) && '' !== $cat_id && '' !== $vid ) {
+				$size_info = Azin_Size::analyze( $size, $brand, $cat_id, $vid, $cat_title_raw );
+			}
+
 			$prices = array();
 			if ( 'long' === $mode ) {
 				$pkey_raw = $cell( 'price_key' );
@@ -1412,6 +1456,7 @@ class Azin_Price_Versions {
 			if ( '' === $cat_id || '' === $vid ) {
 				continue;
 			}
+			$row_accepted = false;
 			if ( ! isset( $cats[ $cat_id ] ) ) {
 				$cats[ $cat_id ] = array(
 					'id'          => $cat_id,
@@ -1491,7 +1536,9 @@ class Azin_Price_Versions {
 					'unit'        => '' !== $cat['unit'] ? $cat['unit'] : self::normalize_unit( '' ),
 					'bag_count'   => $bag,
 					'prices'      => $mapped_prices,
+					'size_info'   => $size_info,
 				);
+				$row_accepted = true;
 			} else {
 				// Long format: merge rows by variant; price keys appear in order.
 				if ( ! isset( $cat['variants'][ $vid ] ) ) {
@@ -1557,12 +1604,28 @@ class Azin_Price_Versions {
 					'unit'        => '' !== $cat['unit'] ? $cat['unit'] : self::normalize_unit( '' ),
 					'bag_count'   => $bag,
 					'prices'      => $norm_prices,
+					'size_info'   => $size_info,
 				);
+				$row_accepted = true;
 			}
 			if ( isset( $existing ) ) {
 				unset( $existing );
 			}
 			unset( $cat );
+			if ( $row_accepted && is_array( $size_info ) ) {
+				$size_entries[] = array(
+					'row'         => $row_num,
+					'category_id' => $cat_id,
+					'variant_id'  => $vid,
+					'info'        => $size_info,
+				);
+				if ( ! empty( $size_info['needs_review'] ) ) {
+					$size_warning = Azin_Size::review_warning( $size_info, $row_num );
+					if ( is_array( $size_warning ) ) {
+						$size_warnings[] = $size_warning;
+					}
+				}
+			}
 		}
 
 		if ( count( $cats ) > self::MAX_CATEGORIES ) {
@@ -1763,6 +1826,25 @@ class Azin_Price_Versions {
 			'changed_prices' => $changed_total,
 		);
 
+		$size_review = self::summarize_size_review( $size_entries );
+		if ( ! empty( $size_warnings ) ) {
+			$warnings = array_merge( $warnings, array_slice( $size_warnings, 0, self::MAX_SIZE_WARNINGS ) );
+		}
+		$size_review['warnings_listed'] = min( count( $size_warnings ), self::MAX_SIZE_WARNINGS );
+		if ( empty( $size_review['reference']['available'] ) ) {
+			$warnings[] = array(
+				'row'     => 0,
+				'column'  => 'size',
+				'code'    => 'size_reference_unavailable',
+				'message' => 'مرجع مشترک سایز (data/size_reference.json) بارگذاری نشد؛ سایزها فقط تجزیه شدند و هیچ سایزی به محصول رسمی نگاشت نشد.',
+			);
+		}
+		$summary['size_needs_review']    = (int) $size_review['summary']['needs_review'];
+		$summary['size_auto_mapped']     = (int) $size_review['summary']['auto_mapped'];
+		$summary['size_ambiguous']       = (int) $size_review['summary']['ambiguous'];
+		$summary['size_out_of_catalog']  = (int) $size_review['summary']['out_of_catalog'];
+		$summary['size_needs_confirmation'] = (int) $size_review['summary']['needs_confirmation'];
+
 		return array(
 			'ok'              => empty( $errors ),
 			'errors'          => $errors,
@@ -1774,6 +1856,81 @@ class Azin_Price_Versions {
 			'normalized_rows' => $normalized_rows,
 			'catalog'         => empty( $errors ) ? $catalog : null,
 			'context'         => $context,
+			'size_review'     => $size_review,
+		);
+	}
+
+	/**
+	 * Summarise size-normalisation results for preview/create/export.
+	 *
+	 * @param array<int,array{row:int,category_id:string,variant_id:string,info:array<string,mixed>}> $entries Accepted rows.
+	 * @return array<string,mixed>
+	 */
+	protected static function summarize_size_review( $entries ) {
+		$counts = array_fill_keys( Azin_Size::REVIEW_STATUSES, 0 );
+		$auto   = 0;
+		$hybrid = 0;
+		$flagged = array();
+		$flagged_total = 0;
+		foreach ( $entries as $entry ) {
+			$info   = isset( $entry['info'] ) && is_array( $entry['info'] ) ? $entry['info'] : array();
+			$status = isset( $info['review_status'] ) ? (string) $info['review_status'] : 'unparsed';
+			if ( ! isset( $counts[ $status ] ) ) {
+				$counts[ $status ] = 0;
+			}
+			++$counts[ $status ];
+			if ( ! empty( $info['auto_mapped'] ) ) {
+				++$auto;
+			}
+			if ( ! empty( $info['hybrid'] ) ) {
+				++$hybrid;
+			}
+			if ( empty( $info['needs_review'] ) ) {
+				continue;
+			}
+			++$flagged_total;
+			if ( count( $flagged ) >= self::MAX_SIZE_REVIEW_ROWS ) {
+				continue;
+			}
+			$match = isset( $info['match'] ) && is_array( $info['match'] ) ? $info['match'] : null;
+			$flagged[] = array(
+				'row'                 => isset( $entry['row'] ) ? (int) $entry['row'] : 0,
+				'category_id'         => isset( $entry['category_id'] ) ? (string) $entry['category_id'] : '',
+				'variant_id'          => isset( $entry['variant_id'] ) ? (string) $entry['variant_id'] : '',
+				'size'                => isset( $info['raw'] ) ? (string) $info['raw'] : '',
+				'size_key'            => isset( $info['key'] ) ? (string) $info['key'] : '',
+				'size_kind'           => isset( $info['kind'] ) ? (string) $info['kind'] : '',
+				'review_status'       => $status,
+				'needs_confirmation'  => ! empty( $info['needs_confirmation'] ),
+				'auto_mapped'         => ! empty( $info['auto_mapped'] ),
+				'custom'              => ! empty( $info['custom'] ),
+				'match_type'          => is_array( $match ) && isset( $match['type'] ) ? (string) $match['type'] : '',
+				'reference_variant_id' => is_array( $match ) && isset( $match['reference']['variant_id'] ) ? (string) $match['reference']['variant_id'] : '',
+				'reference_raw_size'  => is_array( $match ) && isset( $match['reference']['raw_size'] ) ? (string) $match['reference']['raw_size'] : '',
+				'flags'               => isset( $info['flags'] ) && is_array( $info['flags'] ) ? array_values( $info['flags'] ) : array(),
+			);
+		}
+		$summary = array(
+			'rows'                => count( $entries ),
+			'matched'             => isset( $counts['matched'] ) ? (int) $counts['matched'] : 0,
+			'matched_needs_review' => isset( $counts['matched_needs_review'] ) ? (int) $counts['matched_needs_review'] : 0,
+			'needs_confirmation'  => isset( $counts['needs_confirmation'] ) ? (int) $counts['needs_confirmation'] : 0,
+			'ambiguous'           => isset( $counts['ambiguous'] ) ? (int) $counts['ambiguous'] : 0,
+			'out_of_catalog'      => isset( $counts['out_of_catalog'] ) ? (int) $counts['out_of_catalog'] : 0,
+			'non_dimensional'     => isset( $counts['non_dimensional'] ) ? (int) $counts['non_dimensional'] : 0,
+			'unparsed'            => isset( $counts['unparsed'] ) ? (int) $counts['unparsed'] : 0,
+			'needs_review'        => $flagged_total,
+			'auto_mapped'         => $auto,
+			'hybrid'              => $hybrid,
+		);
+		return array(
+			'reference'          => Azin_Size::reference_meta(),
+			'summary'            => $summary,
+			'flagged'            => $flagged,
+			'flagged_total'      => $flagged_total,
+			'flagged_truncated'  => $flagged_total > count( $flagged ),
+			'warnings_total'     => $flagged_total,
+			'warnings_listed'    => 0,
 		);
 	}
 
@@ -1964,6 +2121,8 @@ class Azin_Price_Versions {
 				'changed'    => isset( $summary['changed'] ) ? (int) $summary['changed'] : 0,
 				'added'      => isset( $summary['added'] ) ? (int) $summary['added'] : 0,
 				'removed'    => isset( $summary['removed'] ) ? (int) $summary['removed'] : 0,
+				'size_needs_review' => isset( $summary['size_needs_review'] ) ? (int) $summary['size_needs_review'] : 0,
+				'size_auto_mapped'  => isset( $summary['size_auto_mapped'] ) ? (int) $summary['size_auto_mapped'] : 0,
 			),
 		);
 	}
@@ -2181,6 +2340,7 @@ class Azin_Price_Versions {
 			'warnings'       => $plan['warnings'],
 			'summary'        => $plan['summary'],
 			'context'        => $context,
+			'size_review'    => isset( $plan['size_review'] ) && is_array( $plan['size_review'] ) ? $plan['size_review'] : null,
 		);
 		$payload_json = wp_json_encode( $payload );
 		if ( ! is_string( $payload_json ) ) {
@@ -2407,6 +2567,7 @@ class Azin_Price_Versions {
 			'summary'        => isset( $plan['summary'] ) ? $plan['summary'] : array(),
 			'changed_prices' => isset( $plan['changed_prices'] ) ? $plan['changed_prices'] : array(),
 			'first_rows'     => isset( $plan['first_rows'] ) ? $plan['first_rows'] : array(),
+			'size_review'    => isset( $plan['size_review'] ) && is_array( $plan['size_review'] ) ? $plan['size_review'] : self::summarize_size_review( array() ),
 		);
 	}
 
@@ -2511,6 +2672,282 @@ class Azin_Price_Versions {
 			return $result;
 		}
 		return new WP_REST_Response( array( 'success' => true ), 200 );
+	}
+
+	/* ---------------------------------------------------------------------
+	 * CSV export (long format) with raw + normalised size + review flags
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * Header order of the version CSV export (long format: one row per
+	 * variant × price key). `size` is the verbatim raw size; every `size_*`
+	 * column is additive review metadata. The export can be re-imported:
+	 * metadata columns are recognised and ignored, `size` is the raw size and
+	 * `price_key`/`price_label`/`price` form the documented long format.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function export_columns() {
+		return array(
+			'category_id',
+			'category_title',
+			'variant_id',
+			'title',
+			'size',
+			'size_normalized_text',
+			'size_key',
+			'size_kind',
+			'size_unit',
+			'size_value_mm',
+			'size_measurement_type',
+			'size_hybrid',
+			'size_match_type',
+			'size_review_status',
+			'size_needs_review',
+			'size_needs_confirmation',
+			'size_auto_mapped',
+			'size_custom',
+			'size_flags',
+			'size_reference_variant_id',
+			'size_reference_raw',
+			'size_dn',
+			'size_nps',
+			'size_od',
+			'size_standard_reference',
+			'unit',
+			'bag_count',
+			'spec',
+			'description',
+			'price_key',
+			'price_label',
+			'price',
+		);
+	}
+
+	/**
+	 * Guard a CSV cell against spreadsheet formula injection.
+	 *
+	 * @param mixed $value Cell value.
+	 * @return string
+	 */
+	protected static function csv_safe_cell( $value ) {
+		$value = is_scalar( $value ) ? (string) $value : '';
+		if ( '' !== $value && in_array( $value[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
+			return "'" . $value;
+		}
+		return $value;
+	}
+
+	/**
+	 * Build the CSV export of a stored version payload (pure, unit-tested).
+	 *
+	 * Rows come from the stored catalog snapshot (canonical variants). Size
+	 * metadata is taken from the persisted `rows[].size_info` when present;
+	 * legacy payloads (created before size normalisation existed) are analysed
+	 * on the fly with the embedded shared reference. No database is touched.
+	 *
+	 * @param array<string,mixed> $payload Decoded version payload (`catalog`, `rows`).
+	 * @param string              $brand   Brand slug of the version.
+	 * @return string CSV text (no BOM; the download handler prepends one).
+	 */
+	public static function build_export_csv( $payload, $brand ) {
+		if ( ! is_array( $payload ) || ! isset( $payload['catalog'] ) || ! is_array( $payload['catalog'] ) ) {
+			return '';
+		}
+		$catalog = $payload['catalog'];
+		if ( ! isset( $catalog['categories'] ) || ! is_array( $catalog['categories'] ) ) {
+			return '';
+		}
+		$brand = (string) $brand;
+
+		// Persisted size_info lookup (first accepted row per variant wins).
+		$size_info_map = array();
+		if ( isset( $payload['rows'] ) && is_array( $payload['rows'] ) ) {
+			foreach ( $payload['rows'] as $row ) {
+				if ( ! is_array( $row ) || ! isset( $row['category_id'], $row['variant_id'] ) ) {
+					continue;
+				}
+				$key = (string) $row['category_id'] . "\0" . (string) $row['variant_id'];
+				if ( isset( $size_info_map[ $key ] ) ) {
+					continue;
+				}
+				if ( isset( $row['size_info'] ) && is_array( $row['size_info'] ) && isset( $row['size_info']['review_status'] ) ) {
+					$size_info_map[ $key ] = $row['size_info'];
+				}
+			}
+		}
+
+		$columns = self::export_columns();
+		$handle  = fopen( 'php://temp', 'r+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+		if ( false === $handle ) {
+			return '';
+		}
+		fputcsv( $handle, $columns, ',', '"', '' );
+
+		foreach ( $catalog['categories'] as $category ) {
+			if ( ! is_array( $category ) || ! isset( $category['variants'] ) || ! is_array( $category['variants'] ) ) {
+				continue;
+			}
+			$cat_id    = isset( $category['id'] ) ? (string) $category['id'] : '';
+			$cat_title = isset( $category['title'] ) ? (string) $category['title'] : '';
+			$cat_unit  = isset( $category['unit'] ) ? (string) $category['unit'] : '';
+			$col_order = array();
+			$col_labels = array();
+			if ( isset( $category['columns'] ) && is_array( $category['columns'] ) ) {
+				foreach ( $category['columns'] as $col ) {
+					if ( is_array( $col ) && isset( $col['key'] ) && '' !== (string) $col['key'] ) {
+						$ck                = (string) $col['key'];
+						$col_order[]       = $ck;
+						$col_labels[ $ck ] = isset( $col['label'] ) && '' !== (string) $col['label'] ? (string) $col['label'] : $ck;
+					}
+				}
+			}
+			foreach ( $category['variants'] as $variant ) {
+				if ( ! is_array( $variant ) || ! isset( $variant['id'] ) ) {
+					continue;
+				}
+				$vid   = (string) $variant['id'];
+				$size  = isset( $variant['size'] ) ? (string) $variant['size'] : '';
+				$title = isset( $variant['title'] ) ? (string) $variant['title'] : '';
+				$spec  = isset( $variant['spec'] ) ? (string) $variant['spec'] : '';
+				$desc  = isset( $variant['description'] ) ? (string) $variant['description'] : '';
+				$bag   = isset( $variant['bag_count'] ) && null !== $variant['bag_count'] ? (string) $variant['bag_count'] : '';
+				$unit  = isset( $variant['unit'] ) && '' !== (string) $variant['unit'] ? (string) $variant['unit'] : $cat_unit;
+
+				$key = $cat_id . "\0" . $vid;
+				$info = isset( $size_info_map[ $key ] ) ? $size_info_map[ $key ] : Azin_Size::analyze( $size, $brand, $cat_id, $vid, $cat_title );
+				$match = isset( $info['match'] ) && is_array( $info['match'] ) ? $info['match'] : null;
+				$std   = isset( $info['standard'] ) && is_array( $info['standard'] ) ? $info['standard'] : array();
+
+				$prices = isset( $variant['prices'] ) && is_array( $variant['prices'] ) ? $variant['prices'] : array();
+				$price_keys = array();
+				foreach ( $col_order as $ck ) {
+					if ( array_key_exists( $ck, $prices ) ) {
+						$price_keys[] = $ck;
+					}
+				}
+				foreach ( array_keys( $prices ) as $pk ) {
+					if ( ! in_array( (string) $pk, $price_keys, true ) ) {
+						$price_keys[] = (string) $pk;
+					}
+				}
+				if ( empty( $price_keys ) ) {
+					$price_keys[] = '';
+				}
+
+				$meta = array(
+					'category_id'              => $cat_id,
+					'category_title'           => $cat_title,
+					'variant_id'               => $vid,
+					'title'                    => $title,
+					'size'                     => $size,
+					'size_normalized_text'     => isset( $info['normalized'] ) ? (string) $info['normalized'] : '',
+					'size_key'                 => isset( $info['key'] ) ? (string) $info['key'] : '',
+					'size_kind'                => isset( $info['kind'] ) ? (string) $info['kind'] : '',
+					'size_unit'                => isset( $info['unit'] ) ? (string) $info['unit'] : '',
+					'size_value_mm'            => isset( $info['value_mm'] ) && null !== $info['value_mm'] ? Azin_Size::format_number( $info['value_mm'] ) : '',
+					'size_measurement_type'    => isset( $info['measurement_type'] ) ? (string) $info['measurement_type'] : '',
+					'size_hybrid'              => ! empty( $info['hybrid'] ) ? '1' : '0',
+					'size_match_type'          => is_array( $match ) && isset( $match['type'] ) ? (string) $match['type'] : '',
+					'size_review_status'       => isset( $info['review_status'] ) ? (string) $info['review_status'] : '',
+					'size_needs_review'        => ! empty( $info['needs_review'] ) ? '1' : '0',
+					'size_needs_confirmation'  => ! empty( $info['needs_confirmation'] ) ? '1' : '0',
+					'size_auto_mapped'         => ! empty( $info['auto_mapped'] ) ? '1' : '0',
+					'size_custom'              => ! empty( $info['custom'] ) ? '1' : '0',
+					'size_flags'               => isset( $info['flags'] ) && is_array( $info['flags'] ) ? implode( '|', $info['flags'] ) : '',
+					'size_reference_variant_id' => is_array( $match ) && isset( $match['reference']['variant_id'] ) ? (string) $match['reference']['variant_id'] : '',
+					'size_reference_raw'       => is_array( $match ) && isset( $match['reference']['raw_size'] ) ? (string) $match['reference']['raw_size'] : '',
+					'size_dn'                  => isset( $std['dn'] ) ? (string) $std['dn'] : Azin_Size::UNKNOWN_STANDARD,
+					'size_nps'                 => isset( $std['nps'] ) ? (string) $std['nps'] : Azin_Size::UNKNOWN_STANDARD,
+					'size_od'                  => isset( $std['od'] ) ? (string) $std['od'] : Azin_Size::UNKNOWN_STANDARD,
+					'size_standard_reference'  => isset( $std['reference'] ) ? (string) $std['reference'] : Azin_Size::STANDARD_REFERENCE_NOTE,
+					'unit'                     => $unit,
+					'bag_count'                => $bag,
+					'spec'                     => $spec,
+					'description'              => $desc,
+				);
+				foreach ( $price_keys as $pk ) {
+					$price = '' === $pk ? null : ( array_key_exists( $pk, $prices ) ? $prices[ $pk ] : null );
+					if ( '' === $pk ) {
+						$price_cell = '';
+					} elseif ( null === $price ) {
+						$price_cell = '*';
+					} else {
+						$price_cell = (string) (int) $price;
+					}
+					$line = array();
+					foreach ( $columns as $column ) {
+						if ( 'price_key' === $column ) {
+							$line[] = self::csv_safe_cell( $pk );
+						} elseif ( 'price_label' === $column ) {
+							$line[] = self::csv_safe_cell( '' !== $pk && isset( $col_labels[ $pk ] ) ? $col_labels[ $pk ] : $pk );
+						} elseif ( 'price' === $column ) {
+							$line[] = $price_cell;
+						} elseif ( array_key_exists( $column, $meta ) ) {
+							$line[] = self::csv_safe_cell( $meta[ $column ] );
+						} else {
+							$line[] = '';
+						}
+					}
+					fputcsv( $handle, $line, ',', '"', '' );
+				}
+			}
+		}
+		rewind( $handle );
+		$csv = stream_get_contents( $handle );
+		fclose( $handle );
+		return is_string( $csv ) ? $csv : '';
+	}
+
+	/**
+	 * Admin-post URL that downloads a version as CSV.
+	 *
+	 * @param int $id Version id.
+	 * @return string
+	 */
+	public static function export_url( $id ) {
+		$id = (int) $id;
+		return add_query_arg(
+			array(
+				'action'     => 'azin_price_version_csv',
+				'version_id' => $id,
+				'_wpnonce'   => wp_create_nonce( 'azin_price_version_csv_' . $id ),
+			),
+			admin_url( 'admin-post.php' )
+		);
+	}
+
+	/**
+	 * admin-post: download a stored price version as an Excel-compatible CSV
+	 * (UTF-8 BOM) including raw + normalised size and review flags.
+	 *
+	 * @return void
+	 */
+	public static function handle_admin_csv() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html( 'شما دسترسی لازم برای این عملیات را ندارید.' ), '', array( 'response' => 403 ) );
+		}
+		$id = isset( $_GET['version_id'] ) ? absint( wp_unslash( $_GET['version_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		check_admin_referer( 'azin_price_version_csv_' . $id );
+		$row = self::find_row( $id );
+		if ( ! $row ) {
+			wp_die( esc_html( 'نسخهٔ لیست قیمت مورد نظر پیدا نشد.' ), '', array( 'response' => 404 ) );
+		}
+		$payload = self::decode_payload( $row );
+		$csv     = self::build_export_csv( $payload, (string) $row->brand_slug );
+		if ( '' === $csv ) {
+			wp_die( esc_html( 'این نسخه کاتالوگ قابل خروجی‌گرفتن ندارد.' ), '', array( 'response' => 404 ) );
+		}
+		$safe_name = trim( (string) preg_replace( '/[^A-Za-z0-9._-]+/', '-', (string) $row->brand_slug . '-' . (string) $row->version ), '-' );
+		if ( '' === $safe_name ) {
+			$safe_name = 'price-version';
+		}
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="azin-price-version-' . $safe_name . '-' . $id . '.csv"' );
+		echo "\xEF\xBB\xBF"; // UTF-8 BOM for Excel.
+		echo $csv; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV attachment, cells are guarded above.
+		exit;
 	}
 
 	/* ---------------------------------------------------------------------
@@ -2700,7 +3137,7 @@ class Azin_Price_Versions {
 		<!-- ==================== PRICE VERSIONS ==================== -->
 		<h2 id="azin-price-versions">نسخه‌های لیست قیمت (ورود، پیش‌نمایش، انتشار، بازگشت)</h2>
 		<p>فایل CSV یا XLSX (یا متن CSV کپی‌شده) را وارد کنید. ابتدا «پیش‌نمایش» را بزنید؛ پیش‌نمایش هیچ چیزی ذخیره نمی‌کند. سپس با «ایجاد نسخه» یک پیش‌نویس بسازید و از جدول پایین آن را منتشر یا rollback کنید. فایل‌های همراه افزونه (<code dir="ltr">data/*.json</code>) هرگز بازنویسی نمی‌شوند؛ کاتالوگ فعال از پایگاه داده خوانده می‌شود و با rollback به فایل همراه برمی‌گردد. <strong>فایل PDF خام پشتیبانی نمی‌شود</strong>؛ جدول PDF را به‌صورت متن CSV در کادر «متن CSV» بچسبانید.</p>
-		<p class="description">ستون‌های الزامی: <code dir="ltr">category_id</code>، <code dir="ltr">variant_id</code>، <code dir="ltr">size</code> و حداقل یک ستون قیمت. ستون‌های اختیاری: <code dir="ltr">category_title</code>، <code dir="ltr">title</code>، <code dir="ltr">spec</code>، <code dir="ltr">description</code>، <code dir="ltr">unit</code>، <code dir="ltr">bag_count</code>. قیمت‌ها عدد صحیح نامنفی به تومان (ارقام فارسی و جداکننده هزارگان پذیرفته می‌شود؛ اعشار/منفی رد می‌شود). ستون‌های <code dir="ltr">price</code>، <code dir="ltr">price_light</code>، <code dir="ltr">price_heavy</code>، «قیمت سبک» و ... به قیمت‌های همان دسته نگاشت می‌شوند. قالب long با ستون‌های <code dir="ltr">price_key</code> + <code dir="ltr">price</code> نیز پشتیبانی می‌شود. جزئیات کامل در <code dir="ltr">docs/API_CONTRACT.md</code> (بخش API v2).</p>
+		<p class="description">ستون‌های الزامی: <code dir="ltr">category_id</code>، <code dir="ltr">variant_id</code>، <code dir="ltr">size</code> و حداقل یک ستون قیمت. ستون‌های اختیاری: <code dir="ltr">category_title</code>، <code dir="ltr">title</code>، <code dir="ltr">spec</code>، <code dir="ltr">description</code>، <code dir="ltr">unit</code>، <code dir="ltr">bag_count</code>. قیمت‌ها عدد صحیح نامنفی به تومان (ارقام فارسی و جداکننده هزارگان پذیرفته می‌شود؛ اعشار/منفی رد می‌شود). ستون‌های <code dir="ltr">price</code>، <code dir="ltr">price_light</code>، <code dir="ltr">price_heavy</code>، «قیمت سبک» و ... به قیمت‌های همان دسته نگاشت می‌شوند. قالب long با ستون‌های <code dir="ltr">price_key</code> + <code dir="ltr">price</code> نیز پشتیبانی می‌شود. <strong>موتور سایز PHP:</strong> متن خام <code dir="ltr">size</code> دست‌نخورده می‌ماند؛ کلید/نوع نرمال‌شده (mm، اینچ اسمی، DN، ترکیبی) و پرچم‌های بازبینی به‌ازای هر ردیف در <code dir="ltr">size_info</code> ذخیره و در پیش‌نمایش/خروجی CSV نمایش داده می‌شود. فقط تطبیق دقیق خام/نرمال‌شده با مرجع مشترک برند+دسته «نگاشت خودکار» است؛ تبدیل ریاضی واحد، نزدیکی اسمی و بازه فقط «نیازمند تأیید» هستند و سایز مبهم/خارج از کاتالوگ هرگز خودکار به محصول رسمی نگاشت نمی‌شود. خروجی CSV هر نسخه شامل raw + normalized + پرچم‌هاست. جزئیات کامل در <code dir="ltr">docs/API_CONTRACT.md</code>.</p>
 
 		<?php if ( $flash ) : ?>
 			<div class="notice notice-<?php echo esc_attr( isset( $flash['type'] ) && 'error' === $flash['type'] ? 'error' : ( isset( $flash['type'] ) && 'success' === $flash['type'] ? 'success' : 'info' ) ); ?>" style="padding:10px 12px;margin:10px 0;max-width:1250px">
@@ -2727,6 +3164,8 @@ class Azin_Price_Versions {
 					&nbsp;|&nbsp; تغییر قیمت: <strong><?php echo esc_html( (string) ( isset( $pv['summary']['changed'] ) ? $pv['summary']['changed'] : 0 ) ); ?></strong>
 					&nbsp;|&nbsp; افزوده: <strong><?php echo esc_html( (string) ( isset( $pv['summary']['added'] ) ? $pv['summary']['added'] : 0 ) ); ?></strong>
 					&nbsp;|&nbsp; حذف‌شده: <strong><?php echo esc_html( (string) ( isset( $pv['summary']['removed'] ) ? $pv['summary']['removed'] : 0 ) ); ?></strong>
+					&nbsp;|&nbsp; سایز نیازمند بازبینی: <strong><?php echo esc_html( (string) ( isset( $pv['summary']['size_needs_review'] ) ? $pv['summary']['size_needs_review'] : 0 ) ); ?></strong>
+					&nbsp;|&nbsp; نگاشت خودکار سایز: <strong><?php echo esc_html( (string) ( isset( $pv['summary']['size_auto_mapped'] ) ? $pv['summary']['size_auto_mapped'] : 0 ) ); ?></strong>
 				</p>
 				<?php if ( ! empty( $pv['errors'] ) ) : ?>
 					<h4 style="color:#b32d2e">خطاها (<?php echo esc_html( (string) count( $pv['errors'] ) ); ?>)</h4>
@@ -2744,19 +3183,58 @@ class Azin_Price_Versions {
 						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>
+				<?php if ( ! empty( $pv['size_review']['flagged'] ) && is_array( $pv['size_review']['flagged'] ) ) : ?>
+					<?php $sr = $pv['size_review']; ?>
+					<h4>بازبینی سایزها — <?php echo esc_html( (string) ( isset( $sr['flagged_total'] ) ? $sr['flagged_total'] : count( $sr['flagged'] ) ) ); ?> مورد (نمایش حداکثر <?php echo esc_html( (string) count( $sr['flagged'] ) ); ?> مورد؛ خروجی CSV کامل است)</h4>
+					<div style="overflow-x:auto">
+						<table class="widefat striped" style="max-width:1250px">
+							<thead><tr><th>ردیف</th><th>دسته</th><th>کد کالا</th><th>سایز خام</th><th>کلید نرمال‌شده</th><th>نوع</th><th>وضعیت بازبینی</th><th>تطبیق</th><th>پرچم‌ها</th></tr></thead>
+							<tbody>
+							<?php foreach ( $sr['flagged'] as $fl ) : ?>
+								<tr>
+									<td><?php echo esc_html( (string) ( isset( $fl['row'] ) ? $fl['row'] : '' ) ); ?></td>
+									<td><code dir="ltr"><?php echo esc_html( (string) ( isset( $fl['category_id'] ) ? $fl['category_id'] : '' ) ); ?></code></td>
+									<td><code dir="ltr"><?php echo esc_html( (string) ( isset( $fl['variant_id'] ) ? $fl['variant_id'] : '' ) ); ?></code></td>
+									<td><?php echo esc_html( (string) ( isset( $fl['size'] ) ? $fl['size'] : '' ) ); ?></td>
+									<td><code dir="ltr"><?php echo esc_html( (string) ( isset( $fl['size_key'] ) ? $fl['size_key'] : '' ) ); ?></code></td>
+									<td><code dir="ltr"><?php echo esc_html( (string) ( isset( $fl['size_kind'] ) ? $fl['size_kind'] : '' ) ); ?></code></td>
+									<td>
+										<code dir="ltr"><?php echo esc_html( (string) ( isset( $fl['review_status'] ) ? $fl['review_status'] : '' ) ); ?></code>
+										<?php if ( ! empty( $fl['needs_confirmation'] ) ) : ?><br /><span style="color:#b32d2e">نیازمند تأیید</span><?php endif; ?>
+									</td>
+									<td>
+										<?php if ( '' !== (string) ( isset( $fl['match_type'] ) ? $fl['match_type'] : '' ) ) : ?>
+											<code dir="ltr"><?php echo esc_html( (string) $fl['match_type'] ); ?></code>
+											<?php if ( '' !== (string) ( isset( $fl['reference_variant_id'] ) ? $fl['reference_variant_id'] : '' ) ) : ?>
+												<br /><span class="description">مرجع: <code dir="ltr"><?php echo esc_html( (string) $fl['reference_variant_id'] ); ?></code></span>
+											<?php endif; ?>
+										<?php else : ?>
+											—
+										<?php endif; ?>
+									</td>
+									<td style="max-width:260px"><code dir="ltr" style="white-space:normal"><?php echo esc_html( implode( ', ', isset( $fl['flags'] ) && is_array( $fl['flags'] ) ? $fl['flags'] : array() ) ); ?></code></td>
+								</tr>
+							<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+				<?php endif; ?>
 				<?php if ( ! empty( $pv['first_rows'] ) ) : ?>
 					<h4>اولین ردیف‌های نرمال‌شده</h4>
 					<div style="overflow-x:auto">
 						<table class="widefat striped" style="max-width:1250px">
-							<thead><tr><th>ردیف</th><th>دسته</th><th>کد کالا</th><th>عنوان</th><th>سایز</th><th>واحد</th><th>قیمت‌ها (تومان)</th></tr></thead>
+							<thead><tr><th>ردیف</th><th>دسته</th><th>کد کالا</th><th>عنوان</th><th>سایز (خام)</th><th>کلید / نوع سایز</th><th>بازبینی سایز</th><th>واحد</th><th>قیمت‌ها (تومان)</th></tr></thead>
 							<tbody>
 							<?php foreach ( $pv['first_rows'] as $r ) : ?>
+								<?php $si = isset( $r['size_info'] ) && is_array( $r['size_info'] ) ? $r['size_info'] : null; ?>
 								<tr>
 									<td><?php echo esc_html( (string) ( isset( $r['row'] ) ? $r['row'] : '' ) ); ?></td>
 									<td><code dir="ltr"><?php echo esc_html( (string) ( isset( $r['category_id'] ) ? $r['category_id'] : '' ) ); ?></code></td>
 									<td><code dir="ltr"><?php echo esc_html( (string) ( isset( $r['variant_id'] ) ? $r['variant_id'] : '' ) ); ?></code></td>
 									<td><?php echo esc_html( (string) ( isset( $r['title'] ) ? $r['title'] : '' ) ); ?></td>
 									<td><?php echo esc_html( (string) ( isset( $r['size'] ) ? $r['size'] : '' ) ); ?></td>
+									<td><?php if ( $si ) : ?><code dir="ltr"><?php echo esc_html( (string) $si['key'] ); ?></code><br /><span class="description"><code dir="ltr"><?php echo esc_html( (string) $si['kind'] ); ?></code></span><?php else : ?>—<?php endif; ?></td>
+									<td><?php if ( $si ) : ?><code dir="ltr"><?php echo esc_html( (string) $si['review_status'] ); ?></code><?php if ( ! empty( $si['needs_review'] ) ) : ?><br /><span style="color:#b32d2e">بازبینی لازم</span><?php endif; ?><?php else : ?>—<?php endif; ?></td>
 									<td><?php echo esc_html( (string) ( isset( $r['unit'] ) ? $r['unit'] : '' ) ); ?></td>
 									<td><code dir="ltr"><?php echo esc_html( (string) wp_json_encode( isset( $r['prices'] ) ? $r['prices'] : array() ) ); ?></code></td>
 								</tr>
@@ -2904,6 +3382,9 @@ class Azin_Price_Versions {
 								<td>
 									<?php echo esc_html( (string) (int) $v['summary']['rows'] ); ?> ردیف
 									<br /><span class="description"><?php echo esc_html( (string) (int) $v['summary']['categories'] ); ?> دسته / <?php echo esc_html( (string) (int) $v['summary']['variants'] ); ?> واریانت</span>
+									<?php if ( ! empty( $v['summary']['size_needs_review'] ) ) : ?>
+										<br /><span style="color:#b32d2e">سایز نیازمند بازبینی: <?php echo esc_html( (string) (int) $v['summary']['size_needs_review'] ); ?></span>
+									<?php endif; ?>
 								</td>
 								<td>
 									<?php echo esc_html( (string) $v['created_at'] ); ?>
@@ -2923,6 +3404,7 @@ class Azin_Price_Versions {
 										$actions[] = 'delete';
 									}
 									?>
+									<a class="button button-small" style="margin:0 0 4px 4px" href="<?php echo esc_url( self::export_url( $v_id ) ); ?>">خروجی CSV (سایز/بازبینی)</a>
 									<?php foreach ( $actions as $op ) : ?>
 										<form method="post" action="<?php echo esc_url( $admin_post ); ?>" style="display:inline-block;margin:0 0 4px 4px">
 											<input type="hidden" name="action" value="azin_price_version_action" />

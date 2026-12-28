@@ -1141,7 +1141,13 @@ class InvoiceTextParser {
     String rawText = '',
   }) {
     final matcher = CatalogMatcher(brands: brands, catalogs: catalogs);
-    final warnings = <String>[];
+    final warnings = <String>[
+      if (json['warnings'] is List)
+        ...(json['warnings'] as List)
+            .whereType<Object>()
+            .map((value) => value.toString().trim())
+            .where((value) => value.isNotEmpty),
+    ];
     String text(dynamic v) => v?.toString().trim() ?? '';
     int? toInt(dynamic v) {
       if (v is num) return v.round();
@@ -1159,9 +1165,10 @@ class InvoiceTextParser {
         final map = Map<String, dynamic>.from(raw);
         final description = text(map['description']);
         if (description.isEmpty) continue;
+        final productCode = text(map['product_code']);
         final size = text(map['size']);
         final spec = text(map['spec']);
-        final combined = '$description $size $spec';
+        final combined = '$description $productCode $size $spec';
         final match = matcher.match(
           combined,
           preferredBrandId: preferredBrandId,
@@ -1207,6 +1214,7 @@ class InvoiceTextParser {
           items.add(
             InvoiceItem(
               description: description,
+              productCode: productCode,
               size: size.isNotEmpty ? size : match.variant.size,
               spec: spec.isNotEmpty ? spec : match.specLabel,
               quantity: qty,
@@ -1238,6 +1246,7 @@ class InvoiceTextParser {
           items.add(
             InvoiceItem(
               description: description,
+              productCode: productCode,
               size: size,
               spec: spec,
               quantity: qty,
@@ -1322,7 +1331,7 @@ class InvoiceTextParser {
       taxPercent: taxPercent,
       shipping: shipping,
     );
-    final extractedTotal = toInt(json['total']);
+    final extractedTotal = toInt(json['total']) ?? toInt(json['payable']);
     if (extractedTotal != null &&
         checkedItems.isNotEmpty &&
         (extractedTotal - computed.total).abs() > 1) {
@@ -1382,11 +1391,15 @@ JSON schema:
   "customer_name": string|null,
   "customer_phone": string|null,
   "customer_address": string|null,
+  "brand": string|null,
   "invoice_number": string|null,
   "date": string|null,
+  "currency": "IRT"|"IRR"|null,
   "items": [
     {
       "description": string,
+      "product_code": string|null,
+      "brand": string|null,
       "size": string|null,
       "spec": string|null,
       "quantity": integer,
@@ -1396,12 +1409,15 @@ JSON schema:
       "needs_review": boolean
     }
   ],
+  "subtotal": integer|null,
   "discount": integer|null,
   "discount_type": "amount"|"percent",
   "shipping": integer|null,
   "tax_percent": number|null,
   "total": integer|null,
+  "payable": integer|null,
   "valid_until": string|null,
+  "warnings": [string],
   "notes": string|null,
   "confidence": number
 }
@@ -1409,6 +1425,12 @@ JSON schema:
 Rules:
 - NEVER invent a price or a product. If a number is unclear, set the price to
   null and needs_review=true. Do not guess digits.
+- product_code is the exact کد کالا / کد فنی / SKU printed in that row. Never
+  construct or guess a code; use null when it is not clearly visible.
+- brand is the product brand printed in the row or header (ایران اتصال، آذین
+  لوله، نیوپایپ); use null when it is not visible.
+- If the document is explicitly in Rials (ریال), keep the printed amount and
+  set currency="IRR"; otherwise currency="IRT". Do not convert silently.
 - Each item must be one real row. Preserve the product names, sizes, specs,
   quantities and currency exactly as shown.
 - If the document uses Persian digits, convert them accurately to Latin digits;
@@ -1418,6 +1440,10 @@ Rules:
   and "amount" when it is a Toman amount. If you cannot tell, put null and
   mark all items needs_review=true. Never report a percent discount as an amount.
 - Each item.total, when present, must equal quantity × unit_price.
+- subtotal is the sum of rows before discount/tax if printed; payable is the
+  final payable amount (same as total) if printed; tax_percent is the VAT
+  percentage (e.g. 10), not the tax amount.
+- Add short Persian warnings when a row or a number is unclear.
 - valid_until is the offer validity date in ISO yyyy-mm-dd if printed.
 - Confidence is 0..1 reflecting how legible the source is.
 - Ignore letterhead slogans, phone numbers of the seller, and marketing text.

@@ -1,5 +1,45 @@
 # OpenCode Go — reality check and AI-provider integration design
 
+## V3 production update (2026-12-28) — LIVE
+
+> The research below (2026-12-24) is kept as historical context. The V3 app now uses the
+> **existing OpenCode Go gateway** for real image extraction and the production WordPress
+> plugin is deployed with that configuration.
+
+- **Live configuration:** base URL `https://opencode.ai/zen/go/v1`, default vision model
+  **`deepseek-v4.1-flash`**, `thinking: {"type":"disabled"}`, `max_tokens=12000`,
+  `temperature=0.1`, `x-opencode-session` header. Settings live in WordPress option
+  `azin_settings` (admin: «پیش‌فاکتور آذرین → سرویس هوش مصنوعی آنلاین»); the API key is never
+  returned by REST, logged, committed, or placed in the APK. The V3 plugin was deployed to
+  `https://mohsenfathiai.ir` on 2026-12-28 (plugin 2.0.0 / API 2 / DB 2.3.0). A real live call
+  `POST /wp-json/azin/v1/ai/extract` with the rendered invoice returned HTTP 200,
+  provider `opencode_go`, model `deepseek-v4.1-flash`, in ~6.3 s (full API round trip).
+- **App path:** `ScanService` prepares a bounded JPEG and sends it plus optional OCR text to
+  `/ai/extract` through `RemoteAiService`. When remote AI is enabled it is attempted even if
+  local OCR produced text, and it works **without the local Tesseract model** (vision-only
+  mode). The returned items/prices/codes are reviewable drafts in the existing editor; no key
+  enters the app. On failure the app falls back to local OCR/Gemma/manual review. New fields:
+  `product_code`, `brand`, `needs_review`, `warnings`, `subtotal`, `tax_percent`, `payable`,
+  `currency`, token/latency metadata; Persian/Arabic digits are normalized server-side.
+- **Safety:** the image-only path flags every row `needs_review=true` (no OCR evidence to
+  cross-check). With OCR text, server grounding flags prices/codes not found in OCR, and IRR
+  documents are flagged because the app numerically treats amounts as Tomans. Nothing is
+  auto-issued; the user confirms in the editor.
+- **Model comparison (same images, same prompt/params):** see
+  [`V3_VISION_BENCHMARK.md`](V3_VISION_BENCHMARK.md) and
+  [`evidence/v3-benchmark/results.json`](evidence/v3-benchmark/results.json).
+  `deepseek-v4.1-flash` scored **94.7%** (mean; 92.0% invoice / 97.3% price list), ~6.1 s mean,
+  and the lowest reported cost/allowance. `glm-5.4` scored 83.1% (~9.6 s, ~12× list cost);
+  `glm-5.3-flash` scored 65.2% and inflated invoice amounts, so it is **not** recommended for
+  money-bearing invoices. `glm-5.3` and `deepseek-v4-pro` are **text-only** (image request
+  rejected with HTTP 400); the correct GLM-5.3 vision ID is `glm-5.3-flash`.
+- **Limits that remain:** synthetic clean test images, one run per model/image, no real
+  customer photos; OpenCode Go is a coding-agent service used here off-label, and the owner
+  must keep its terms, region, retention and allowance under review. Do not treat the model as
+  a calibrated OCR engine; keep human confirmation for money/code fields.
+
+---
+
 Status: **research completed, no live API call made** (no key, no payment, owner approval required).
 Date of research: **2026-12-24** (Asia/Tehran). Sources: official `opencode.ai/docs` pages fetched
 with `web_fetch`; URLs are listed at the end. `web_search` was unavailable in this session
@@ -309,4 +349,3 @@ only code/name/spec exact (or user-confirmed) matches may be marked as the same 
 - Harnesses / base URLs and sessions: <https://opencode.ai/docs/console/harnesses/> (Go base URL,
   OpenAI Chat Completions path, `x-opencode-session` requirement).
 - Console intro: <https://opencode.ai/docs/console/> (what the Console is; Go/Go Plus/Go Teams).
-

@@ -384,9 +384,28 @@ class Azin_Reports {
 		}
 		$out['ocr_output_json'] = $ocr;
 
+		// Dataset consent is a privacy gate: accept only an explicit boolean
+		// (or the 0/1 / yes/no / on/off forms the app and older clients send).
+		// A malformed truthy value ("maybe", ["yes"], -1, 2, ...) must never be
+		// recorded as opt-in. Explicit null keeps the legacy "not consented".
 		$consent = false;
 		if ( array_key_exists( 'consent_to_dataset', $params ) ) {
-			$consent = Azin_Util::to_bool( $params['consent_to_dataset'] );
+			$raw_consent = $params['consent_to_dataset'];
+			if ( null === $raw_consent ) {
+				$consent = false;
+			} elseif ( is_bool( $raw_consent ) ) {
+				$consent = $raw_consent;
+			} elseif ( is_int( $raw_consent ) && in_array( $raw_consent, array( 0, 1 ), true ) ) {
+				$consent = ( 1 === $raw_consent );
+			} elseif ( is_string( $raw_consent ) ) {
+				$parsed_consent = filter_var( $raw_consent, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+				if ( null === $parsed_consent ) {
+					return self::err( 'azin_invalid_input', 'رضایت دیتاست باید مقدار boolean باشد (true/false).', 400, array( 'field' => 'consent_to_dataset' ) );
+				}
+				$consent = (bool) $parsed_consent;
+			} else {
+				return self::err( 'azin_invalid_input', 'رضایت دیتاست باید مقدار boolean باشد (true/false).', 400, array( 'field' => 'consent_to_dataset' ) );
+			}
 		}
 		$out['consent_to_dataset'] = $consent ? 1 : 0;
 
@@ -1258,7 +1277,12 @@ class Azin_Reports {
 		$rows  = self::get_rows( $filters, $per_page, ( $page - 1 ) * $per_page );
 		$items = array();
 		foreach ( $rows as $row ) {
-			$items[] = self::report_to_array( $row, false );
+			$item = self::report_to_array( $row, false );
+			if ( ! $is_admin ) {
+				// Internal triage fields are for admins only.
+				unset( $item['assignee_id'], $item['admin_note'] );
+			}
+			$items[] = $item;
 		}
 		return new WP_REST_Response(
 			array(
@@ -1287,6 +1311,9 @@ class Azin_Reports {
 		}
 		$data            = self::report_to_array( $row, true );
 		$data['history'] = self::events_for_api( $id, $is_admin );
+		if ( ! $is_admin ) {
+			unset( $data['assignee_id'], $data['admin_note'] );
+		}
 		return new WP_REST_Response( $data, 200 );
 	}
 

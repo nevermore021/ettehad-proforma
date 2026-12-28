@@ -19,6 +19,12 @@ class _ScanOptionsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final models = ref.watch(modelManagerProvider);
+    final remoteEnabled = ref
+        .watch(appControllerProvider)
+        .config
+        .models
+        .remoteAi
+        .enabled;
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -44,7 +50,7 @@ class _ScanOptionsSheet extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'منبع سند را انتخاب کنید؛ متن با OCR داخلی استخراج و با کاتالوگ تطبیق داده می‌شود.',
+                        'منبع سند را انتخاب کنید؛ متن با OCR داخلی یا هوش مصنوعی آنلاین استخراج و با کاتالوگ تطبیق داده می‌شود.',
                         style: Theme.of(context).textTheme.bodySmall
                             ?.copyWith(color: AppColors.textMid),
                       ),
@@ -59,7 +65,16 @@ class _ScanOptionsSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 14),
-            if (!models.loading && !models.ocrReady)
+            if (!models.loading && !models.ocrReady && remoteEnabled)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: InfoBanner(
+                  message: 'مدل OCR محلی نصب نیست؛ تصویر شما مستقیماً به سرویس هوش مصنوعی آنلاین سایت ارسال و نتیجه برای بازبینی نمایش داده می‌شود.',
+                  icon: Icons.cloud_outlined,
+                  color: AppColors.info,
+                ),
+              ),
+            if (!models.loading && !models.ocrReady && !remoteEnabled)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InfoBanner(
@@ -114,7 +129,7 @@ class _ScanOptionsSheet extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'پردازش OCR روی همین گوشی انجام می‌شود. اگر نتیجه ضعیف باشد، بسته به تنظیمات از هوش مصنوعی محلی یا سرویس آنلاین سایت استفاده می‌شود.',
+                    'اگر سرویس هوش مصنوعی آنلاین فعال باشد، تصویر برای تحلیل به سرور سایت ارسال می‌شود؛ کلید سرویس فقط روی سرور نگهداری می‌شود. در غیر این صورت پردازش روی گوشی انجام می‌شود.',
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: AppColors.textLow,
                       height: 1.6,

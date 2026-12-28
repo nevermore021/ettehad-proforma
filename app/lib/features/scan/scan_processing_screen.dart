@@ -11,6 +11,7 @@ import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../invoices/invoice_editor_screen.dart';
 import '../models/models_screen.dart';
+import '../reports/report_issue_sheet.dart';
 
 class ScanProcessingScreen extends ConsumerStatefulWidget {
   const ScanProcessingScreen({
@@ -203,6 +204,26 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
   @override
   Widget build(BuildContext context) {
     final outcome = _outcome;
+    final reportData = <String, dynamic>{
+      'stage': _running
+          ? 'processing'
+          : _error != null
+          ? 'error'
+          : 'review',
+      'source': widget.source,
+      'error': _error,
+      'ocr_engine': outcome?.ocrEngine,
+      'ai_engine': outcome?.aiEngine,
+      'used_ai': outcome?.usedAi ?? false,
+      'raw_text': outcome?.rawText ?? '',
+      'warnings': outcome?.warnings ?? const <String>[],
+      'items':
+          outcome?.result.items.map((item) => item.toJson()).toList() ??
+          const <Map<String, dynamic>>[],
+      'confidence': outcome?.result.confidence,
+      'extracted_total': outcome?.result.extractedTotal,
+      'recorded_at': DateTime.now().toIso8601String(),
+    };
     return Scaffold(
       backgroundColor: AppColors.navy900,
       appBar: AppBar(
@@ -225,6 +246,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: [ReportIssueAction(page: '/scan', ocrOutput: reportData)],
       ),
       body: AppBackground(
         child: _running
@@ -493,6 +515,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
     if (engine == 'pdf-text') return 'متن مستقیم PDF';
     if (engine == 'pdf-ocr') return 'OCR داخلی PDF';
     if (engine == 'remote-ai') return 'هوش مصنوعی آنلاین';
+    if (engine == 'remote-vision') return 'تحلیل تصویر با هوش مصنوعی آنلاین';
     if (engine.startsWith('local')) return 'مدل محلی Gemma';
     return engine.isEmpty ? 'تحلیل خودکار' : engine;
   }
@@ -829,6 +852,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                           const SizedBox(height: 2),
                           Text(
                             [
+                              if (item.productCode.trim().isNotEmpty)
+                                'کد ${item.productCode.trim()}',
                               if (item.size.trim().isNotEmpty)
                                 'سایز ${item.size.trim()}',
                               if (item.spec.trim().isNotEmpty) item.spec.trim(),

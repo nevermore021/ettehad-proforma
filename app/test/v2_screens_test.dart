@@ -1,9 +1,11 @@
 // Widget-level screen coverage for the V2 "more surfaces" pass.
 //
 // Renders the real widget tree with the real bundled catalogs, Persian
-// Vazirmatn font and a fake AppController at 360x800 and 412x915, writes PNGs
-// to docs/screenshots/screen_<name>_<size>.png and fails on any RenderFlex /
-// overflow exception.
+// Vazirmatn font and a fake AppController at the four sizes in
+// `screenSizes` (360x800, 393x873, 412x915, 480x960), writes PNGs to
+// docs/screenshots/screen_<name>_<size>.png and fails on any RenderFlex /
+// overflow exception. The 320x568 @ textScale 1.25 stress group is separate
+// and not part of the four-size matrix.
 //
 // These are flutter_tester renders, NOT emulator screenshots. See
 // docs/UI_SCREEN_COVERAGE_V2.md for scope, gaps and the emulator blocker.

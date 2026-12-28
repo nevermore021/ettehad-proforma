@@ -344,7 +344,11 @@ class Azin_Custom_Sizes {
 			return $result;
 		}
 		$row = is_object( $result ) ? $result : self::get_custom_size( (int) $result );
-		return new WP_REST_Response( self::custom_size_to_array( $row, true ), 201 );
+		$data = self::custom_size_to_array( $row, true );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			unset( $data['admin_note'], $data['reviewed_by'] );
+		}
+		return new WP_REST_Response( $data, 201 );
 	}
 
 	public static function rest_list( $request ) {
@@ -371,7 +375,11 @@ class Azin_Custom_Sizes {
 		$rows   = self::list_custom_sizes( $filters, $limit, $offset );
 		$items  = array();
 		foreach ( $rows as $row ) {
-			$items[] = self::custom_size_to_array( $row, true );
+			$item = self::custom_size_to_array( $row, true );
+			if ( ! $is_admin ) {
+				unset( $item['admin_note'], $item['reviewed_by'] );
+			}
+			$items[] = $item;
 		}
 		return new WP_REST_Response(
 			array(
@@ -390,7 +398,11 @@ class Azin_Custom_Sizes {
 		if ( ! $row || ! self::can_view( $row, $user_id, $is_admin ) ) {
 			return Azin_Rest::error( 'azin_custom_size_not_found', 'سایز سفارشی یافت نشد.', 404 );
 		}
-		return new WP_REST_Response( self::custom_size_to_array( $row, true ), 200 );
+		$data = self::custom_size_to_array( $row, true );
+		if ( ! $is_admin ) {
+			unset( $data['admin_note'], $data['reviewed_by'] );
+		}
+		return new WP_REST_Response( $data, 200 );
 	}
 
 	public static function rest_admin_update( $request ) {

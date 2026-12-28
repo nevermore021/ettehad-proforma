@@ -8,7 +8,9 @@
  * Covers: invoice rounding helpers (half-up, overflow-safe), CSV parsing,
  * XLSX parsing (ZipArchive + DOMDocument), header aliases, price validation,
  * duplicate detection, size/unit validation, catalog building + diff,
- * SMS provider bridge, OTP delivery summary, HMAC verify tokens.
+ * SMS provider bridge, OTP delivery summary, HMAC verify tokens, user
+ * reports/lab, V3 update manifest, and the PHP size engine (shared reference
+ * parity, CSV/XLSX import metadata, review flags and CSV export round-trip).
  */
 
 require_once __DIR__ . '/bootstrap.php';
@@ -406,6 +408,54 @@ function azin_make_xlsx() {
 	return $bytes;
 }
 
+/**
+ * Build a minimal XLSX (inline strings only) from a header + cell rows.
+ *
+ * @param array<int,mixed>        $header Header cells.
+ * @param array<int,array<int,mixed>> $rows Data rows (cells).
+ * @param string                  $sheet_name Worksheet name.
+ * @return string XLSX bytes.
+ */
+function azin_make_xlsx_from_rows( $header, $rows, $sheet_name = 'Sizes' ) {
+	$tmp = tempnam( sys_get_temp_dir(), 'azin-unit-xlsx-' );
+	$zip = new ZipArchive();
+	$zip->open( $tmp, ZipArchive::OVERWRITE );
+	$esc = static function ( $value ) {
+		return htmlspecialchars( (string) $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
+	};
+	$zip->addFromString(
+		'xl/workbook.xml',
+		'<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' . $esc( $sheet_name ) . '" sheetId="1" r:id="rId1"/></sheets></workbook>'
+	);
+	$zip->addFromString(
+		'xl/_rels/workbook.xml.rels',
+		'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'
+	);
+	$all = array_merge( array( array_values( $header ) ), array_map( 'array_values', $rows ) );
+	$sheet = '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+	foreach ( $all as $r_idx => $cells ) {
+		$rn = $r_idx + 1;
+		$sheet .= '<row r="' . $rn . '">';
+		foreach ( $cells as $c_idx => $value ) {
+			$n = (int) $c_idx + 1;
+			$letters = '';
+			while ( $n > 0 ) {
+				$rem = ( $n - 1 ) % 26;
+				$letters = chr( 65 + $rem ) . $letters;
+				$n = intdiv( $n - 1, 26 );
+			}
+			$sheet .= '<c r="' . $letters . $rn . '" t="inlineStr"><is><t xml:space="preserve">' . $esc( $value ) . '</t></is></c>';
+		}
+		$sheet .= '</row>';
+	}
+	$sheet .= '</sheetData></worksheet>';
+	$zip->addFromString( 'xl/worksheets/sheet1.xml', $sheet );
+	$zip->close();
+	$bytes = file_get_contents( $tmp );
+	@unlink( $tmp );
+	return $bytes;
+}
+
 $xlsx_bytes = azin_make_xlsx();
 $xlsx = Azin_Price_Versions::parse_xlsx_bytes( $xlsx_bytes );
 azin_check( 'XLSX parsed (header + 2 data rows, sparse row 4)', is_array( $xlsx ) && 6 === count( $xlsx['header'] ) && 2 === count( $xlsx['data'] ) && 2 === $xlsx['data'][0]['row'] && 4 === $xlsx['data'][1]['row'] && 'Prices' === $xlsx['meta']['sheet'] );
@@ -421,6 +471,533 @@ $not_xlsx = Azin_Price_Versions::parse_xlsx_bytes( 'not a zip' );
 azin_check( 'corrupt XLSX rejected', is_wp_error( $not_xlsx ) && 'azin_xlsx_invalid' === $not_xlsx->get_error_code() );
 $unsafe_xlsx = Azin_Price_Versions::load_xml( '<!DOCTYPE x [<!ENTITY a "b">]><x>&a;</x>' );
 azin_check( 'XML with DOCTYPE/ENTITY rejected', is_wp_error( $unsafe_xlsx ) && 'azin_xlsx_invalid' === $unsafe_xlsx->get_error_code() );
+
+echo "\n== Size engine: shared reference parity + PHP parser ==\n";
+
+/**
+ * Compare two part lists with float tolerance. Optional keys default to null/false.
+ *
+ * @param array<int,array<string,mixed>> $a Actual parts.
+ * @param array<int,array<string,mixed>> $b Expected parts.
+ * @return bool
+ */
+function azin_parts_equal( $a, $b ) {
+	if ( count( $a ) !== count( $b ) ) {
+		return false;
+	}
+	foreach ( $a as $i => $p ) {
+		foreach ( array( 'text', 'unit', 'source_kind', 'orientation', 'thread', 'kind_hint' ) as $key ) {
+			$av = isset( $p[ $key ] ) ? $p[ $key ] : null;
+			$bv = isset( $b[ $i ][ $key ] ) ? $b[ $i ][ $key ] : null;
+			if ( $av !== $bv ) {
+				return false;
+			}
+		}
+		if ( ! empty( $p['is_thread'] ) !== ! empty( $b[ $i ]['is_thread'] ) ) {
+			return false;
+		}
+		if ( ! empty( $p['explicit_unit'] ) !== ! empty( $b[ $i ]['explicit_unit'] ) ) {
+			return false;
+		}
+		foreach ( array( 'value', 'value_mm' ) as $key ) {
+			$av = isset( $p[ $key ] ) ? $p[ $key ] : null;
+			$bv = isset( $b[ $i ][ $key ] ) ? $b[ $i ][ $key ] : null;
+			if ( null === $av || null === $bv ) {
+				if ( $av !== $bv ) {
+					return false;
+				}
+			} elseif ( abs( (float) $av - (float) $bv ) > 1e-6 ) {
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+/**
+ * Stable, comparable summary of a size_info array (used for CSV/XLSX parity).
+ *
+ * @param array<string,mixed> $info Result of Azin_Size::analyze().
+ * @return array<string,mixed>
+ */
+function azin_size_brief( $info ) {
+	$m = isset( $info['match'] ) && is_array( $info['match'] ) ? $info['match'] : null;
+	return array(
+		'key'                => (string) $info['key'],
+		'kind'               => (string) $info['kind'],
+		'status'             => (string) $info['review_status'],
+		'needs_review'       => ! empty( $info['needs_review'] ),
+		'needs_confirmation' => ! empty( $info['needs_confirmation'] ),
+		'auto_mapped'        => ! empty( $info['auto_mapped'] ),
+		'custom'             => ! empty( $info['custom'] ),
+		'hybrid'             => ! empty( $info['hybrid'] ),
+		'flags'              => $info['flags'],
+		'match_type'         => $m ? (string) $m['type'] : '',
+		'reference_variant'  => $m && isset( $m['reference']['variant_id'] ) ? (string) $m['reference']['variant_id'] : '',
+		'reference_raw'      => $m && isset( $m['reference']['raw_size'] ) ? (string) $m['reference']['raw_size'] : '',
+	);
+}
+
+$repo_root       = dirname( __DIR__, 2 );
+$docs_ref_path   = $repo_root . '/docs/catalog/size_reference.json';
+$plugin_ref_path = AZIN_PROFORMA_DIR . 'data/size_reference.json';
+
+azin_check( 'embedded shared reference exists in plugin data/', is_readable( $plugin_ref_path ) );
+azin_check( 'embedded size_reference.json is byte-identical to docs/catalog/size_reference.json', is_readable( $docs_ref_path ) && hash_file( 'sha256', $docs_ref_path ) === hash_file( 'sha256', $plugin_ref_path ) );
+$ref_meta = Azin_Size::reference_meta();
+azin_check( 'reference meta: schema azin.size_reference.v1 / 987 variants / 2026-12-24', ! empty( $ref_meta['available'] ) && 'azin.size_reference.v1' === $ref_meta['schema'] && 987 === (int) $ref_meta['variants'] && '2026-12-24' === $ref_meta['generated_at'] );
+azin_check( 'reference meta: azin + iran-ettehad + newpipe brands', in_array( 'azin', $ref_meta['brands'], true ) && in_array( 'iran-ettehad', $ref_meta['brands'], true ) && in_array( 'newpipe', $ref_meta['brands'], true ) );
+azin_eq( 'brand aliases canonicalised (unknown brand stays null)', array( 'iran-ettehad', 'azin', null ), array( Azin_Size::canonical_brand_id( 'ایران اتصال' ), Azin_Size::canonical_brand_id( 'آذین' ), Azin_Size::canonical_brand_id( 'unit-brand' ) ) );
+
+$ref_doc       = json_decode( file_get_contents( $docs_ref_path ), true );
+$mismatch_key  = 0;
+$mismatch_kind = 0;
+$mismatch_conf = 0;
+$mismatch_part = 0;
+$ref_checked   = 0;
+foreach ( $ref_doc['references'] as $ref_row ) {
+	++$ref_checked;
+	$parsed_ref = Azin_Size::parse( (string) $ref_row['raw_size'], (string) $ref_row['brand_id'], (string) $ref_row['category_id'], (string) $ref_row['category_title'] );
+	$class_ref  = Azin_Size::reference_classify( $parsed_ref, (string) $ref_row['brand_id'], (string) $ref_row['category_id'] );
+	if ( $parsed_ref['normalized_key'] !== $ref_row['normalized_key'] ) {
+		++$mismatch_key;
+	}
+	if ( $parsed_ref['kind'] !== $ref_row['kind'] || $parsed_ref['measurement_type'] !== $ref_row['measurement_type'] || $class_ref['status'] !== $ref_row['status'] || $class_ref['flags'] !== $ref_row['flags'] ) {
+		++$mismatch_kind;
+	}
+	if ( round( (float) $parsed_ref['confidence'], 3 ) !== (float) $ref_row['confidence'] || $parsed_ref['confidence_label'] !== $ref_row['confidence_label'] ) {
+		++$mismatch_conf;
+	}
+	$parts_ok = azin_parts_equal( $parsed_ref['parts'], $ref_row['parts'] );
+	if ( $parts_ok && ! empty( $ref_row['range_to_parts'] ) ) {
+		$parts_ok = azin_parts_equal( $parsed_ref['range_to_parts'], $ref_row['range_to_parts'] );
+	}
+	if ( ! $parts_ok ) {
+		++$mismatch_part;
+	}
+}
+azin_eq( 'reference rows checked', 987, $ref_checked );
+azin_eq( 'PHP parser reproduces all 987 reference keys (0 mismatches)', 0, $mismatch_key );
+azin_eq( 'PHP parser reproduces all 987 kind/measurement/status/flags (0 mismatches)', 0, $mismatch_kind );
+azin_eq( 'PHP parser reproduces all 987 confidence/labels (0 mismatches)', 0, $mismatch_conf );
+azin_eq( 'PHP parser reproduces all 987 parts/range_to_parts (0 mismatches)', 0, $mismatch_part );
+
+// Every official reference row, analysed with its own brand/category/variant,
+// must self-map (or stay ambiguous for the one ambiguous_size row) — no official
+// row may be misclassified as custom/confirmation.
+$self_status   = array();
+$self_auto     = 0;
+$self_wrong    = 0;
+$self_not_ok   = 0;
+foreach ( $ref_doc['references'] as $ref_row ) {
+	$self = Azin_Size::analyze( (string) $ref_row['raw_size'], (string) $ref_row['brand_id'], (string) $ref_row['category_id'], (string) $ref_row['variant_id'], (string) $ref_row['category_title'] );
+	$self_status[ $self['review_status'] ] = isset( $self_status[ $self['review_status'] ] ) ? $self_status[ $self['review_status'] ] + 1 : 1;
+	if ( ! empty( $self['auto_mapped'] ) ) {
+		++$self_auto;
+	}
+	if ( in_array( $self['review_status'], array( 'out_of_catalog', 'needs_confirmation', 'non_dimensional', 'unparsed' ), true ) ) {
+		++$self_not_ok;
+	}
+	if ( 'ambiguous' === $self['review_status'] ) {
+		if ( 'ambiguous_size' !== $ref_row['status'] ) {
+			++$self_wrong;
+		}
+	} elseif ( empty( $self['match'] ) || (string) $self['match']['reference']['variant_id'] !== (string) $ref_row['variant_id'] || (string) $self['raw'] !== (string) $ref_row['raw_size'] ) {
+		++$self_wrong;
+	}
+}
+azin_eq( 'official-row self-analysis: no row falls into out_of_catalog/non_dimensional/unparsed/needs_confirmation', 0, $self_not_ok );
+azin_eq( 'official-row self-analysis status mix: matched 846 / matched_needs_review 140 / ambiguous 1', array( 846, 140, 1 ), array( isset( $self_status['matched'] ) ? $self_status['matched'] : 0, isset( $self_status['matched_needs_review'] ) ? $self_status['matched_needs_review'] : 0, isset( $self_status['ambiguous'] ) ? $self_status['ambiguous'] : 0 ) );
+azin_eq( '986 non-ambiguous official rows auto-map (needs_confirmation/out_of_catalog never used for them)', 986, $self_auto );
+azin_eq( 'every non-ambiguous official row matches its own reference variant and preserves raw size', 0, $self_wrong );
+
+$p = Azin_Size::parse( '2/5', 'iran-ettehad' );
+azin_check( 'parse 2/5 (iran-ettehad) = decimal-slash 2.5 inch / mm:63.5', 'mm:63.5' === $p['normalized_key'] && 'nominal_inch' === $p['kind'] && 'inch' === $p['unit'] && false === $p['ambiguous'] && in_array( 'decimal_slash_2_5', $p['flags'], true ) && abs( $p['value'] - 2.5 ) < 1e-9 && abs( $p['value_mm'] - 63.5 ) < 1e-9 && '2/5' === $p['parts'][0]['text'] );
+
+$p = Azin_Size::parse( '۲۵ میلی‌متر' );
+azin_check( 'parse ۲۵ میلی‌متر = 25 mm / mm:25', 'mm:25' === $p['normalized_key'] && 'millimetre' === $p['kind'] && abs( $p['value_mm'] - 25.0 ) < 1e-9 && '25 mm' === $p['parts'][0]['text'] && ! empty( $p['parts'][0]['explicit_unit'] ) && 'integer' === $p['parts'][0]['source_kind'] );
+
+$p = Azin_Size::parse( '3/4' );
+azin_check( 'bare fraction 3/4 = fraction convention inch / mm:19.05', 'fraction' === $p['kind'] && 'mm:19.05' === $p['normalized_key'] && 'inch' === $p['unit'] && false === $p['ambiguous'] );
+$p = Azin_Size::parse( '3/4"' );
+azin_check( '3/4" = explicit nominal inch / mm:19.05', 'nominal_inch' === $p['kind'] && 'mm:19.05' === $p['normalized_key'] && ! empty( $p['parts'][0]['explicit_unit'] ) );
+$p = Azin_Size::parse( '1 1/2"' );
+azin_check( 'mixed number 1 1/2" = 1.5 inch / mm:38.1', 'nominal_inch' === $p['kind'] && 'mm:38.1' === $p['normalized_key'] && abs( $p['value'] - 1.5 ) < 1e-9 && 'mixedNumber' === $p['parts'][0]['source_kind'] );
+
+$p = Azin_Size::parse( '۲٫۵ سانت' );
+azin_check( 'parse ۲٫۵ سانت = 2.5 cm / mm:25 (mathematical)', 'cm' === $p['unit'] && 'centimetre' === $p['kind'] && 'mm:25' === $p['normalized_key'] && abs( $p['value_mm'] - 25.0 ) < 1e-9 );
+$p = Azin_Size::parse( 'یک و نیم اینچ' );
+azin_check( 'Persian number words یک و نیم اینچ = 1.5 inch / mm:38.1', 'nominal_inch' === $p['kind'] && 'mm:38.1' === $p['normalized_key'] && abs( $p['value'] - 1.5 ) < 1e-9 );
+
+$p = Azin_Size::parse( '20×1/2' );
+azin_check( 'hybrid 20×1/2 = mm:20*mm:12.7, combo + mixed_unit_combo, not ambiguous', 'combo' === $p['kind'] && 'mm:20*mm:12.7' === $p['normalized_key'] && false === $p['ambiguous'] && in_array( 'mixed_unit_combo', $p['flags'], true ) );
+$p = Azin_Size::parse( '20' );
+azin_check( 'bare 20 without brand is ambiguous (mm:20 vs mm:508)', true === $p['ambiguous'] && 'ambiguous' === $p['kind'] && in_array( 'ambiguous_unit', $p['flags'], true ) && array( 'mm:20', 'mm:508' ) === array_map( static function ( $c ) { return $c['key']; }, $p['candidates'] ) );
+$p = Azin_Size::parse( '20', 'azin' );
+azin_check( 'bare 20 with azin context = mm:20 (not ambiguous)', 'mm:20' === $p['normalized_key'] && false === $p['ambiguous'] );
+$p = Azin_Size::parse( '2/5', 'unit-brand' );
+azin_check( '2/5 without known brand is ambiguous (63.5 vs 10.16 mm)', true === $p['ambiguous'] && array( 'mm:63.5', 'mm:10.16' ) === array_map( static function ( $c ) { return $c['key']; }, $p['candidates'] ) && in_array( 'two_fifth_ambiguous', $p['flags'], true ) );
+$p = Azin_Size::parse( '4*110', 'azin' );
+azin_check( '4*110 (azin) ambiguous: 4in×110mm preferred vs 4mm×110mm, flagged', true === $p['ambiguous'] && 'mm:101.6*mm:110' === $p['normalized_key'] && array( 'mm:101.6*mm:110', 'mm:4*mm:110' ) === array_map( static function ( $c ) { return $c['key']; }, $p['candidates'] ) && in_array( 'raw_missing_inch_mark_pdf_confirms', $p['flags'], true ) && in_array( 'mixed_unit_combo', $p['flags'], true ) );
+
+$dn = Azin_Size::parse( 'DN25' );
+$dn2 = Azin_Size::parse( 'DN 25' );
+$dn3 = Azin_Size::parse( 'dn-25' );
+azin_check( 'DN25/DN 25/dn-25 = nominal_dn / dn:25 with no mm value', 'dn:25' === $dn['normalized_key'] && 'nominal_dn' === $dn['kind'] && null === $dn['value_mm'] && array( 'dn_designation' ) === $dn['flags'] && $dn['normalized_key'] === $dn2['normalized_key'] && $dn['normalized_key'] === $dn3['normalized_key'] && abs( $dn['value'] - 25.0 ) < 1e-9 );
+azin_check( 'DN25 is never converted to mm:25 / mm:25.4 / 1 inch', 'dn:25' === $dn['normalized_key'] && 'mm:25' !== $dn['normalized_key'] && 'mm:25.4' !== $dn['normalized_key'] && 'mm:25' === Azin_Size::parse( '25 mm' )['normalized_key'] && 'mm:25.4' === Azin_Size::parse( '1"' )['normalized_key'] && 'nominal_dn' === $dn['kind'] );
+azin_check( 'DN metadata: dn echoed (DN25), nps/od unknown, equivalence_claim none', 'DN25' === $dn['standard']['dn'] && 'unknown' === $dn['standard']['nps'] && 'unknown' === $dn['standard']['od'] && 'none' === $dn['standard']['equivalence_claim'] );
+$nps = Azin_Size::parse( 'NPS 1' );
+azin_check( 'NPS 1 = nominal inch 1 / mm:25.4 (mathematical), no DN claim', 'mm:25.4' === $nps['normalized_key'] && 'nominal_inch' === $nps['kind'] && 'inch' === $nps['unit'] && abs( $nps['value'] - 1.0 ) < 1e-9 && in_array( 'nps_designation', $nps['flags'], true ) );
+azin_check( 'NPS 1 metadata: nps echoed (NPS 1), dn/od unknown, equivalence_claim none', 'NPS 1' === $nps['standard']['nps'] && 'unknown' === $nps['standard']['dn'] && 'unknown' === $nps['standard']['od'] && 'none' === $nps['standard']['equivalence_claim'] );
+
+$p = Azin_Size::parse( '5"*1" تا 5"*4"', 'iran-ettehad' );
+azin_check( 'range 5"*1" تا 5"*4" keeps both endpoints, kind range', 'range' === $p['kind'] && 'range[mm:127*mm:25.4..mm:127*mm:101.6]' === $p['normalized_key'] && true === $p['is_range'] && 'range_envelope' === $p['measurement_type'] && in_array( 'range_envelope', $p['flags'], true ) );
+$p = Azin_Size::parse( 'M10*1"', 'newpipe', 'manifold-cap-airvent' );
+azin_check( 'M10*1" = thread:m10*mm:25.4 combo; thread is not a bore', 'thread:m10*mm:25.4' === $p['normalized_key'] && 'combo' === $p['kind'] && in_array( 'thread_designation', $p['flags'], true ) && true === $p['parts'][0]['is_thread'] && 'unknown' === $p['parts'][0]['unit'] && null === $p['parts'][0]['value_mm'] );
+$p = Azin_Size::parse( '2b' );
+azin_check( '2b = branch_count / branch:2, not a pipe diameter', 'branch:2' === $p['normalized_key'] && 'branch_count' === $p['kind'] && 'branch_count' === $p['measurement_type'] && in_array( 'branch_count_not_a_size', $p['flags'], true ) );
+$p = Azin_Size::parse( 'TF-6' );
+azin_check( 'TF-6 = model_or_text / model:tf-6', 'model:tf-6' === $p['normalized_key'] && 'model_or_text' === $p['kind'] && 'model_or_non_dimensional' === $p['measurement_type'] && in_array( 'non_dimensional_value', $p['flags'], true ) );
+$p = Azin_Size::parse( 'آبی' );
+azin_check( 'آبی = model_or_text / text:آبی (never dropped)', 'text:آبی' === $p['normalized_key'] && 'model_or_text' === $p['kind'] && 'model_or_non_dimensional' === $p['measurement_type'] );
+$p = Azin_Size::parse( '' );
+azin_check( 'empty size = unknown, empty_input, confidence 0', 'unknown:' === $p['normalized_key'] && 'unknown' === $p['kind'] && in_array( 'empty_input', $p['flags'], true ) && 0.0 === (float) $p['confidence'] );
+$p = Azin_Size::parse( '500 mm', 'azin' );
+azin_check( '500 mm flagged length_or_dimension (not a nominal bore)', 'mm:500' === $p['normalized_key'] && 'length_or_dimension' === $p['measurement_type'] && in_array( 'length_dimension_suspected', $p['flags'], true ) );
+$p = Azin_Size::parse( '1/2" (طول توپیچ 25mm)' );
+azin_check( 'parenthetical length qualifier parsed (type length, 25 mm)', 1 === count( $p['qualifiers'] ) && 'length' === $p['qualifiers'][0]['type'] && 'mm' === $p['qualifiers'][0]['unit'] && abs( $p['qualifiers'][0]['value'] - 25.0 ) < 1e-9 && 'mm:12.7' === $p['normalized_key'] );
+$p = Azin_Size::parse( '1/2" توپیچ * 3/4" روپیچ (طرح B)' );
+azin_check( 'orientations + (طرح B) preserved on parts/qualifier', 'mm:12.7*mm:19.05' === $p['normalized_key'] && 'male_thread' === $p['parts'][0]['orientation'] && 'female_thread' === $p['parts'][1]['orientation'] && 'series' === $p['qualifiers'][0]['type'] && 'B' === $p['qualifiers'][0]['label'] );
+$p = Azin_Size::parse( '9-12', 'newpipe' );
+azin_check( '9-12 with newpipe context = mm range 9..12', 'range' === $p['kind'] && 'range[mm:9..mm:12]' === $p['normalized_key'] && false === $p['ambiguous'] );
+azin_eq( 'formatSizeNumber semantics (4 decimals, trailing zeros stripped)', array( '19.05', '25.4', '0.3', '0', '1000', '63.5' ), array( Azin_Size::format_number( 19.049999999999997 ), Azin_Size::format_number( 25.4 ), Azin_Size::format_number( 0.1 + 0.2 ), Azin_Size::format_number( -0.00001 ), Azin_Size::format_number( 1000 ), Azin_Size::format_number( 2.5 * 25.4 ) ) );
+azin_eq( 'confidence labels high/medium/low thresholds', array( 'high', 'medium', 'medium', 'low' ), array( Azin_Size::confidence_label( 0.8 ), Azin_Size::confidence_label( 0.79 ), Azin_Size::confidence_label( 0.6 ), Azin_Size::confidence_label( 0.59 ) ) );
+
+echo "\n== Size engine: no-false-equivalence analysis against shared reference ==\n";
+
+$no_equiv = static function ( $info ) {
+	return is_array( $info ) && isset( $info['standard'] ) && 'none' === $info['standard']['equivalence_claim'] && 'unknown' === $info['standard']['od'] && false !== strpos( (string) $info['standard']['reference'], 'need source-PDF confirmation' ) && '' !== (string) $info['standard']['reference'];
+};
+
+// Exact metric (mm) and inch rows are auto-mapped inside brand+category only.
+$i = Azin_Size::analyze( '2/5', 'iran-ettehad', 'cap', 'cap-2-5', 'کپ' );
+azin_check( '2/5 in iran cap/cap-2-5: exact_raw matched + auto_mapped, no review', 'matched' === $i['review_status'] && true === $i['auto_mapped'] && false === $i['needs_review'] && 'exact_raw' === $i['match']['type'] && 'cap-2-5' === $i['match']['reference']['variant_id'] && 'mm:63.5' === $i['key'] && '2/5' === $i['raw'] );
+azin_check( 'exact matched row: no equivalence claim, DN/NPS/OD unknown', $no_equiv( $i ) && 'unknown' === $i['standard']['dn'] && 'unknown' === $i['standard']['nps'] );
+$i = Azin_Size::analyze( '25 mm', 'newpipe', 'pipe-pex-al-pex', 'pipe-pex-al-pex-813121025' );
+azin_check( 'metric 25 mm vs ref raw 25 (same mm unit): exact_normalized matched', 'matched' === $i['review_status'] && true === $i['auto_mapped'] && 'exact_normalized' === $i['match']['type'] && 'mm:25' === $i['key'] && 'pipe-pex-al-pex-813121025' === $i['match']['reference']['variant_id'] );
+$i = Azin_Size::analyze( '1"', 'newpipe', 'threaded-female-socket', 'threaded-female-socket-855121106' );
+azin_check( 'inch 1" is nominal_inch with mathematical value_mm 25.4, exact_raw', 'nominal_inch' === $i['kind'] && 'mm:25.4' === $i['key'] && abs( $i['value_mm'] - 25.4 ) < 1e-9 && 'exact_raw' === $i['match']['type'] && true === $i['auto_mapped'] && 'threaded-female-socket-855121106' === $i['match']['reference']['variant_id'] );
+azin_check( 'inch 1" row: no NPS/DN/OD or commercial equivalence asserted', $no_equiv( $i ) && 'unknown' === $i['standard']['dn'] && 'unknown' === $i['standard']['nps'] );
+
+// Mathematical unit conversion / near-nominal / range are hints only.
+$i = Azin_Size::analyze( '25.4 mm', 'newpipe', 'threaded-female-socket' );
+azin_check( '25.4 mm vs 1" = unit_conversion, needs_confirmation, NOT auto-mapped', 'needs_confirmation' === $i['review_status'] && true === $i['needs_confirmation'] && true === $i['needs_review'] && false === $i['auto_mapped'] && false === $i['custom'] && 'unit_conversion' === $i['match']['type'] && 'threaded-female-socket-855121106' === $i['match']['reference']['variant_id'] && 'mm:25.4' === $i['key'] && in_array( 'unit_conversion_math_only', $i['flags'], true ) );
+azin_check( 'unit_conversion is labelled math-only and claims no NPS equivalence', $no_equiv( $i ) && 'unknown' === $i['standard']['dn'] && 'unknown' === $i['standard']['nps'] && false === $i['match']['auto_mapped'] && true === $i['match']['needs_confirmation'] && false !== strpos( $i['match']['reason'], 'Conversion only, not a commercial' ) );
+$w = Azin_Size::review_warning( $i, 9 );
+azin_check( 'unit_conversion warning: size_needs_confirmation mentioning ریاضی/NPS/تأیید', is_array( $w ) && 'size_needs_confirmation' === $w['code'] && 9 === $w['row'] && false !== strpos( $w['message'], 'تبدیل ریاضی' ) && false !== strpos( $w['message'], 'NPS' ) && false !== strpos( $w['message'], 'تأیید' ) );
+$i = Azin_Size::analyze( '25 mm', 'newpipe', 'threaded-female-socket' );
+azin_check( '25 mm vs 1" = near_nominal hint, needs_confirmation, NOT auto-mapped', 'needs_confirmation' === $i['review_status'] && true === $i['needs_confirmation'] && false === $i['auto_mapped'] && 'near_nominal' === $i['match']['type'] && 'threaded-female-socket-855121106' === $i['match']['reference']['variant_id'] && in_array( 'near_nominal_heuristic', $i['flags'], true ) && $no_equiv( $i ) );
+$w = Azin_Size::review_warning( $i, 10 );
+azin_check( 'near_nominal warning: size_needs_confirmation saying معادل رسمی/تجاری نیست', is_array( $w ) && 'size_needs_confirmation' === $w['code'] && false !== strpos( $w['message'], 'نزدیک‌ترین' ) && false !== strpos( $w['message'], 'معادل رسمی/تجاری نیست' ) );
+$i = Azin_Size::analyze( '2.54cm', 'newpipe', 'threaded-female-socket' );
+azin_check( '2.54 cm = 25.4 mm mathematically → unit_conversion hint vs 1"', 'centimetre' === $i['kind'] && 'mm:25.4' === $i['key'] && 'unit_conversion' === $i['match']['type'] && true === $i['needs_confirmation'] && false === $i['auto_mapped'] );
+$i = Azin_Size::analyze( '5"*2"', 'iran-ettehad', 'tee-inch' );
+azin_check( '5"*2" inside listed range 5"*1" تا 5"*4" = range_cover, needs_confirmation, not auto-mapped', 'needs_confirmation' === $i['review_status'] && true === $i['needs_confirmation'] && false === $i['auto_mapped'] && 'range_cover' === $i['match']['type'] && 'tee-inch-5in-1in-to-5in-4in' === $i['match']['reference']['variant_id'] && in_array( 'range_cover_confirmation', $i['flags'], true ) && $no_equiv( $i ) );
+$i = Azin_Size::analyze( '5"*1" تا 5"*4"', 'iran-ettehad', 'tee-inch', 'tee-inch-5in-1in-to-5in-4in' );
+azin_check( 'range row itself: exact_raw auto-mapped but flagged needs_review (range envelope)', 'matched_needs_review' === $i['review_status'] && true === $i['needs_review'] && true === $i['auto_mapped'] && 'exact_raw' === $i['match']['type'] && in_array( 'range_envelope', $i['flags'], true ) && in_array( 'reference_row_needs_review', $i['flags'], true ) && 'range' === $i['kind'] && $no_equiv( $i ) );
+
+// Ambiguous input and out-of-catalog sizes are never mapped to official products.
+$i = Azin_Size::analyze( '4*110', 'azin', 'bushing-single', 'bushing-single-855341145' );
+azin_check( '4*110 (azin) = ambiguous_size, 2 candidates, match null, no auto-map', 'ambiguous' === $i['review_status'] && true === $i['ambiguous'] && true === $i['needs_review'] && false === $i['auto_mapped'] && false === $i['custom'] && null === $i['match'] && 2 === count( $i['candidates'] ) && 'mm:101.6*mm:110' === $i['key'] && true === $i['reference_available'] );
+azin_check( 'ambiguous row keeps raw + flags ambiguous_unit/mixed_unit_combo', '4*110' === $i['raw'] && in_array( 'ambiguous_unit', $i['flags'], true ) && in_array( 'mixed_unit_combo', $i['flags'], true ) && $no_equiv( $i ) );
+$w = Azin_Size::review_warning( $i, 11 );
+azin_check( 'ambiguous warning: size_ambiguous, both readings listed, no reading chosen', is_array( $w ) && 'size_ambiguous' === $w['code'] && false !== strpos( $w['message'], 'mm:101.6*mm:110' ) && false !== strpos( $w['message'], 'mm:4*mm:110' ) && false !== strpos( $w['message'], 'هیچ خوانشی خودکار انتخاب' ) );
+
+$i = Azin_Size::analyze( '77 mm', 'newpipe', 'pipe-pex-al-pex' );
+azin_check( '77 mm not in reference: out_of_catalog custom, needs_review, match null', 'out_of_catalog' === $i['review_status'] && true === $i['custom'] && true === $i['needs_review'] && false === $i['auto_mapped'] && null === $i['match'] && 'mm:77' === $i['key'] && in_array( 'out_of_catalog', $i['flags'], true ) && $no_equiv( $i ) );
+$w = Azin_Size::review_warning( $i, 12 );
+azin_check( 'out-of-catalog warning: size_out_of_catalog, raw kept, no official mapping', is_array( $w ) && 'size_out_of_catalog' === $w['code'] && false !== strpos( $w['message'], '77 mm' ) && false !== strpos( $w['message'], 'سایز سفارشی' ) && false !== strpos( $w['message'], 'هیچ محصول رسمی نگاشت خودکار نشد' ) );
+
+$i = Azin_Size::analyze( 'DN25', 'newpipe', 'threaded-female-socket' );
+azin_check( 'DN25 in catalogued category: custom out_of_catalog, NOT mapped to 1" / 25 mm', 'out_of_catalog' === $i['review_status'] && true === $i['custom'] && false === $i['auto_mapped'] && null === $i['match'] && 'dn:25' === $i['key'] && 'nominal_dn' === $i['kind'] && null === $i['value_mm'] && 'DN25' === $i['standard']['dn'] && 'unknown' === $i['standard']['nps'] && 'unknown' === $i['standard']['od'] && $no_equiv( $i ) );
+$i = Azin_Size::analyze( 'NPS 1', 'newpipe', 'threaded-female-socket' );
+azin_check( 'NPS 1 matches nominal-inch 1" row (exact_normalized), no DN assertion', 'matched' === $i['review_status'] && true === $i['auto_mapped'] && 'exact_normalized' === $i['match']['type'] && 'threaded-female-socket-855121106' === $i['match']['reference']['variant_id'] && 'mm:25.4' === $i['key'] && 'NPS 1' === $i['standard']['nps'] && 'unknown' === $i['standard']['dn'] && in_array( 'nps_designation', $i['flags'], true ) && $no_equiv( $i ) );
+
+// Non-dimensional values / flagged reference rows.
+$i = Azin_Size::analyze( '2b', 'newpipe', 'manifold-34-114', 'manifold-34-114-855311252' );
+azin_check( '2b exact row: matched_needs_review (non-dimensional), keys stay branch:2', 'matched_needs_review' === $i['review_status'] && true === $i['needs_review'] && true === $i['auto_mapped'] && 'branch:2' === $i['key'] && 'branch_count' === $i['kind'] && 'exact_raw' === $i['match']['type'] && in_array( 'branch_count_not_a_size', $i['flags'], true ) && in_array( 'reference_row_needs_review', $i['flags'], true ) && $no_equiv( $i ) );
+$i = Azin_Size::analyze( '500 mm', 'azin', 'radiator-mount-plate', 'radiator-mount-plate-807311107' );
+azin_check( '500 mm exact row: auto-mapped but needs_review (length dimension flag)', 'matched_needs_review' === $i['review_status'] && true === $i['auto_mapped'] && true === $i['needs_review'] && 'length_or_dimension' === $i['measurement_type'] && in_array( 'length_dimension_suspected', $i['flags'], true ) && in_array( 'reference_row_needs_review', $i['flags'], true ) && $no_equiv( $i ) );
+$i = Azin_Size::analyze( '3', 'iran-ettehad', 'cap', 'cap-2' );
+azin_check( 'variant_id cap-2 but size 3: exact_raw to cap-3 and flagged variant mismatch', 'matched_needs_review' === $i['review_status'] && true === $i['needs_review'] && 'exact_raw' === $i['match']['type'] && 'cap-3' === $i['match']['reference']['variant_id'] && in_array( 'variant_reference_raw_size_mismatch', $i['flags'], true ) && ! empty( $i['match']['variant_mismatch'] ) );
+$i = Azin_Size::analyze( 'M10', 'newpipe', 'manual-air-vent-screw', 'manual-air-vent-screw-855466725' );
+azin_check( 'M10 exact row: thread key, matched but needs_review, never a bore size', 'matched_needs_review' === $i['review_status'] && 'thread:m10' === $i['key'] && 'thread' === $i['kind'] && 'thread:m10' !== Azin_Size::parse( 'M10' )['normalized_key'] . ':x' && in_array( 'thread_designation', $i['flags'], true ) );
+$i = Azin_Size::analyze( 'M10', 'newpipe', 'manifold-cap-airvent' );
+azin_check( 'M10 elsewhere in brand: out_of_catalog (no fuzzy mapping to 10mm/DN10)', 'out_of_catalog' === $i['review_status'] && null === $i['match'] && 'thread:m10' === $i['key'] && false === $i['auto_mapped'] );
+
+// Qualifier/orientation/order strictness for import mapping.
+$i = Azin_Size::analyze( '1/2"', 'newpipe', 'threaded-socket-male-female-hex' );
+azin_check( 'unqualified 1/2" is NOT auto-mapped to qualified hex-length rows', 'out_of_catalog' === $i['review_status'] && null === $i['match'] && true === $i['custom'] && false === $i['auto_mapped'] );
+$i = Azin_Size::analyze( '1/2" (طول توپیچ 25mm)', 'newpipe', 'threaded-socket-male-female-hex', 'threaded-socket-male-female-hex-855121186' );
+azin_check( 'qualified 1/2" (طول توپیچ 25mm) exact_raw matched to its own variant', 'matched' === $i['review_status'] && true === $i['auto_mapped'] && 'exact_raw' === $i['match']['type'] && 'threaded-socket-male-female-hex-855121186' === $i['match']['reference']['variant_id'] );
+$i = Azin_Size::analyze( '12.7 mm (طول توپیچ 25mm)', 'newpipe', 'threaded-socket-male-female-hex' );
+azin_check( 'same qualifier with 12.7 mm = unit_conversion hint (needs confirmation)', 'needs_confirmation' === $i['review_status'] && 'unit_conversion' === $i['match']['type'] && false === $i['auto_mapped'] && 'threaded-socket-male-female-hex-855121186' === $i['match']['reference']['variant_id'] );
+$i = Azin_Size::analyze( '1/2" توپیچ * 3/4" روپیچ', 'newpipe', 'threaded-reducer-male-female' );
+azin_check( 'orientations/طرح B missing: unqualified oriented combo is NOT auto-mapped', 'out_of_catalog' === $i['review_status'] && null === $i['match'] && false === $i['auto_mapped'] );
+$i = Azin_Size::analyze( '1/2" توپیچ * 3/4" روپیچ (طرح B)', 'newpipe', 'threaded-reducer-male-female', 'threaded-reducer-male-female-855121222' );
+azin_check( 'oriented combo with (طرح B) exact_raw matched to its own variant', 'matched' === $i['review_status'] && true === $i['auto_mapped'] && 'threaded-reducer-male-female-855121222' === $i['match']['reference']['variant_id'] );
+$i = Azin_Size::analyze( '1/2" روپیچ * 3/4" توپیچ', 'newpipe', 'threaded-reducer-female-male', 'threaded-reducer-female-male-855121202' );
+azin_check( 'opposite orientation order matches the correct row, not the male-female one', 'matched' === $i['review_status'] && 'threaded-reducer-female-male-855121202' === $i['match']['reference']['variant_id'] );
+$i = Azin_Size::analyze( '20*1/2"', 'azin', 'bushing-single' );
+azin_check( 'hybrid order matters: 20*1/2" is not mapped to 1/2"*20 row (out_of_catalog)', 'out_of_catalog' === $i['review_status'] && null === $i['match'] && true === $i['hybrid'] && 'mm:20*mm:12.7' === $i['key'] );
+$i = Azin_Size::analyze( '20*1/2"', 'azin', 'elbow-bushing-double', 'elbow-bushing-double-855341401' );
+azin_check( 'hybrid 20*1/2" exact_raw matched where the reference has that exact order', 'matched' === $i['review_status'] && true === $i['auto_mapped'] && true === $i['hybrid'] && 'mm:20*mm:12.7' === $i['key'] && in_array( 'mixed_unit_combo', $i['flags'], true ) && $no_equiv( $i ) );
+
+// Unknown / non-reference brands.
+$i = Azin_Size::analyze( '25 mm', 'unit-brand', 'cap' );
+azin_check( 'brand without shared reference: custom out_of_catalog + brand_not_in_reference, no auto-map', 'out_of_catalog' === $i['review_status'] && true === $i['custom'] && false === $i['auto_mapped'] && null === $i['match'] && false === $i['reference_available'] && in_array( 'brand_not_in_reference', $i['flags'], true ) && in_array( 'out_of_catalog', $i['flags'], true ) );
+$i = Azin_Size::analyze( '2/5', 'unit-brand', 'cap' );
+azin_check( 'brand without reference: 2/5 is ambiguous, never guessed', 'ambiguous' === $i['review_status'] && true === $i['ambiguous'] && null === $i['match'] && false === $i['auto_mapped'] && in_array( 'two_fifth_ambiguous', $i['flags'], true ) && in_array( 'brand_not_in_reference', $i['flags'], true ) );
+$i = Azin_Size::analyze( '1"', 'newpipe', 'not-a-category' );
+azin_check( 'category not in reference: category_not_in_reference, out_of_catalog, no auto-map', 'out_of_catalog' === $i['review_status'] && null === $i['match'] && false === $i['reference_available'] && in_array( 'category_not_in_reference', $i['flags'], true ) && in_array( 'out_of_catalog', $i['flags'], true ) );
+
+echo "\n== Size normalisation in CSV/XLSX import plan ==\n";
+
+$size_csv = "category_id,category_title,variant_id,title,size,unit,price_light,price_heavy\n"
+	. "cap,کپ (CAP),cap-2-5,کپ ۲/۵,2/5,عدد,47000,120000\n"
+	. "cap,,cap-2,کپ ۲,2,عدد,50000,130000\n"
+	. "cap,,cap-3,کپ ۳,3,عدد,51000,*\n"
+	. "cap,,cap-x,کپ ۲٫۵ اینچ,2.5\",عدد,52000,140000\n"
+	. "cap,,cap-z,کپ سفارشی,99 mm,عدد,53000,150000\n";
+$size_parsed = Azin_Price_Versions::parse_csv_text( $size_csv );
+$size_plan   = Azin_Price_Versions::build_import_plan( 'iran-ettehad', $size_parsed['header'], $size_parsed['data'], null, array( 'version' => 'size-1', 'brand_name' => 'ایران اتصال' ) );
+azin_check( 'size-aware plan ok; review flags do not block import', true === $size_plan['ok'] && empty( $size_plan['errors'] ), 'errors: ' . implode( ',', azin_error_codes( $size_plan['errors'] ) ) );
+if ( true === $size_plan['ok'] ) {
+	azin_eq( 'plan summary: 5 rows, 4 auto-mapped, 4 matched, 1 out_of_catalog, 1 needs_review', array( 5, 4, 1, 1, 0, 0 ), array( $size_plan['summary']['rows'], $size_plan['summary']['size_auto_mapped'], $size_plan['summary']['size_needs_review'], $size_plan['summary']['size_out_of_catalog'], $size_plan['summary']['size_ambiguous'], $size_plan['summary']['size_needs_confirmation'] ) );
+	azin_check( 'existing summary keys unchanged (backward compatible)', isset( $size_plan['summary']['rows'], $size_plan['summary']['categories'], $size_plan['summary']['variants'], $size_plan['summary']['changed'], $size_plan['summary']['added'], $size_plan['summary']['removed'], $size_plan['summary']['changed_prices'] ) );
+	azin_check( 'raw size preserved in catalog and rows (2/5, 2, 3, 2.5", 99 mm)', array( '2/5', '2', '3', '2.5"', '99 mm' ) === array_map( static function ( $v ) { return $v['size']; }, $size_plan['catalog']['categories'][0]['variants'] ) && array( '2/5', '2', '3', '2.5"', '99 mm' ) === array_map( static function ( $r ) { return $r['size']; }, $size_plan['first_rows'] ) );
+	$rows_have_size_info = true;
+	foreach ( $size_plan['normalized_rows'] as $nr ) {
+		if ( ! isset( $nr['size_info'] ) || ! is_array( $nr['size_info'] ) || ! isset( $nr['size_info']['key'], $nr['size_info']['review_status'] ) ) {
+			$rows_have_size_info = false;
+		}
+	}
+	azin_check( 'every normalised row persists size_info (key/review_status)', $rows_have_size_info );
+	$variants_have_size_info = false;
+	foreach ( $size_plan['catalog']['categories'][0]['variants'] as $sv ) {
+		if ( isset( $sv['size_info'] ) ) {
+			$variants_have_size_info = true;
+		}
+	}
+	azin_check( 'catalog variants keep their old shape (size_info lives in rows, not variants)', ! $variants_have_size_info );
+	azin_check( 'first row size_info: 2/5 exact_raw matched (mm:63.5 nominal_inch, auto_mapped, decimal_slash_2_5)', 'matched' === $size_plan['first_rows'][0]['size_info']['review_status'] && true === $size_plan['first_rows'][0]['size_info']['auto_mapped'] && 'exact_raw' === $size_plan['first_rows'][0]['size_info']['match']['type'] && 'mm:63.5' === $size_plan['first_rows'][0]['size_info']['key'] && 'nominal_inch' === $size_plan['first_rows'][0]['size_info']['kind'] && in_array( 'decimal_slash_2_5', $size_plan['first_rows'][0]['size_info']['flags'], true ) && 'cap-2-5' === $size_plan['first_rows'][0]['size_info']['match']['reference']['variant_id'] );
+	azin_check( '2.5" row matches 2/5 normalized (exact_normalized) inside iran cap', 'matched' === $size_plan['first_rows'][3]['size_info']['review_status'] && 'exact_normalized' === $size_plan['first_rows'][3]['size_info']['match']['type'] && 'cap-2-5' === $size_plan['first_rows'][3]['size_info']['match']['reference']['variant_id'] && 'mm:63.5' === $size_plan['first_rows'][3]['size_info']['key'] );
+	azin_check( 'custom 99 mm is flagged out_of_catalog and not auto-mapped', 'out_of_catalog' === $size_plan['first_rows'][4]['size_info']['review_status'] && true === $size_plan['first_rows'][4]['size_info']['custom'] && false === $size_plan['first_rows'][4]['size_info']['auto_mapped'] && null === $size_plan['first_rows'][4]['size_info']['match'] );
+	azin_check( 'prices and star-no-price preserved alongside size metadata', null === $size_plan['catalog']['categories'][0]['variants'][2]['prices']['heavy'] && 47000 === $size_plan['catalog']['categories'][0]['variants'][0]['prices']['light'] && 150000 === $size_plan['catalog']['categories'][0]['variants'][4]['prices']['heavy'] );
+	$size_warn_codes = array_map( static function ( $w ) { return $w['code']; }, array_values( array_filter( $size_plan['warnings'], static function ( $w ) { return 0 === strpos( (string) $w['code'], 'size_' ); } ) ) );
+	azin_eq( 'one size warning for the single flagged row', array( 'size_out_of_catalog' ), $size_warn_codes );
+	$sr = $size_plan['size_review'];
+	azin_check( 'size_review.reference reports shared snapshot (987 variants, schema)', ! empty( $sr['reference']['available'] ) && 987 === (int) $sr['reference']['variants'] && 'azin.size_reference.v1' === $sr['reference']['schema'] );
+	azin_eq( 'size_review.summary counts (rows/matched/out_of_catalog/needs_review/auto_mapped)', array( 5, 4, 1, 1, 4 ), array( $sr['summary']['rows'], $sr['summary']['matched'], $sr['summary']['out_of_catalog'], $sr['summary']['needs_review'], $sr['summary']['auto_mapped'] ) );
+	azin_check( 'size_review.flagged lists row 6 / cap-z / 99 mm / out_of_catalog / out_of_catalog flag', 1 === $sr['flagged_total'] && 1 === count( $sr['flagged'] ) && 6 === $sr['flagged'][0]['row'] && 'cap-z' === $sr['flagged'][0]['variant_id'] && '99 mm' === $sr['flagged'][0]['size'] && 'mm:99' === $sr['flagged'][0]['size_key'] && 'out_of_catalog' === $sr['flagged'][0]['review_status'] && true === $sr['flagged'][0]['custom'] && array( 'out_of_catalog' ) === $sr['flagged'][0]['flags'] );
+	azin_check( 'size warnings merged into plan warnings (capped list) and counted', 1 === $sr['warnings_total'] && 1 === $sr['warnings_listed'] && 1 === count( $size_warn_codes ) );
+}
+
+// Unknown brand: flagged rows still accepted; review statuses reflect ambiguity/custom.
+$unknown_plan = Azin_Price_Versions::build_import_plan(
+	'unit-brand',
+	array( 'category_id', 'variant_id', 'size', 'price' ),
+	array(
+		array( 'row' => 2, 'cells' => array( 'cap', 'u1', '2/5', '100' ) ),
+		array( 'row' => 3, 'cells' => array( 'cap', 'u2', '20', '200' ) ),
+		array( 'row' => 4, 'cells' => array( 'cap', 'u3', '25 mm', '300' ) ),
+		array( 'row' => 5, 'cells' => array( 'cap', 'u4', '1/2"*20', '400' ) ),
+	),
+	azin_base_catalog(),
+	array( 'version' => 'unknown-brand' )
+);
+azin_check( 'unknown-brand plan still ok (sizes only warned), raw sizes preserved', true === $unknown_plan['ok'] && array( '2/5', '20', '25 mm', '1/2"*20' ) === array_map( static function ( $r ) { return $r['size']; }, $unknown_plan['first_rows'] ) );
+azin_eq( 'unknown-brand review counts: 2 ambiguous, 2 out_of_catalog, 4 flagged, 0 auto-mapped', array( 2, 2, 4, 0 ), array( $unknown_plan['size_review']['summary']['ambiguous'], $unknown_plan['size_review']['summary']['out_of_catalog'], $unknown_plan['size_review']['summary']['needs_review'], $unknown_plan['size_review']['summary']['auto_mapped'] ) );
+$unknown_codes = array_values( array_map( static function ( $w ) { return $w['code']; }, array_filter( $unknown_plan['warnings'], static function ( $w ) { return 0 === strpos( (string) $w['code'], 'size_' ); } ) ) );
+azin_eq( 'unknown-brand size warnings: 2x ambiguous + 2x out_of_catalog', array( 'size_ambiguous', 'size_ambiguous', 'size_out_of_catalog', 'size_out_of_catalog' ), $unknown_codes );
+azin_check( 'unknown-brand rows carry brand_not_in_reference + no auto-map', false === $unknown_plan['first_rows'][0]['size_info']['auto_mapped'] && in_array( 'brand_not_in_reference', $unknown_plan['first_rows'][0]['size_info']['flags'], true ) && true === $unknown_plan['first_rows'][0]['size_info']['ambiguous'] );
+azin_check( 'unknown-brand 1/2"*20: hybrid true and out_of_catalog custom', true === $unknown_plan['first_rows'][3]['size_info']['hybrid'] && 'out_of_catalog' === $unknown_plan['first_rows'][3]['size_info']['review_status'] && true === $unknown_plan['first_rows'][3]['size_info']['custom'] && false === $unknown_plan['first_rows'][3]['size_info']['auto_mapped'] );
+
+// Backward compatibility: legacy import on a base catalog keeps catalog shape/data; metadata is additive.
+$legacy_plan = Azin_Price_Versions::build_import_plan( 'unit-brand', $parsed['header'], $parsed['data'], $base, array( 'version' => 'legacy', 'list_no' => 'PL-TEST', 'source_date' => '1405/08/10', 'brand_name' => 'برند تست' ) );
+azin_check( 'legacy import unchanged: ok, 2 rows, same variant/price data', true === $legacy_plan['ok'] && 2 === $legacy_plan['summary']['rows'] && 2 === $legacy_plan['summary']['variants'] && 1 === $legacy_plan['summary']['changed'] && 1 === $legacy_plan['summary']['added'] && 1 === $legacy_plan['summary']['removed'] && 5 === $legacy_plan['summary']['changed_prices'] && 'سبک' === $legacy_plan['catalog']['categories'][0]['columns'][0]['label'] && 47000 === $legacy_plan['catalog']['categories'][0]['variants'][0]['prices']['light'] );
+azin_check( 'legacy base variant metadata still preserved (bag_count/spec/title)', 10 === $legacy_plan['catalog']['categories'][0]['variants'][0]['bag_count'] && 'SCH40' === $legacy_plan['catalog']['categories'][0]['variants'][0]['spec'] && 'لوله مانیسمان ۲' === $legacy_plan['catalog']['categories'][0]['variants'][0]['title'] );
+azin_check( 'legacy rows now carry size_info; catalog variants unchanged shape', isset( $legacy_plan['first_rows'][0]['size_info'] ) && ! isset( $legacy_plan['catalog']['categories'][0]['variants'][0]['size_info'] ) && '2/5' === $legacy_plan['first_rows'][0]['size'] && '3' === $legacy_plan['first_rows'][1]['size'] );
+azin_check( 'legacy import size metadata for unknown brand: ambiguous 2/5 + out_of_catalog 3', 'ambiguous' === $legacy_plan['first_rows'][0]['size_info']['review_status'] && 'out_of_catalog' === $legacy_plan['first_rows'][1]['size_info']['review_status'] && 2 === $legacy_plan['size_review']['summary']['needs_review'] && 0 === $legacy_plan['size_review']['summary']['auto_mapped'] );
+
+// Long format: one size_info per row; needs_confirmation/custom statuses.
+$size_long = "category_id,variant_id,size,price_key,price_label,price\n"
+	. "threaded-female-socket,v-exact,1\",light,سبک,1000\n"
+	. "threaded-female-socket,v-exact,1\",heavy,سنگین,*\n"
+	. "threaded-female-socket,v-unit,25.4 mm,light,سبک,1100\n"
+	. "threaded-female-socket,v-near,25 mm,light,سبک,1200\n"
+	. "threaded-female-socket,v-dn,DN25,light,سبک,1300\n"
+	. "threaded-female-socket,v-custom,3\",light,سبک,1400\n";
+$size_long_parsed = Azin_Price_Versions::parse_csv_text( $size_long );
+$size_long_plan   = Azin_Price_Versions::build_import_plan( 'newpipe', $size_long_parsed['header'], $size_long_parsed['data'], null, array( 'version' => 'size-long' ) );
+azin_check( 'long-format plan ok; 6 rows / 5 variants; size_info on every row', true === $size_long_plan['ok'] && 6 === $size_long_plan['summary']['rows'] && 5 === $size_long_plan['summary']['variants'] && count( $size_long_plan['normalized_rows'] ) === 6 && isset( $size_long_plan['normalized_rows'][5]['size_info'] ), 'errors: ' . implode( ',', azin_error_codes( $size_long_plan['errors'] ) ) );
+if ( true === $size_long_plan['ok'] ) {
+	azin_eq( 'long-format size statuses (matched, needs_confirmation x2, out_of_catalog x2, auto_mapped 2 rows)', array( 2, 2, 2, 2 ), array( $size_long_plan['size_review']['summary']['matched'], $size_long_plan['size_review']['summary']['needs_confirmation'], $size_long_plan['size_review']['summary']['out_of_catalog'], $size_long_plan['size_review']['summary']['auto_mapped'] ) );
+	azin_check( 'long-format v-exact row: matched 1" with heavy null price kept', 'matched' === $size_long_plan['normalized_rows'][0]['size_info']['review_status'] && 'exact_raw' === $size_long_plan['normalized_rows'][0]['size_info']['match']['type'] && null === $size_long_plan['catalog']['categories'][0]['variants'][0]['prices']['heavy'] && 1000 === $size_long_plan['catalog']['categories'][0]['variants'][0]['prices']['light'] );
+	azin_check( 'long-format v-dn row: out_of_catalog custom key dn:25, no match', 'out_of_catalog' === $size_long_plan['normalized_rows'][4]['size_info']['review_status'] && 'dn:25' === $size_long_plan['normalized_rows'][4]['size_info']['key'] && null === $size_long_plan['normalized_rows'][4]['size_info']['match'] && true === $size_long_plan['normalized_rows'][4]['size_info']['custom'] );
+}
+
+echo "\n== CSV/XLSX parity for size normalisation ==\n";
+
+$parity_header = array( 'category_id', 'category_title', 'variant_id', 'title', 'size', 'unit', 'price' );
+$parity_rows   = array(
+	array( 'threaded-female-socket', 'سوکت رزوه‌ای زنانه', 'v-1', 'کالای ۱', '1"', 'عدد', '1000' ),
+	array( 'threaded-female-socket', 'سوکت رزوه‌ای زنانه', 'v-2', 'کالای ۲', '25.4 mm', 'عدد', '1100' ),
+	array( 'threaded-female-socket', 'سوکت رزوه‌ای زنانه', 'v-3', 'کالای ۳', '25 mm', 'عدد', '1200' ),
+	array( 'pipe-pex-al-pex', 'لوله پکس', 'v-4', 'کالای ۴', '25', 'عدد', '1300' ),
+	array( 'threaded-female-socket', 'سوکت رزوه‌ای زنانه', 'v-5', 'کالای ۵', 'DN25', 'عدد', '1400' ),
+	array( 'threaded-female-socket', 'سوکت رزوه‌ای زنانه', 'v-6', 'کالای ۶', '3"', 'عدد', '1500' ),
+	array( 'threaded-female-socket', 'سوکت رزوه‌ای زنانه', 'v-7', 'کالای ۷', '1" روپیچ', 'عدد', '1600' ),
+);
+$parity_csv = $parity_header[0];
+foreach ( array_slice( $parity_header, 1 ) as $ph ) {
+	$parity_csv .= ',' . $ph;
+}
+$parity_csv .= "\n";
+foreach ( $parity_rows as $pr ) {
+	$cells = array();
+	foreach ( $pr as $pc ) {
+		$cells[] = ( false !== strpos( $pc, ',' ) ? '"' . str_replace( '"', '""', $pc ) . '"' : $pc );
+	}
+	$parity_csv .= implode( ',', $cells ) . "\n";
+}
+$parity_csv_parsed = Azin_Price_Versions::parse_csv_text( $parity_csv );
+$parity_xlsx_bytes = azin_make_xlsx_from_rows( $parity_header, $parity_rows, 'Parity' );
+$parity_xlsx_parsed = Azin_Price_Versions::parse_xlsx_bytes( $parity_xlsx_bytes );
+azin_check( 'parity fixtures parsed from both CSV and XLSX (7 rows, 7 columns)', is_array( $parity_csv_parsed ) && is_array( $parity_xlsx_parsed ) && 7 === count( $parity_csv_parsed['data'] ) && 7 === count( $parity_xlsx_parsed['data'] ) && 7 === count( $parity_csv_parsed['header'] ) && 7 === count( $parity_xlsx_parsed['header'] ) );
+if ( is_array( $parity_csv_parsed ) && is_array( $parity_xlsx_parsed ) ) {
+	$parity_csv_plan  = Azin_Price_Versions::build_import_plan( 'newpipe', $parity_csv_parsed['header'], $parity_csv_parsed['data'], null, array( 'version' => 'parity' ) );
+	$parity_xlsx_plan = Azin_Price_Versions::build_import_plan( 'newpipe', $parity_xlsx_parsed['header'], $parity_xlsx_parsed['data'], null, array( 'version' => 'parity' ) );
+	azin_check( 'CSV and XLSX plans both ok', true === $parity_csv_plan['ok'] && true === $parity_xlsx_plan['ok'], 'csv: ' . implode( ',', azin_error_codes( $parity_csv_plan['errors'] ) ) . ' | xlsx: ' . implode( ',', azin_error_codes( $parity_xlsx_plan['errors'] ) ) );
+	$csv_briefs  = array();
+	$xlsx_briefs = array();
+	foreach ( $parity_csv_plan['normalized_rows'] as $par_row ) {
+		$csv_briefs[ $par_row['variant_id'] ] = azin_size_brief( $par_row['size_info'] );
+	}
+	foreach ( $parity_xlsx_plan['normalized_rows'] as $par_row ) {
+		$xlsx_briefs[ $par_row['variant_id'] ] = azin_size_brief( $par_row['size_info'] );
+	}
+	azin_eq( 'CSV and XLSX size metadata are identical per variant (key/kind/status/flags/match)', $csv_briefs, $xlsx_briefs );
+	azin_eq( 'CSV/XLSX parity expected statuses: matched x2, needs_confirmation x2, out_of_catalog x3; needs_review 5; auto_mapped 2', array( 2, 2, 3, 5, 2 ), array( $parity_csv_plan['size_review']['summary']['matched'], $parity_csv_plan['size_review']['summary']['needs_confirmation'], $parity_csv_plan['size_review']['summary']['out_of_catalog'], $parity_csv_plan['size_review']['summary']['needs_review'], $parity_csv_plan['size_review']['summary']['auto_mapped'] ) );
+	azin_eq( 'CSV and XLSX catalogs identical', $parity_csv_plan['catalog']['categories'], $parity_xlsx_plan['catalog']['categories'] );
+	azin_eq( 'CSV and XLSX warning codes identical (5 size warnings)', array_map( static function ( $w ) { return $w['code']; }, $parity_csv_plan['warnings'] ), array_map( static function ( $w ) { return $w['code']; }, $parity_xlsx_plan['warnings'] ) );
+	azin_check( 'parity v-1 exact_raw 1"; v-2 25.4mm unit_conversion; v-5 DN25 custom dn:25', 'exact_raw' === $csv_briefs['v-1']['match_type'] && true === $csv_briefs['v-1']['auto_mapped'] && 'unit_conversion' === $csv_briefs['v-2']['match_type'] && true === $csv_briefs['v-2']['needs_confirmation'] && false === $csv_briefs['v-2']['auto_mapped'] && 'dn:25' === $csv_briefs['v-5']['key'] && 'out_of_catalog' === $csv_briefs['v-5']['status'] && true === $csv_briefs['v-5']['custom'] && false === $csv_briefs['v-5']['auto_mapped'] );
+	azin_check( 'parity v-4 metric 25 (raw 25) exact_raw; v-7 oriented 1" not mapped', 'exact_raw' === $csv_briefs['v-4']['match_type'] && true === $csv_briefs['v-4']['auto_mapped'] && 'out_of_catalog' === $csv_briefs['v-7']['status'] && '' === $csv_briefs['v-7']['match_type'] );
+	$parity_csv_export  = Azin_Price_Versions::build_export_csv( array( 'catalog' => $parity_csv_plan['catalog'], 'rows' => $parity_csv_plan['normalized_rows'] ), 'newpipe' );
+	$parity_xlsx_export = Azin_Price_Versions::build_export_csv( array( 'catalog' => $parity_xlsx_plan['catalog'], 'rows' => $parity_xlsx_plan['normalized_rows'] ), 'newpipe' );
+	azin_check( 'CSV-derived and XLSX-derived exports are byte-identical', '' !== $parity_csv_export && $parity_csv_export === $parity_xlsx_export );
+}
+
+echo "\n== CSV export: raw + normalised size + review flags ==\n";
+
+$export_csv = "category_id,category_title,variant_id,title,size,unit,price_light,price_heavy\n"
+	. "threaded-female-socket,سوکت رزوه‌ای زنانه,v-exact,سوکت ۱ اینچ,1\",عدد,1000,*\n"
+	. "threaded-female-socket,,v-unit,سوکت ۲۵٫۴,25.4 mm,عدد,1100,1500\n"
+	. "threaded-female-socket,,v-near,سوکت ۲۵,25 mm,عدد,1200,1600\n"
+	. "threaded-female-socket,,v-dn,سوکت DN,DN25,عدد,1300,1700\n"
+	. "threaded-female-socket,,v-custom,سوکت ۳ اینچ,3\",عدد,1400,1800\n";
+$export_parsed = Azin_Price_Versions::parse_csv_text( $export_csv );
+$export_plan   = Azin_Price_Versions::build_import_plan( 'newpipe', $export_parsed['header'], $export_parsed['data'], null, array( 'version' => 'export-1', 'brand_name' => 'نیوپایپ' ) );
+azin_check( 'export fixture plan ok: 5 variants, 4 flagged, 2 needs-confirmation, 2 custom, 1 auto-mapped', true === $export_plan['ok'] && 5 === $export_plan['summary']['variants'] && 4 === $export_plan['summary']['size_needs_review'] && 2 === $export_plan['summary']['size_needs_confirmation'] && 2 === $export_plan['summary']['size_out_of_catalog'] && 1 === $export_plan['summary']['size_auto_mapped'], 'errors: ' . implode( ',', azin_error_codes( $export_plan['errors'] ) ) );
+if ( true === $export_plan['ok'] ) {
+	$export_payload = array( 'catalog' => $export_plan['catalog'], 'rows' => $export_plan['normalized_rows'], 'size_review' => $export_plan['size_review'] );
+	$export_out     = Azin_Price_Versions::build_export_csv( $export_payload, 'newpipe' );
+	azin_check( 'build_export_csv returns CSV text (no BOM; download handler adds it)', '' !== $export_out && false === strpos( $export_out, "\xEF\xBB\xBF" ) );
+	$export_parsed_out = Azin_Price_Versions::parse_csv_text( $export_out );
+	$export_header     = is_array( $export_parsed_out ) ? $export_parsed_out['header'] : array();
+	$export_expected_cols = array( 'category_id', 'category_title', 'variant_id', 'title', 'size', 'size_normalized_text', 'size_key', 'size_kind', 'size_unit', 'size_value_mm', 'size_measurement_type', 'size_hybrid', 'size_match_type', 'size_review_status', 'size_needs_review', 'size_needs_confirmation', 'size_auto_mapped', 'size_custom', 'size_flags', 'size_reference_variant_id', 'size_reference_raw', 'size_dn', 'size_nps', 'size_od', 'size_standard_reference', 'unit', 'bag_count', 'spec', 'description', 'price_key', 'price_label', 'price' );
+	azin_eq( 'export header = 32 columns incl. raw size + normalised key/kind + review flags', $export_expected_cols, $export_header );
+	azin_eq( 'export has one long-format row per variant × price key (5 variants × 2 = 10)', 10, is_array( $export_parsed_out ) ? count( $export_parsed_out['data'] ) : -1 );
+	$export_rows = array();
+	if ( is_array( $export_parsed_out ) ) {
+		foreach ( $export_parsed_out['data'] as $row ) {
+			$cells = array();
+			foreach ( $export_header as $hi => $hk ) {
+				$cells[ $hk ] = isset( $row['cells'][ $hi ] ) ? (string) $row['cells'][ $hi ] : '';
+			}
+			$export_rows[ $cells['variant_id'] . ':' . $cells['price_key'] ] = $cells;
+		}
+	}
+	$e = isset( $export_rows['v-exact:light'] ) ? $export_rows['v-exact:light'] : array();
+	azin_check( 'export v-exact light: raw 1" + normalized mm:25.4 + exact_raw/matched/auto + ref 1" + price', is_array( $e ) && ! empty( $e ) && '1"' === $e['size'] && 'mm:25.4' === $e['size_key'] && 'nominal_inch' === $e['size_kind'] && 'inch' === $e['size_unit'] && '25.4' === $e['size_value_mm'] && 'nominal_size_as_printed' === $e['size_measurement_type'] && '0' === $e['size_hybrid'] && 'exact_raw' === $e['size_match_type'] && 'matched' === $e['size_review_status'] && '0' === $e['size_needs_review'] && '0' === $e['size_needs_confirmation'] && '1' === $e['size_auto_mapped'] && '0' === $e['size_custom'] && '' === $e['size_flags'] && 'threaded-female-socket-855121106' === $e['size_reference_variant_id'] && '1"' === $e['size_reference_raw'] && 'unknown' === $e['size_dn'] && 'unknown' === $e['size_nps'] && 'unknown' === $e['size_od'] && false !== strpos( $e['size_standard_reference'], 'need source-PDF confirmation' ) && 'light' === $e['price_key'] && 'light' === $e['price_label'] && '1000' === $e['price'] );
+	azin_check( 'export v-exact heavy: * no-price marker kept as *', isset( $export_rows['v-exact:heavy'] ) && '*' === $export_rows['v-exact:heavy']['price'] && 'heavy' === $export_rows['v-exact:heavy']['price_label'] );
+	$e = isset( $export_rows['v-unit:light'] ) ? $export_rows['v-unit:light'] : array();
+	azin_check( 'export v-unit: needs_confirmation + unit_conversion + math-only flag, NOT auto-mapped, NPS/DN unknown', is_array( $e ) && ! empty( $e ) && 'needs_confirmation' === $e['size_review_status'] && '1' === $e['size_needs_review'] && '1' === $e['size_needs_confirmation'] && '0' === $e['size_auto_mapped'] && '0' === $e['size_custom'] && 'unit_conversion' === $e['size_match_type'] && 'threaded-female-socket-855121106' === $e['size_reference_variant_id'] && '1"' === $e['size_reference_raw'] && 'unit_conversion_math_only' === $e['size_flags'] && 'mm:25.4' === $e['size_key'] && 'millimetre' === $e['size_kind'] && 'mm' === $e['size_unit'] && '25.4' === $e['size_value_mm'] && 'unknown' === $e['size_dn'] && 'unknown' === $e['size_nps'] && 'unknown' === $e['size_od'] );
+	$e = isset( $export_rows['v-near:light'] ) ? $export_rows['v-near:light'] : array();
+	azin_check( 'export v-near: near_nominal hint flagged needs-confirmation, not auto-mapped', is_array( $e ) && ! empty( $e ) && 'needs_confirmation' === $e['size_review_status'] && '1' === $e['size_needs_confirmation'] && '0' === $e['size_auto_mapped'] && 'near_nominal' === $e['size_match_type'] && 'near_nominal_heuristic' === $e['size_flags'] && 'threaded-female-socket-855121106' === $e['size_reference_variant_id'] && '1"' === $e['size_reference_raw'] && 'unknown' === $e['size_nps'] );
+	$e = isset( $export_rows['v-dn:light'] ) ? $export_rows['v-dn:light'] : array();
+	azin_check( 'export v-dn: raw DN25 + key dn:25 + kind nominal_dn + no mm value + dn echoed, nps/od unknown, custom, no reference match', is_array( $e ) && ! empty( $e ) && 'DN25' === $e['size'] && 'dn:25' === $e['size_key'] && 'nominal_dn' === $e['size_kind'] && 'unknown' === $e['size_unit'] && '' === $e['size_value_mm'] && 'out_of_catalog' === $e['size_review_status'] && '1' === $e['size_needs_review'] && '0' === $e['size_needs_confirmation'] && '0' === $e['size_auto_mapped'] && '1' === $e['size_custom'] && '' === $e['size_match_type'] && '' === $e['size_reference_variant_id'] && '' === $e['size_reference_raw'] && 'DN25' === $e['size_dn'] && 'unknown' === $e['size_nps'] && 'unknown' === $e['size_od'] && 'dn_designation|out_of_catalog' === $e['size_flags'] );
+	$e = isset( $export_rows['v-custom:light'] ) ? $export_rows['v-custom:light'] : array();
+	azin_check( 'export v-custom 3": out_of_catalog custom, normalized mm:76.2, not auto-mapped', is_array( $e ) && ! empty( $e ) && '3"' === $e['size'] && 'mm:76.2' === $e['size_key'] && 'nominal_inch' === $e['size_kind'] && 'out_of_catalog' === $e['size_review_status'] && '1' === $e['size_custom'] && '0' === $e['size_auto_mapped'] && '' === $e['size_match_type'] && 'out_of_catalog' === $e['size_flags'] );
+
+	// Round-trip: the exported CSV is a valid long-format import.
+	$rt_plan = Azin_Price_Versions::build_import_plan( 'newpipe', $export_parsed_out['header'], $export_parsed_out['data'], null, array( 'version' => 'roundtrip', 'brand_name' => 'نیوپایپ' ) );
+	$rt_warn_codes = array_map( static function ( $w ) { return (string) $w['code']; }, $rt_plan['warnings'] );
+	azin_check( 'export re-imports without errors or unknown_column warnings', true === $rt_plan['ok'] && ! in_array( 'unknown_column', $rt_warn_codes, true ) && ! in_array( 'missing_required_column', $rt_warn_codes, true ), 'errors: ' . implode( ',', azin_error_codes( $rt_plan['errors'] ) ) . ' | warnings: ' . implode( ',', $rt_warn_codes ) );
+	azin_check( 'round-trip catalog categories are identical (sizes, titles, prices, null prices, labels)', true === $rt_plan['ok'] && $export_plan['catalog']['categories'] === $rt_plan['catalog']['categories'] );
+	azin_check( 'round-trip recomputes size metadata: 10 rows, 8 flagged, 2 auto-mapped, 4 needs-confirmation, 4 custom', true === $rt_plan['ok'] && 10 === $rt_plan['summary']['rows'] && 8 === $rt_plan['summary']['size_needs_review'] && 2 === $rt_plan['summary']['size_auto_mapped'] && 4 === $rt_plan['summary']['size_needs_confirmation'] && 4 === $rt_plan['summary']['size_out_of_catalog'] && 8 === $rt_plan['size_review']['flagged_total'] );
+	$rt_briefs = array();
+	if ( true === $rt_plan['ok'] ) {
+		foreach ( $rt_plan['normalized_rows'] as $rr ) {
+			$rt_briefs[ $rr['variant_id'] . ':' . $rr['row'] ] = azin_size_brief( $rr['size_info'] );
+		}
+	}
+	azin_check( 'round-trip recomputed statuses per variant (v-unit needs_confirmation, v-dn out_of_catalog)', true === $rt_plan['ok'] && 'needs_confirmation' === $rt_briefs['v-unit:4']['status'] && 'unit_conversion' === $rt_briefs['v-unit:4']['match_type'] && 'out_of_catalog' === $rt_briefs['v-dn:8']['status'] && 'dn:25' === $rt_briefs['v-dn:8']['key'] && 'exact_raw' === $rt_briefs['v-exact:2']['match_type'] );
+
+	// Legacy payloads (created before this feature) have no rows[].size_info.
+	$legacy_payload = $export_payload;
+	$legacy_rows    = array();
+	foreach ( $export_plan['normalized_rows'] as $lr ) {
+		unset( $lr['size_info'] );
+		$legacy_rows[] = $lr;
+	}
+	$legacy_payload['rows'] = $legacy_rows;
+	$legacy_out = Azin_Price_Versions::build_export_csv( $legacy_payload, 'newpipe' );
+	azin_check( 'legacy payload without size_info: export recomputed on the fly, byte-identical', $legacy_out === $export_out );
+	$no_rows_out = Azin_Price_Versions::build_export_csv( array( 'catalog' => $export_plan['catalog'] ), 'newpipe' );
+	azin_check( 'payload with catalog only (no rows) also exports via on-the-fly analysis', $no_rows_out === $export_out );
+
+	$empty_a = Azin_Price_Versions::build_export_csv( array(), 'newpipe' );
+	$empty_b = Azin_Price_Versions::build_export_csv( array( 'catalog' => array() ), 'newpipe' );
+	azin_check( 'invalid/empty payloads export as empty string', '' === $empty_a && '' === $empty_b );
+
+	// Iran cap fixture: raw size preserved + normalised key + review flags in export.
+	$iran_export      = Azin_Price_Versions::build_export_csv( array( 'catalog' => $size_plan['catalog'], 'rows' => $size_plan['normalized_rows'] ), 'iran-ettehad' );
+	$iran_export_parsed = Azin_Price_Versions::parse_csv_text( $iran_export );
+	$iran_export_rows = array();
+	foreach ( $iran_export_parsed['data'] as $row ) {
+		$cells = array();
+		foreach ( $iran_export_parsed['header'] as $hi => $hk ) {
+			$cells[ $hk ] = isset( $row['cells'][ $hi ] ) ? (string) $row['cells'][ $hi ] : '';
+		}
+		$iran_export_rows[ $cells['variant_id'] . ':' . $cells['price_key'] ] = $cells;
+	}
+	azin_check( 'iran export: raw 2/5 + normalized mm:63.5 + exact_raw matched + decimal_slash_2_5 flag', '2/5' === $iran_export_rows['cap-2-5:light']['size'] && 'mm:63.5' === $iran_export_rows['cap-2-5:light']['size_key'] && 'nominal_inch' === $iran_export_rows['cap-2-5:light']['size_kind'] && 'matched' === $iran_export_rows['cap-2-5:light']['size_review_status'] && 'exact_raw' === $iran_export_rows['cap-2-5:light']['size_match_type'] && '1' === $iran_export_rows['cap-2-5:light']['size_auto_mapped'] && 'decimal_slash_2_5' === $iran_export_rows['cap-2-5:light']['size_flags'] );
+	azin_check( 'iran export: custom 99 mm flagged out_of_catalog with raw preserved and unknown standards', '99 mm' === $iran_export_rows['cap-z:light']['size'] && 'mm:99' === $iran_export_rows['cap-z:light']['size_key'] && 'out_of_catalog' === $iran_export_rows['cap-z:light']['size_review_status'] && '1' === $iran_export_rows['cap-z:light']['size_needs_review'] && '1' === $iran_export_rows['cap-z:light']['size_custom'] && '0' === $iran_export_rows['cap-z:light']['size_auto_mapped'] && 'unknown' === $iran_export_rows['cap-z:light']['size_dn'] && 'unknown' === $iran_export_rows['cap-z:light']['size_nps'] && 'unknown' === $iran_export_rows['cap-z:light']['size_od'] && 'out_of_catalog' === $iran_export_rows['cap-z:light']['size_flags'] );
+	azin_check( 'iran export: star no-price exported as * (cap-3 heavy)', '*' === $iran_export_rows['cap-3:heavy']['price'] );
+
+	// Spreadsheet formula injection guard on exported text cells.
+	$inj_parsed = Azin_Price_Versions::parse_csv_text( "category_id,variant_id,size,title,price\ncap,cap-x,2,\"=1+1\",100\n" );
+	$inj_plan   = Azin_Price_Versions::build_import_plan( 'iran-ettehad', $inj_parsed['header'], $inj_parsed['data'], null, array( 'version' => 'inj' ) );
+	$inj_out    = Azin_Price_Versions::build_export_csv( array( 'catalog' => $inj_plan['catalog'], 'rows' => $inj_plan['normalized_rows'] ), 'iran-ettehad' );
+	$inj_parsed_out = Azin_Price_Versions::parse_csv_text( $inj_out );
+	$inj_title_ok = false;
+	if ( is_array( $inj_parsed_out ) && ! empty( $inj_parsed_out['data'] ) ) {
+		$tit_idx = array_search( 'title', $inj_parsed_out['header'], true );
+		$inj_title_ok = false !== $tit_idx && "'=1+1" === $inj_parsed_out['data'][0]['cells'][ $tit_idx ];
+	}
+	azin_check( 'export guards formula-like text cells (title =1+1 becomes \'=1+1)', $inj_title_ok );
+}
 
 echo "\n== SMS provider bridge ==\n";
 
@@ -913,6 +1490,165 @@ $upd_summary = Azin_Update::manifest_summary();
 azin_check( 'admin summary exposes version_code and download_enabled', is_array( $upd_summary ) && 4 === $upd_summary['version_code'] && true === $upd_summary['download_enabled'] );
 
 @unlink( $upd_path );
+
+echo "\n== OpenCode Go / vision AI helpers (V3) ==\n";
+
+$ai_settings = array(
+	'remote_ai_url'        => 'https://opencode.ai/zen/go/v1',
+	'remote_ai_key'        => 'unit-test-key',
+	'remote_ai_model'      => 'glm-5.4',
+	'remote_ai_session'    => 'session-unit-test',
+	'remote_ai_thinking'   => 'disabled',
+	'remote_ai_max_tokens' => 12000,
+);
+$ai_headers = Azin_AI::upstream_headers( $ai_settings );
+azin_check(
+	'OpenCode Go headers include x-opencode-session + bearer key + UA',
+	'session-unit-test' === ( $ai_headers['x-opencode-session'] ?? '' ) &&
+	'Bearer unit-test-key' === ( $ai_headers['Authorization'] ?? '' ) &&
+	false !== strpos( (string) ( $ai_headers['User-Agent'] ?? '' ), 'azin-proforma' )
+);
+$ai_headers_plain = Azin_AI::upstream_headers(
+	array_merge( $ai_settings, array( 'remote_ai_url' => 'https://api.openai.com/v1' ) )
+);
+azin_check( 'non-OpenCode provider gets no x-opencode-session header', ! isset( $ai_headers_plain['x-opencode-session'] ) );
+
+$ai_payload = Azin_AI::build_payload( $ai_settings, 'hello', 12000 );
+azin_check(
+	'GLM payload has max_tokens, temperature, model and thinking disabled',
+	12000 === $ai_payload['max_tokens'] &&
+	0.1 === $ai_payload['temperature'] &&
+	'glm-5.4' === $ai_payload['model'] &&
+	array( 'type' => 'disabled' ) === $ai_payload['thinking']
+);
+$ai_payload_deepseek = Azin_AI::build_payload(
+	array_merge( $ai_settings, array( 'remote_ai_model' => 'deepseek-v4.1-flash' ) ),
+	'hello',
+	12000
+);
+azin_check(
+	'OpenCode DeepSeek payload sends the configured thinking disabled flag',
+	array( 'type' => 'disabled' ) === $ai_payload_deepseek['thinking']
+);
+$ai_payload_plain = Azin_AI::build_payload(
+	array_merge(
+		$ai_settings,
+		array( 'remote_ai_url' => 'https://api.openai.com/v1', 'remote_ai_model' => 'gpt-4o-mini' )
+	),
+	'hello',
+	4096
+);
+azin_check( 'other providers get no thinking parameter', ! isset( $ai_payload_plain['thinking'] ) && 4096 === $ai_payload_plain['max_tokens'] );
+
+azin_check(
+	'config defaults include OpenCode settings and safe token cap',
+	12000 === ( Azin_Config::get_settings()['remote_ai_max_tokens'] ?? 0 ) &&
+	'disabled' === ( Azin_Config::get_settings()['remote_ai_thinking'] ?? '' ) &&
+	'azin-proforma-v3' === Azin_Config::remote_ai_session( array() ) &&
+	Azin_Config::remote_ai_is_opencode( array( 'remote_ai_url' => 'https://opencode.ai/zen/go/v1' ) )
+);
+
+$ai_raw = array(
+	'brand'            => 'بازرگانی آذرین نیو پایپ ایران',
+	'customer_name'    => 'شرکت تست',
+	'customer_phone'   => '02188776655',
+	'currency'         => 'IRT',
+	'invoice_number'   => '0231-1405',
+	'date'             => '1405/02/22',
+	'items'            => array(
+		array(
+			'description'  => 'زانویی ۹۰ درجه ۶ اینچ درزدار',
+			'product_code' => 'NZ-EL-906',
+			'brand'        => 'آذین',
+			'size'         => '۶ اینچ',
+			'quantity'     => 4,
+			'unit'         => 'عدد',
+			'unit_price'   => 2650000,
+			'total'        => 10600000,
+			'needs_review' => false,
+		),
+		array(
+			'description' => 'ردیف بدون قیمت',
+			'quantity'    => 2,
+			'unit'        => 'عدد',
+		),
+	),
+	'subtotal'         => 27130000,
+	'discount'         => 1130000,
+	'discount_type'    => 'amount',
+	'tax_percent'      => 10,
+	'total'            => 28600000,
+	'payable'          => 28600000,
+	'warnings'         => array( 'ردیف دوم خوانا نبود.' ),
+	'confidence'       => 0.91,
+);
+$ai_norm = Azin_AI::normalize_result( $ai_raw );
+azin_check(
+	'normalize_result keeps product_code/brand and new totals fields',
+	'NZ-EL-906' === $ai_norm['items'][0]['product_code'] &&
+	'آذین' === $ai_norm['items'][0]['brand'] &&
+	'AZIN' !== $ai_norm['items'][0]['product_code'] &&
+	'بازرگانی آذرین نیو پایپ ایران' === $ai_norm['brand'] &&
+	27130000 === $ai_norm['subtotal'] &&
+	28600000 === $ai_norm['payable'] &&
+	'amount' === $ai_norm['discount_type'] &&
+	10.0 === $ai_norm['tax_percent'] &&
+	'IRT' === $ai_norm['currency']
+);
+azin_check(
+	'normalize_result flags missing price/quantity as needs_review and keeps warnings',
+	true === $ai_norm['items'][1]['needs_review'] &&
+	false === $ai_norm['items'][0]['needs_review'] &&
+	array( 'ردیف دوم خوانا نبود.' ) === $ai_norm['warnings']
+);
+$ai_norm_missing_qty = Azin_AI::normalize_result(
+	array(
+		'items' => array(
+			array( 'description' => 'کالای بدون تعداد', 'unit_price' => 1000 ),
+		),
+	)
+);
+azin_check(
+	'missing quantity/unit is defaulted but explicitly marked for review',
+	true === $ai_norm_missing_qty['items'][0]['needs_review'] &&
+	1 === $ai_norm_missing_qty['items'][0]['quantity']
+);
+
+$ai_grounded = Azin_AI::apply_grounding(
+	$ai_norm,
+	'کد NZ-EL-906 قیمت 2650000 جمع 27130000 مبلغ 28600000'
+);
+azin_check(
+	'grounding leaves found numbers/codes unflagged and keeps existing flags',
+	false === $ai_grounded['items'][0]['needs_review'] &&
+	true === $ai_grounded['items'][1]['needs_review'] &&
+	count( $ai_grounded['warnings'] ) === count( $ai_norm['warnings'] )
+);
+$ai_ungrounded = Azin_AI::apply_grounding(
+	$ai_norm,
+	'متن بدون هیچ کد یا مبلغ'
+);
+azin_check(
+	'grounding flags price/code missing from OCR instead of silently trusting',
+	true === $ai_ungrounded['items'][0]['needs_review'] &&
+	true === $ai_ungrounded['items'][1]['needs_review'] &&
+	count( $ai_ungrounded['warnings'] ) > count( $ai_norm['warnings'] )
+);
+$ai_irr = Azin_AI::apply_grounding(
+	array_merge( $ai_norm, array( 'currency' => 'IRR' ) ),
+	'کد NZ-EL-906 قیمت 2650000'
+);
+azin_check(
+	'IRR documents are flagged for currency review before printing Toman totals',
+	true === $ai_irr['items'][0]['needs_review'] &&
+	true === $ai_irr['items'][1]['needs_review'] &&
+	count( array_filter( $ai_irr['warnings'], static function ( $w ) { return false !== strpos( $w, 'ریال' ); } ) ) > 0
+);
+
+$ai_json = Azin_AI::decode_model_json( "```json\n{\"items\":[{\"description\":\"تست\"}]}\n```" );
+azin_check( 'decode_model_json tolerates markdown fences', is_array( $ai_json ) && isset( $ai_json['items'][0] ) );
+$ai_bad = Azin_AI::decode_model_json( 'not json at all' );
+azin_check( 'decode_model_json rejects non-JSON', null === $ai_bad );
 
 echo "\n== Distribution hygiene: no live Telegram chat id in plugin/dist ==\n";
 

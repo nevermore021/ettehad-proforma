@@ -1,0 +1,349 @@
+name: V3 Upgrade E2E
+
+# Proves the REAL in-app upgrade from the released v1.0.0 (build 2) to V3.0.0
+# (build 4) on an Android emulator:
+#   - builds two signed x86_64 release-signed TEST APKs: v1.0.0 from the tag
+#     (in a throwaway worktree with a test-only ABI patch) and V3.0.0 from this
+#     commit (opt-in -PazinTestAbis); production ABI config stays arm64-only;
+#   - both APKs are compiled with AZIN_API_BASE=http://127.0.0.1:8080/wp-json/azin/v1;
+#     the emulator reaches the local WordPress stack through `adb reverse`;
+#   - the V3 APK parts are served over public HTTPS: cloudflared quick tunnel
+#     to the local WP uploads (primary) or a TEMPORARY GitHub prerelease that
+#     is deleted in the script exit trap and in the always() cleanup step;
+#   - scripts/e2e/v3_upgrade_e2e.sh + v3_upgrade_ui.py drive the real release
+#     APKs through adb/UiAutomator: OTP login, v1's own update banner/sheet,
+#     real download, optional network interruption, Android's system package
+#     installer, package/version/signature checks, data persistence, V3 login
+#     persistence and the "up to date" state.
+# No live site (WPCC_KEY) is used and no production GitHub Release is created.
+#
+# Trigger (after this workflow is on the default branch):
+#   gh workflow run "V3 Upgrade E2E" --ref main
+#   gh workflow run "V3 Upgrade E2E" --ref main -f transport=github-release -f interrupt_download=false
+# or Actions -> "V3 Upgrade E2E" -> Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      transport:
+        description: 'Public HTTPS source for the V3 APK parts'
+        type: choice
+        options:
+          - auto
+          - cloudflared
+          - github-release
+        default: auto
+      interrupt_download:
+        description: 'Best-effort network cut mid-download (v1.0.0 has no resume; verifies error + retry)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v3-upgrade-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  V1_TAG: v1.0.0
+  V1_VERSION_NAME: 1.0.0
+  V1_BUILD: '2'
+  V3_VERSION_NAME: 3.0.0
+  V3_BUILD: '4'
+  AZIN_E2E_API_BASE: http://127.0.0.1:8080/wp-json/azin/v1
+  AZIN_E2E_OTP_URL: http://127.0.0.1:8080/wp-json/azin-e2e/v1/otp
+  AZIN_E2E_OTP_KEY: e2e-ci-only-key
+  AZIN_E2E_MOBILE: '09125550001'
+  AZIN_E2E_ARTIFACTS: ${{ github.workspace }}/evidence/upgrade-e2e
+  AZIN_E2E_RELEASE_TAG: e2e-upgrade-${{ github.run_id }}-${{ github.run_attempt }}
+  AZIN_E2E_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  upgrade-e2e:
+    name: Real v1.0.0 -> V3.0.0 in-app upgrade on x86_64 emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout (full history and tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Validate helper syntax, workflow YAML and v1.0.0 tag
+        run: |
+          set -euo pipefail
+          bash -n scripts/e2e/v3_upgrade_e2e.sh
+          python3 -m py_compile scripts/e2e/v3_upgrade_manifest.py scripts/e2e/v3_upgrade_ui.py scripts/e2e/v1_test_abi_patch.py
+          rm -rf scripts/e2e/__pycache__
+          python3 - <<'PY'
+          try:
+              import yaml
+          except Exception as exc:  # PyYAML is optional in-job; local validation covers it
+              print("PyYAML unavailable, skipping in-job YAML parse:", exc)
+          else:
+              with open(".github/workflows/v3-upgrade-e2e.yml", encoding="utf-8") as handle:
+                  data = yaml.safe_load(handle)
+              assert isinstance(data, dict) and "jobs" in data and "upgrade-e2e" in data["jobs"]
+              print("workflow YAML parsed; jobs:", ", ".join(data["jobs"]))
+          PY
+          # The audited release tag must still point at the same commit. The v1
+          # test build uses a throwaway worktree; tag history is never modified.
+          test "$(git rev-parse "refs/tags/${V1_TAG}^{commit}")" = "b663007d42bfbd134c655536638e0642502f8e4e"
+          echo "v1 tag ${V1_TAG} -> $(git rev-parse "refs/tags/${V1_TAG}^{commit}")"
+          echo "V3 ref: $(git rev-parse HEAD)"
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
+      - name: Install cloudflared (primary HTTPS tunnel helper)
+        run: |
+          set -euo pipefail
+          sudo curl -fsSL --retry 3 -o /usr/local/bin/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          sudo chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
+
+      - name: Decode ephemeral release signing material
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD ANDROID_KEY_ALIAS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required release-signing secret $name is not configured; refusing to build with a debug key."
+              exit 1
+            fi
+          done
+          umask 077
+          SIGN_DIR="$RUNNER_TEMP/azin-signing"
+          mkdir -p "$SIGN_DIR"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$SIGN_DIR/keystore.jks"
+          chmod 600 "$SIGN_DIR/keystore.jks"
+          echo "SIGN_KEYSTORE=$SIGN_DIR/keystore.jks" >> "$GITHUB_ENV"
+          echo "ephemeral release keystore decoded (secret values are never printed)"
+
+      - name: Build signed v1.0.0 (build 2) x86_64 test APK from tag
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          V1_SRC="$RUNNER_TEMP/azin-e2e-v1-src"
+          rm -rf "$V1_SRC"
+          git worktree add --detach "$V1_SRC" "refs/tags/${V1_TAG}"
+          # Test-only ABI patch, applied to the throwaway worktree only. It is
+          # EOL-agnostic because the v1.0.0 blob stores CRLF while main is LF.
+          python3 scripts/e2e/v1_test_abi_patch.py "$V1_SRC/app/android/app/build.gradle.kts"
+          test "$(git -C "$V1_SRC" rev-parse HEAD)" = "b663007d42bfbd134c655536638e0642502f8e4e"
+          # Sanity: only the throwaway worktree's build.gradle.kts changed.
+          test "$(git -C "$V1_SRC" status --porcelain | wc -l)" -eq 1
+          umask 077
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" "$SIGN_KEYSTORE" \
+            > "$V1_SRC/app/android/key.properties"
+          (
+            cd "$V1_SRC/app"
+            flutter pub get
+            # ORG_GRADLE_PROJECT_azinTestAbis is Gradle's env form of -PazinTestAbis.
+            ORG_GRADLE_PROJECT_azinTestAbis=x86_64 flutter build apk --release \
+              --target-platform android-x64 \
+              --build-name="${V1_VERSION_NAME}" --build-number="${V1_BUILD}" \
+              --dart-define=AZIN_API_BASE="${AZIN_E2E_API_BASE}"
+          )
+          mkdir -p "$RUNNER_TEMP/azin-e2e-apks"
+          cp "$V1_SRC/app/build/app/outputs/flutter-apk/app-release.apk" \
+            "$RUNNER_TEMP/azin-e2e-apks/v1.0.0-build2-x86_64-test.apk"
+          chmod 644 "$RUNNER_TEMP/azin-e2e-apks/v1.0.0-build2-x86_64-test.apk"
+          git worktree remove --force "$V1_SRC"
+          git worktree prune
+          echo "v1 test APK built: $(sha256sum "$RUNNER_TEMP/azin-e2e-apks/v1.0.0-build2-x86_64-test.apk")"
+
+      - name: Build signed V3.0.0 (build 4) x86_64 test APK from HEAD
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$GITHUB_WORKSPACE/app/android/key.properties"' EXIT
+          umask 077
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=%s\n' \
+            "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_PASSWORD" "$ANDROID_KEY_ALIAS" "$SIGN_KEYSTORE" \
+            > app/android/key.properties
+          (
+            cd app
+            flutter pub get
+            # Opt-in test-only ABI override; production/release workflows never
+            # set it and keep abiFilters=arm64-v8a + lib/x86_64 stripping.
+            ORG_GRADLE_PROJECT_azinTestAbis=x86_64 flutter build apk --release \
+              --target-platform android-x64 \
+              --build-name="${V3_VERSION_NAME}" --build-number="${V3_BUILD}" \
+              --dart-define=AZIN_API_BASE="${AZIN_E2E_API_BASE}"
+          )
+          mkdir -p "$RUNNER_TEMP/azin-e2e-apks"
+          cp app/build/app/outputs/flutter-apk/app-release.apk \
+            "$RUNNER_TEMP/azin-e2e-apks/v3.0.0-build4-x86_64-test.apk"
+          chmod 644 "$RUNNER_TEMP/azin-e2e-apks/v3.0.0-build4-x86_64-test.apk"
+          echo "V3 test APK built: $(sha256sum "$RUNNER_TEMP/azin-e2e-apks/v3.0.0-build4-x86_64-test.apk")"
+
+      - name: Verify test APK signatures, versions and x86_64 ABI
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APKSIGNER="$BT/apksigner"
+          AAPT2="$BT/aapt2"
+          test -x "$APKSIGNER"
+          test -x "$AAPT2"
+          OUT="$AZIN_E2E_ARTIFACTS/apks"
+          mkdir -p "$OUT"
+          V1="$RUNNER_TEMP/azin-e2e-apks/v1.0.0-build2-x86_64-test.apk"
+          V3="$RUNNER_TEMP/azin-e2e-apks/v3.0.0-build4-x86_64-test.apk"
+          "$APKSIGNER" verify --verbose --print-certs "$V1" > "$OUT/v1-apksigner.txt"
+          "$APKSIGNER" verify --verbose --print-certs "$V3" > "$OUT/v3-apksigner.txt"
+          grep -q '^Verifies$' "$OUT/v1-apksigner.txt"
+          grep -q '^Verifies$' "$OUT/v3-apksigner.txt"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' "$OUT/v1-apksigner.txt"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' "$OUT/v3-apksigner.txt"
+          V1_SIGNER="$(awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2}' "$OUT/v1-apksigner.txt" | tr -d '\r' | head -n 1)"
+          V3_SIGNER="$(awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2}' "$OUT/v3-apksigner.txt" | tr -d '\r' | head -n 1)"
+          test -n "$V1_SIGNER"
+          test "$V1_SIGNER" = "$V3_SIGNER"
+          echo "release signer SHA-256: $V1_SIGNER"
+          "$AAPT2" dump badging "$V1" > "$OUT/v1-badging.txt"
+          "$AAPT2" dump badging "$V3" > "$OUT/v3-badging.txt"
+          grep -q "^package: name='ir.mohsenfathiai.azin_proforma' versionCode='2' versionName='1.0.0'" "$OUT/v1-badging.txt"
+          grep -q "^package: name='ir.mohsenfathiai.azin_proforma' versionCode='4' versionName='3.0.0'" "$OUT/v3-badging.txt"
+          grep -q "^native-code: 'x86_64'" "$OUT/v1-badging.txt"
+          grep -q "^native-code: 'x86_64'" "$OUT/v3-badging.txt"
+          for apk in "$V1" "$V3"; do
+            entries="$OUT/$(basename "$apk" .apk)-entries.txt"
+            unzip -Z1 "$apk" > "$entries"
+            grep -q '^lib/x86_64/libflutter.so$' "$entries"
+            grep -q '^lib/x86_64/libapp.so$' "$entries"
+            if grep -q '^lib/arm64-v8a/' "$entries"; then
+              echo "::error::x86_64 test build unexpectedly contains arm64-v8a libraries"
+              exit 1
+            fi
+          done
+          (cd "$RUNNER_TEMP/azin-e2e-apks" && sha256sum *.apk > "$AZIN_E2E_ARTIFACTS/apks/SHA256SUMS.txt" && cat "$AZIN_E2E_ARTIFACTS/apks/SHA256SUMS.txt")
+
+      - name: Start local WordPress + MySQL (Apache)
+        run: docker compose -f scripts/e2e/compose.apache.yml up -d db wp
+
+      - name: Install WordPress, activate plugin, install CI-only OTP helper
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=scripts/e2e/compose.apache.yml
+          wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
+          for _ in $(seq 1 80); do
+            if wpcli core is-installed >/dev/null 2>&1; then break; fi
+            if wpcli core version >/dev/null 2>&1; then
+              wpcli core install --url=http://127.0.0.1:8080 --title="Azin E2E" \
+                --admin_user=admin --admin_password='E2eAdminPass!2026' \
+                --admin_email=admin@example.test --skip-email >/dev/null 2>&1 && break
+            fi
+            sleep 3
+          done
+          wpcli core is-installed
+          wpcli option update permalink_structure '/%postname%/' >/dev/null || true
+          wpcli rewrite flush --hard >/dev/null 2>&1 || true
+          wpcli plugin activate azin-proforma-api >/dev/null 2>&1 || true
+          wpcli plugin is-active azin-proforma-api
+          docker compose -f "$COMPOSE_FILE" exec -T wp bash -c 'mkdir -p /var/www/html/wp-content/mu-plugins /var/www/html/wp-content/uploads/azin-proforma'
+          docker compose -f "$COMPOSE_FILE" cp scripts/e2e/azin-e2e-otp.php wp:/var/www/html/wp-content/mu-plugins/azin-e2e-otp.php
+          code=""
+          for _ in $(seq 1 30); do
+            code=$(curl -sS -m 5 -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/wp-json/azin/v1/app/update?platform=android&version_code=2&abi=arm64-v8a' || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          test "$code" = "200"
+          curl -sS -m 10 'http://127.0.0.1:8080/wp-json/azin/v1/app/update?platform=android&version_code=2&abi=arm64-v8a' \
+            > "$AZIN_E2E_ARTIFACTS/logs/initial-update-response.json"
+          head -c 400 "$AZIN_E2E_ARTIFACTS/logs/initial-update-response.json"; echo
+          otp_probe=$(curl -sS -m 10 -H 'X-E2E-Key: e2e-ci-only-key' 'http://127.0.0.1:8080/wp-json/azin-e2e/v1/otp?mobile=09125550001')
+          echo "OTP helper probe before any request: $otp_probe"
+
+      - name: Run real v1 -> V3 in-app upgrade E2E on the Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          AZIN_V1_APK: ${{ runner.temp }}/azin-e2e-apks/v1.0.0-build2-x86_64-test.apk
+          AZIN_V3_APK: ${{ runner.temp }}/azin-e2e-apks/v3.0.0-build4-x86_64-test.apk
+          AZIN_E2E_TRANSPORT: ${{ inputs.transport || 'auto' }}
+          AZIN_E2E_INTERRUPT_DOWNLOAD: ${{ inputs.interrupt_download }}
+          GH_TOKEN: ${{ github.token }}
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash scripts/e2e/v3_upgrade_e2e.sh
+
+      - name: Collect WordPress stack logs
+        if: always()
+        run: |
+          mkdir -p "$AZIN_E2E_ARTIFACTS/logs"
+          docker compose -f scripts/e2e/compose.apache.yml logs --no-color --timestamps > "$AZIN_E2E_ARTIFACTS/logs/docker-compose.log" 2>&1 || true
+
+      - name: Upload upgrade E2E evidence (screenshots, UI dumps, logs, reports)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-upgrade-e2e-evidence
+          path: evidence/upgrade-e2e/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload signed x86_64 test APKs (v1.0.0+build2 and V3.0.0+build4)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-upgrade-e2e-test-apks
+          path: ${{ runner.temp }}/azin-e2e-apks/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Cleanup ephemeral signing material, temporary release and local stack
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          # Belt-and-braces: the E2E script's EXIT trap deletes the temporary
+          # prerelease too; this catches the case where the script was killed.
+          gh release delete "$AZIN_E2E_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag >/dev/null 2>&1 || true
+          docker compose -f scripts/e2e/compose.apache.yml down -v >/dev/null 2>&1 || true
+          git worktree remove --force "$RUNNER_TEMP/azin-e2e-v1-src" >/dev/null 2>&1 || true
+          git worktree prune >/dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/azin-signing" "$RUNNER_TEMP/azin-e2e-stage" "$RUNNER_TEMP/azin-e2e-v1-src"
+          rm -f app/android/key.properties
+          echo "cleanup complete"

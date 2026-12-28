@@ -94,7 +94,7 @@ class ScanService {
     if (imagePaths.isEmpty) {
       throw OcrException('تصویری برای پردازش انتخاب نشده است.');
     }
-    if (!_ocr.isReady) {
+    if (!_ocr.isReady && !remoteAiEnabled) {
       throw OcrException(
         'مدل OCR فارسی هنوز روی گوشی نصب نشده است. از بخش «مدلها» آن را دانلود کنید.',
         code: 'ocr_model_missing',
@@ -113,6 +113,30 @@ class ScanService {
     var processed = 0;
 
     for (var i = 0; i < imagePaths.length; i++) {
+      if (!_ocr.isReady) {
+        // The remote vision model can read the image directly; no local
+        // Tesseract data is required when the server-side provider is enabled.
+        onProgress?.call(
+          const ScanProgress('ارسال تصویر به سرویس هوش مصنوعی آنلاین', 2),
+        );
+        try {
+          final prepared = await _ocr.prepareForAi(imagePaths[i]);
+          aiImages.add(prepared.aiPath);
+          processed++;
+          continue;
+        } catch (_) {
+          warnings.add(
+            'تصویر ${fa(i + 1)} برای ارسال به سرویس آنلاین آماده نشد؛ لطفاً تصویر واضح‌تری انتخاب کنید.',
+          );
+          if (imagePaths.length == 1) {
+            throw OcrException(
+              'خواندن تصویر ممکن نشد. لطفاً تصویر JPG یا PNG واضح‌تری انتخاب کنید.',
+              code: 'decode_failed',
+            );
+          }
+          continue;
+        }
+      }
       onProgress?.call(
         ScanProgress(
           imagePaths.length > 1
@@ -164,10 +188,15 @@ class ScanService {
       lines: totalLines,
     );
     final rawText = texts.join('\n\n--- بخش بعدی ---\n\n');
+    if (texts.isEmpty && aiImages.isNotEmpty) {
+      warnings.add(
+        'مدل OCR محلی نصب نیست؛ تصویر مستقیماً برای تحلیل به هوش مصنوعی آنلاین ارسال شد.',
+      );
+    }
     return _finish(
       rawText: rawText,
       source: source,
-      ocrEngine: 'tesseract',
+      ocrEngine: texts.isEmpty ? 'remote-vision' : 'tesseract',
       quality: combinedQuality,
       aiImages: aiImages,
       brands: brands,
@@ -265,11 +294,16 @@ class ScanService {
     String? aiEngine;
     String? aiUnavailableReason;
 
-    if (result.needsAi) {
+    final remoteAllowed = remoteAiEnabled;
+    final imageAvailable = aiImages.isNotEmpty;
+    final mustAnalyze =
+        result.needsAi ||
+        (remoteAllowed && (imageAvailable || rawText.trim().isEmpty));
+    if (mustAnalyze) {
       aiAttempted = true;
-      final remoteAllowed = remoteAiEnabled;
       final localAllowed = _localAi.isAvailable && _models.autoFallbackEnabled;
-      if (remoteAllowed) {
+      if (remoteAllowed &&
+          (imageAvailable || result.needsAi || rawText.trim().isEmpty)) {
         onProgress?.call(
           const ScanProgress('تحلیل هوشمند سند با مدل آنلاین', 3),
         );
@@ -293,7 +327,7 @@ class ScanService {
         aiUnavailableReason ??= 'هوش مصنوعی آنلاین روی سایت فعال نیست.';
       }
 
-      if (!usedAi && localAllowed) {
+      if (!usedAi && result.needsAi && localAllowed) {
         onProgress?.call(
           const ScanProgress(
             'تحلیل هوشمند سند با مدل محلی (ممکن است چند دقیقه طول بکشد)',
@@ -316,7 +350,7 @@ class ScanService {
             'تحلیل مدل محلی نتیجه قابل‌اتکایی نداد؛ اطلاعات OCR برای بازبینی نمایش داده می‌شود.',
           );
         }
-      } else if (!usedAi && !localAllowed) {
+      } else if (!usedAi && result.needsAi && !localAllowed) {
         if (!_localAi.isAvailable) {
           aiUnavailableReason = 'مدل هوش مصنوعی محلی روی گوشی نصب نیست؛ از بخش «مدلها» دانلود کنید.';
         } else if (!_models.autoFallbackEnabled) {

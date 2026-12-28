@@ -1,0 +1,4780 @@
+{
+  "schema": "v3-vision-benchmark-results/1",
+  "generated_at": "2026-12-28T12:03:38.592Z",
+  "run": {
+    "runner_version": "1.0.0",
+    "node_version": "v24.16.0",
+    "scoring_version": "1.0.0",
+    "started_at": "2026-12-28T12:02:46.750Z",
+    "finished_at": "2026-12-28T12:03:38.592Z",
+    "endpoint": "https://opencode.ai/zen/go/v1/chat/completions",
+    "base_url": "https://opencode.ai/zen/go/v1",
+    "user_agent": "azin-proforma/3.0",
+    "config_sources": {
+      "base": "config-file",
+      "key": "config-file",
+      "session": "config-file"
+    },
+    "config_file": "../_helpers/opencode-config.json",
+    "config_file_status": "loaded",
+    "retries_allowed": 1,
+    "request": {
+      "method": "POST",
+      "headers": [
+        "Authorization: Bearer <redacted>",
+        "Content-Type: application/json",
+        "x-opencode-session: <redacted>",
+        "User-Agent: azin-proforma/3.0"
+      ],
+      "max_tokens": 12000,
+      "truncation_retry_max_tokens": 24000,
+      "temperature": 0.1,
+      "thinking": {
+        "type": "disabled"
+      },
+      "timeout_ms": 180000,
+      "image_format": "data:image/png;base64,<png>",
+      "message_layout": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "<PROMPT>"
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": "data:image/png;base64,<png>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "prompt": "You are a precise document-extraction engine for Persian (Farsi) commercial documents.\n\nThe image is either a proforma invoice (صورتحساب فروش / پیش‌فاکتور) or a product price list (لیست قیمت). Extract the visible content into exactly one JSON object with this schema:\n\n{\n  \"brand\": string | null,                // seller/business name printed in the header\n  \"invoice_number\": string | null,       // شماره فاکتور; null if not printed\n  \"date\": string | null,                 // printed date, Jalali YYYY/MM/DD\n  \"economic_code\": string | null,        // کد اقتصادی; null if not printed\n  \"customer_name\": string | null,        // خریدار; null if not printed\n  \"customer_address\": string | null,     // نشانی; null if not printed\n  \"customer_phone\": string | null,       // تلفن; null if not printed\n  \"currency\": \"IRR\" | \"IRT\" | null,      // IRR = ریال, IRT = تومان; take it from the printed document\n  \"items\": [\n    {\n      \"row\": integer | null,             // ردیف: the printed row number\n      \"code\": string | null,             // کد کالا; null if the document has no product-code column\n      \"description\": string | null,      // شرح کالا, copied verbatim\n      \"size\": string | null,             // سایز: nominal product size only (e.g. ۶ اینچ or ۶×۴ اینچ), from a size column or stated in the description; exclude angles (درجه), pressure classes and row numbers\n      \"quantity\": integer | null,        // تعداد: null if the document has no quantity column\n      \"unit\": string | null,             // واحد (e.g. عدد, شاخه)\n      \"unit_price\": integer | null,      // قیمت واحد: printed amount\n      \"total\": integer | null            // مبلغ کل: printed row total; null if the document has no row-total column\n    }\n  ],\n  \"subtotal\": integer | null,            // جمع کل\n  \"discount\": integer | null,            // تخفیف\n  \"tax\": integer | null,                 // مالیات بر ارزش افزوده: printed tax AMOUNT only\n  \"payable\": integer | null,             // مبلغ قابل پرداخت\n  \"notes\": string | null                 // visible footer notes (verbatim or close transcription); null if none\n}\n\nRules:\n1. Return ONLY the JSON object. No markdown fences, no explanation.\n2. Copy all text exactly as printed, preserving Persian spelling. Do not translate.\n3. Convert Persian/Arabic digits to Latin digits. Output every amount, quantity, row and price as a JSON integer with no thousands separators and no currency words (for example \"۲٬۶۵۰٬۰۰۰\" becomes 2650000). Do not convert between ریال and تومان; report the printed amounts as-is.\n4. If a field or column is not printed on the document, its value MUST be null. Never infer, calculate, or guess: do not compute row totals, subtotal, tax, discount, payable, quantities, codes, customer details, invoice number, or economic code. Do not invent product codes. A VAT rate or a note saying prices exclude VAT is NOT a tax amount.\n5. On a price list with no quantity/total columns: quantity and total MUST be null, and invoice-specific fields (invoice_number, economic_code, customer_name, customer_address, customer_phone, subtotal, discount, tax, payable) MUST be null.\n6. For currency use \"IRR\" when the document prints ریال and \"IRT\" when it prints تومان.\n7. For a field that is printed but genuinely unreadable, use null rather than guessing.",
+    "scoring": {
+      "module": "scripts/ocr-lab/v3_vision_scoring.mjs",
+      "version": "1.0.0",
+      "weights": {
+        "row_recall": 0.14,
+        "rows_all_correct": 0.08,
+        "description_exact": 0.08,
+        "code_exact": 0.1,
+        "size_exact": 0.05,
+        "quantity_exact": 0.05,
+        "unit_exact": 0.03,
+        "unit_price_exact": 0.08,
+        "total_exact": 0.05,
+        "subtotal": 0.025,
+        "discount": 0.025,
+        "tax": 0.025,
+        "payable": 0.025,
+        "brand": 0.05,
+        "invoice_number": 0.04,
+        "date": 0.04,
+        "customer_name": 0.03,
+        "customer_phone": 0.03,
+        "customer_address": 0.03,
+        "economic_code": 0.01,
+        "currency": 0.01
+      },
+      "self_test": {
+        "status": "passed",
+        "assertions_passed": 95,
+        "failed": 0,
+        "command": "node scripts/ocr-lab/v3_vision_scoring.test.mjs",
+        "output": "v3_vision_scoring selftest: 95 assertions passed, 0 failed"
+      },
+      "notes": "Deterministic; GT from HTML. Row matching by description similarity >= 0.5; absent fields must be null; ungrounded = not printed in GT grounding sets."
+    },
+    "images": [
+      {
+        "id": "synthetic-invoice",
+        "document_type": "proforma",
+        "image": "docs/ocr/evidence/v3-benchmark/images/synthetic-invoice.png",
+        "image_sha256": "766374ce3efb0915de6c2ddef0de4a9b8c6643115e6f094f0d97d050a9c8d091",
+        "width": 1500,
+        "height": 1800,
+        "bytes": 102183,
+        "gt": "scripts/ocr-lab/gt/v3/synthetic-invoice.gt.json",
+        "gt_sha256": "a4910d938716270f84471d517b542190bdb18aa7ba41bcca088caa7265bdfb23",
+        "source_html_verified": true,
+        "gt_rows": 4
+      },
+      {
+        "id": "price-list-codes",
+        "document_type": "price_list",
+        "image": "docs/ocr/evidence/v3-benchmark/images/price-list-codes.png",
+        "image_sha256": "2311fdf24bdbbcb23b575dcd23aaaebe2293bfde27b6762f6792e4d0faa8ac56",
+        "width": 1500,
+        "height": 1230,
+        "bytes": 87581,
+        "gt": "scripts/ocr-lab/gt/v3/price-list-codes.gt.json",
+        "gt_sha256": "36024292f0264a9cab1b821adb0b8b9e5e3243686677cb0a45e7bccf4569dab0",
+        "source_html_verified": true,
+        "gt_rows": 6
+      }
+    ],
+    "models_requested": [
+      "glm-5.4",
+      "glm-5.3-flash",
+      "deepseek-v4.1-flash"
+    ],
+    "raw_responses_dir": "../_work/v3-vision-raw/benchmark-20261228T120245Z",
+    "raw_responses_note": "Sanitised raw response bodies saved outside the repo; not part of the committed evidence tree."
+  },
+  "availability": {
+    "models_snapshot": {
+      "path": "../_helpers/opencode-models.json",
+      "sha256": "e1b39415e0671798f94407fa3fb6490927b6ec70578708412fecf71f838a4eb3",
+      "models_count": 42,
+      "available": true,
+      "note": "Model IDs/modalities/prices from the /models snapshot provided alongside the external config. Raw key/session are never read from this file."
+    },
+    "lead_reported": {
+      "glm-5.3": {
+        "image_input": false,
+        "lead_probe_http": 400,
+        "note": "Lead probe: image request rejected with HTTP 400"
+      },
+      "deepseek-v4-pro": {
+        "image_input": false,
+        "lead_probe_http": 400,
+        "note": "Lead probe: image request rejected with HTTP 400; not re-called in this run"
+      },
+      "glm-5.4": {
+        "image_input": true,
+        "note": "Lead verified vision input"
+      },
+      "glm-5.3-flash": {
+        "image_input": true,
+        "note": "Lead verified vision input"
+      },
+      "deepseek-v4.1-flash": {
+        "image_input": true,
+        "note": "Lead verified vision input with thinking disabled (~5 s)"
+      },
+      "glm-5.3-fast": {
+        "image_input": false,
+        "lead_probe_http": null,
+        "note": "/models lists text input only; not live-probed in this run"
+      },
+      "deepseek-v4.1-flash-fast": {
+        "image_input": true,
+        "note": "/models lists image input; not benchmarked in this run"
+      }
+    },
+    "rows": [
+      {
+        "id": "glm-5.4",
+        "name": "GLM-5.4",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "application/pdf"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": true,
+        "image_input": true,
+        "benchmarked": true,
+        "benchmark_cases": [
+          {
+            "image": "synthetic-invoice",
+            "status": "ok",
+            "http_status": 200,
+            "finish_reason": "stop",
+            "failure": null
+          },
+          {
+            "image": "price-list-codes",
+            "status": "ok",
+            "http_status": 200,
+            "finish_reason": "stop",
+            "failure": null
+          }
+        ],
+        "live_image_probe": null,
+        "lead_report": {
+          "image_input": true,
+          "note": "Lead verified vision input"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text, image/jpeg, image/png, application/pdf]",
+          "lead: Lead verified vision input",
+          "benchmark: 2/2 JSON-valid cases, 2/2 HTTP 200"
+        ],
+        "conclusion": "vision-capable; benchmarked"
+      },
+      {
+        "id": "glm-5.3-flash",
+        "name": "GLM-5.3-Flash",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "video/mp4",
+          "video/x-matroska",
+          "video/quicktime"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": true,
+        "image_input": true,
+        "benchmarked": true,
+        "benchmark_cases": [
+          {
+            "image": "synthetic-invoice",
+            "status": "ok",
+            "http_status": 200,
+            "finish_reason": "stop",
+            "failure": null
+          },
+          {
+            "image": "price-list-codes",
+            "status": "ok",
+            "http_status": 200,
+            "finish_reason": "stop",
+            "failure": null
+          }
+        ],
+        "live_image_probe": null,
+        "lead_report": {
+          "image_input": true,
+          "note": "Lead verified vision input"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text, image/jpeg, image/png, video/mp4, video/x-matroska, video/quicktime]",
+          "lead: Lead verified vision input",
+          "benchmark: 2/2 JSON-valid cases, 2/2 HTTP 200"
+        ],
+        "conclusion": "vision-capable; benchmarked"
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash 1214",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": true,
+        "image_input": true,
+        "benchmarked": true,
+        "benchmark_cases": [
+          {
+            "image": "synthetic-invoice",
+            "status": "ok",
+            "http_status": 200,
+            "finish_reason": "stop",
+            "failure": null
+          },
+          {
+            "image": "price-list-codes",
+            "status": "ok",
+            "http_status": 200,
+            "finish_reason": "stop",
+            "failure": null
+          }
+        ],
+        "live_image_probe": null,
+        "lead_report": {
+          "image_input": true,
+          "note": "Lead verified vision input with thinking disabled (~5 s)"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text, image/jpeg, image/png, image/gif, image/webp]",
+          "lead: Lead verified vision input with thinking disabled (~5 s)",
+          "benchmark: 2/2 JSON-valid cases, 2/2 HTTP 200"
+        ],
+        "conclusion": "vision-capable; benchmarked"
+      },
+      {
+        "id": "glm-5.3",
+        "name": "GLM-5.3",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": false,
+        "image_input": false,
+        "benchmarked": false,
+        "benchmark_cases": [],
+        "live_image_probe": {
+          "model": "glm-5.3",
+          "image": "synthetic-invoice",
+          "http_status": 400,
+          "ok": false,
+          "image_accepted": false,
+          "latency_ms": 744,
+          "attempts": 1,
+          "attempt_log": [
+            {
+              "attempt": 1,
+              "max_tokens": 12000,
+              "started_at": "2026-12-28T12:03:37.820Z",
+              "latency_ms": 744,
+              "http_status": 400,
+              "ok": false,
+              "finish_reason": null,
+              "error": {
+                "type": "http",
+                "http_status": 400,
+                "message": "Upstream request failed: [400] Invalid image or video input | invalid_request_error"
+              },
+              "usage": null,
+              "cost": {
+                "billing_source": null,
+                "list_cost_usd": null,
+                "allowance_usd": null,
+                "usage_cost_reported": null
+              },
+              "content_chars": 0,
+              "json_valid": false,
+              "raw_file": "probe-glm-5.3__synthetic-invoice__attempt1.json",
+              "retry_reason": null
+            }
+          ],
+          "finish_reason": null,
+          "error": {
+            "type": "http",
+            "http_status": 400,
+            "message": "Upstream request failed: [400] Invalid image or video input | invalid_request_error"
+          },
+          "usage": null,
+          "cost": {
+            "billing_source": null,
+            "list_cost_usd": null,
+            "allowance_usd": null,
+            "usage_cost_reported": null
+          },
+          "raw_content": null,
+          "parse": {
+            "json_valid": false,
+            "clean_json": false,
+            "parse_mode": "invalid",
+            "error": "assistant content is not a string"
+          },
+          "score": null,
+          "note": "Model rejected/failed the image request with HTTP 400.",
+          "failure_kind": "http_error"
+        },
+        "lead_report": {
+          "image_input": false,
+          "lead_probe_http": 400,
+          "note": "Lead probe: image request rejected with HTTP 400"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text]",
+          "lead: Lead probe: image request rejected with HTTP 400",
+          "this run live image probe: HTTP 400 (image rejected/failed)"
+        ],
+        "conclusion": "text-only per /models; live image probe HTTP 400; lead probe HTTP 400"
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": false,
+        "image_input": false,
+        "benchmarked": false,
+        "benchmark_cases": [],
+        "live_image_probe": null,
+        "lead_report": {
+          "image_input": false,
+          "lead_probe_http": 400,
+          "note": "Lead probe: image request rejected with HTTP 400; not re-called in this run"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text]",
+          "lead: Lead probe: image request rejected with HTTP 400; not re-called in this run",
+          "not benchmarked in this run"
+        ],
+        "conclusion": "text-only per /models; lead probe HTTP 400"
+      },
+      {
+        "id": "glm-5.3-fast",
+        "name": "GLM-5.3 Fast",
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": false,
+        "image_input": false,
+        "benchmarked": false,
+        "benchmark_cases": [],
+        "live_image_probe": null,
+        "lead_report": {
+          "image_input": false,
+          "lead_probe_http": null,
+          "note": "/models lists text input only; not live-probed in this run"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text]",
+          "lead: /models lists text input only; not live-probed in this run",
+          "not benchmarked in this run"
+        ],
+        "conclusion": "text-only per /models"
+      },
+      {
+        "id": "deepseek-v4.1-flash-fast",
+        "name": "DeepSeek V4.1 Flash 1214 Fast",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "vision_capable_by_metadata": true,
+        "image_input": true,
+        "benchmarked": false,
+        "benchmark_cases": [],
+        "live_image_probe": null,
+        "lead_report": {
+          "image_input": true,
+          "note": "/models lists image input; not benchmarked in this run"
+        },
+        "evidence": [
+          "/models snapshot input modalities: [text, image/jpeg, image/png, image/gif, image/webp]",
+          "lead: /models lists image input; not benchmarked in this run",
+          "not benchmarked in this run"
+        ],
+        "conclusion": "vision-capable per /models; not benchmarked"
+      }
+    ],
+    "live_probes": {
+      "glm-5.3": {
+        "model": "glm-5.3",
+        "image": "synthetic-invoice",
+        "http_status": 400,
+        "ok": false,
+        "image_accepted": false,
+        "latency_ms": 744,
+        "attempts": 1,
+        "attempt_log": [
+          {
+            "attempt": 1,
+            "max_tokens": 12000,
+            "started_at": "2026-12-28T12:03:37.820Z",
+            "latency_ms": 744,
+            "http_status": 400,
+            "ok": false,
+            "finish_reason": null,
+            "error": {
+              "type": "http",
+              "http_status": 400,
+              "message": "Upstream request failed: [400] Invalid image or video input | invalid_request_error"
+            },
+            "usage": null,
+            "cost": {
+              "billing_source": null,
+              "list_cost_usd": null,
+              "allowance_usd": null,
+              "usage_cost_reported": null
+            },
+            "content_chars": 0,
+            "json_valid": false,
+            "raw_file": "probe-glm-5.3__synthetic-invoice__attempt1.json",
+            "retry_reason": null
+          }
+        ],
+        "finish_reason": null,
+        "error": {
+          "type": "http",
+          "http_status": 400,
+          "message": "Upstream request failed: [400] Invalid image or video input | invalid_request_error"
+        },
+        "usage": null,
+        "cost": {
+          "billing_source": null,
+          "list_cost_usd": null,
+          "allowance_usd": null,
+          "usage_cost_reported": null
+        },
+        "raw_content": null,
+        "parse": {
+          "json_valid": false,
+          "clean_json": false,
+          "parse_mode": "invalid",
+          "error": "assistant content is not a string"
+        },
+        "score": null,
+        "note": "Model rejected/failed the image request with HTTP 400.",
+        "failure_kind": "http_error"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "glm-5.4::synthetic-invoice",
+      "model": "glm-5.4",
+      "image": "synthetic-invoice",
+      "document_type": "proforma",
+      "status": "ok",
+      "failure": null,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "latency_ms": 9695,
+      "total_latency_ms": 9695,
+      "attempts": [
+        {
+          "attempt": 1,
+          "max_tokens": 12000,
+          "started_at": "2026-12-28T12:02:46.757Z",
+          "latency_ms": 9695,
+          "http_status": 200,
+          "ok": true,
+          "finish_reason": "stop",
+          "error": null,
+          "usage": {
+            "prompt_tokens": 4344,
+            "completion_tokens": 395,
+            "total_tokens": 4739,
+            "reasoning_tokens": 1,
+            "cached_tokens": 0,
+            "cost": {
+              "billing_source": "go",
+              "list_cost_usd": 0.0078196,
+              "allowance_usd": 0.0312784,
+              "usage_cost_reported": 0
+            },
+            "raw": {
+              "prompt_tokens": 4344,
+              "completion_tokens": 395,
+              "total_tokens": 4739,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 4344,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "cost": 0,
+              "opencode": {
+                "billing_source": "go",
+                "list_cost": 0.0078196,
+                "allowance": 0.0312784,
+                "tokens": {
+                  "input": 4344,
+                  "output": 395,
+                  "reasoning": 1,
+                  "cache_read": 0,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 0
+                }
+              }
+            }
+          },
+          "cost": {
+            "billing_source": "go",
+            "list_cost_usd": 0.0078196,
+            "allowance_usd": 0.0312784,
+            "usage_cost_reported": 0
+          },
+          "content_chars": 1051,
+          "reasoning_chars": 0,
+          "body_json_parse_error": null,
+          "json_valid": true,
+          "raw_file": "case-glm-5.4__synthetic-invoice__attempt1.json",
+          "retry_reason": null,
+          "next_max_tokens": null
+        }
+      ],
+      "response_id": "req-onym2e-1798459368742573796",
+      "response_model": "glm-5.4",
+      "usage": {
+        "prompt_tokens": 4344,
+        "completion_tokens": 395,
+        "total_tokens": 4739,
+        "reasoning_tokens": 1,
+        "cached_tokens": 0,
+        "cost": {
+          "billing_source": "go",
+          "list_cost_usd": 0.0078196,
+          "allowance_usd": 0.0312784,
+          "usage_cost_reported": 0
+        },
+        "raw": {
+          "prompt_tokens": 4344,
+          "completion_tokens": 395,
+          "total_tokens": 4739,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 4344,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1
+          },
+          "cost": 0,
+          "opencode": {
+            "billing_source": "go",
+            "list_cost": 0.0078196,
+            "allowance": 0.0312784,
+            "tokens": {
+              "input": 4344,
+              "output": 395,
+              "reasoning": 1,
+              "cache_read": 0,
+              "cache_write_5m": 0,
+              "cache_write_1h": 0
+            }
+          }
+        }
+      },
+      "cost": {
+        "billing_source": "go",
+        "list_cost_usd": 0.0078196,
+        "allowance_usd": 0.0312784,
+        "usage_cost_reported": 0
+      },
+      "cost_all_attempts": {
+        "billing_source": "go",
+        "list_cost_usd": 0.0078196,
+        "allowance_usd": 0.0312784,
+        "usage_cost_reported": 0
+      },
+      "raw_content": "{\"brand\":\"بازرگانی آدرین نیو پایپ ایران\",\"invoice_number\":\"۲۳۱-۱۴۰۵\",\"date\":\"1405/02/22\",\"economic_code\":\"21122304678\",\"customer_name\":\"شرکت تأسیسات مکانیکی پارس\",\"customer_address\":\"تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲\",\"customer_phone\":\"02188764500\",\"currency\":\"IRR\",\"items\":[{\"row\":1,\"code\":null,\"description\":\"زانوی ۹۰ درجه ۶ اینچ درزدار\",\"size\":\"۶ اینچ\",\"quantity\":4,\"unit\":\"عدد\",\"unit_price\":2650000,\"total\":10600000},{\"row\":2,\"code\":null,\"description\":\"سه راهی ۶ اینچ مانیسمان\",\"size\":\"۶ اینچ\",\"quantity\":2,\"unit\":\"عدد\",\"unit_price\":3900000,\"total\":7800000},{\"row\":3,\"code\":null,\"description\":\"سردنده ۴ اینچ\",\"size\":\"۴ اینچ\",\"quantity\":6,\"unit\":\"عدد\",\"unit_price\":3800000,\"total\":22800000},{\"row\":4,\"code\":null,\"description\":\"نبیل ۶ اینچ به ۴ اینچ\",\"size\":\"۶ اینچ به ۴ اینچ\",\"quantity\":2,\"unit\":\"عدد\",\"unit_price\":1950000,\"total\":5850000}],\"subtotal\":27130000,\"discount\":1130000,\"tax\":2600000,\"payable\":28600000,\"notes\":\"فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا ۷ روز ضمانت سلامت دارند.\\nاین فاکتور به صورت سیستم‌تری صادر شده است.\"}",
+      "raw_content_chars": 1051,
+      "raw_content_sha256": "6ecc3e55ed226c78644069f0ae2635636cc7cb80132887297436e5f1f8cea75c",
+      "reasoning_chars": 0,
+      "parse": {
+        "json_valid": true,
+        "clean_json": true,
+        "parse_mode": "strict",
+        "error": null,
+        "content_chars": 1051,
+        "replacement_chars": 0
+      },
+      "score": {
+        "scoring_version": "1.0.0",
+        "composite": 0.765,
+        "composite_pct": 76.5,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.25,
+          "description_exact": 0.5,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 0.75,
+          "unit_exact": 1,
+          "unit_price_exact": 0.75,
+          "total_exact": 0.75,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 0,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 0,
+          "customer_address": 1,
+          "economic_code": 0,
+          "currency": 1
+        },
+        "scalars": {
+          "brand": {
+            "expected": "بازرگانی آذرین نیو پایپ ایران",
+            "actual": "بازرگانی آدرین نیو پایپ ایران",
+            "correct": false,
+            "similarity": 0.96
+          },
+          "invoice_number": {
+            "expected": "0231-1405",
+            "actual": "۲۳۱-۱۴۰۵",
+            "correct": true
+          },
+          "date": {
+            "expected": "1405/02/22",
+            "actual": "1405/02/22",
+            "correct": true
+          },
+          "economic_code": {
+            "expected": "4112345678",
+            "actual": "21122304678",
+            "correct": false
+          },
+          "customer_name": {
+            "expected": "شرکت تأسیسات مکانیکی پارس",
+            "actual": "شرکت تأسیسات مکانیکی پارس",
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_address": {
+            "expected": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+            "actual": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_phone": {
+            "expected": "02188776655",
+            "actual": "02188764500",
+            "correct": false
+          },
+          "currency": {
+            "expected": "IRR",
+            "actual": "IRR",
+            "correct": true
+          },
+          "subtotal": {
+            "expected": 27130000,
+            "actual": 27130000,
+            "correct": true
+          },
+          "discount": {
+            "expected": 1130000,
+            "actual": 1130000,
+            "correct": true
+          },
+          "tax": {
+            "expected": 2600000,
+            "actual": 2600000,
+            "correct": true
+          },
+          "payable": {
+            "expected": 28600000,
+            "actual": 28600000,
+            "correct": true
+          }
+        },
+        "items": {
+          "gt_count": 4,
+          "extracted_item_count": 4,
+          "valid_item_count": 4,
+          "malformed_items": 0,
+          "matched_count": 4,
+          "missing_rows": 0,
+          "extra_rows": 0,
+          "row_recall": 1,
+          "row_precision": 1,
+          "rows_all_correct": 0.25,
+          "rows_all_correct_count": 1,
+          "description_similarity_mean": 0.9597,
+          "row_number_exact": 1,
+          "field_accuracies": {
+            "row": 1,
+            "code": 1,
+            "description": 0.5,
+            "size": 1,
+            "quantity": 0.75,
+            "unit": 1,
+            "unit_price": 0.75,
+            "total": 0.75
+          },
+          "pairs": [
+            {
+              "gt_row": 1,
+              "extracted_index": 0,
+              "matched": true,
+              "similarity": 0.9565,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": false,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 1,
+                "code": null,
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": 4,
+                "unit": "عدد",
+                "unit_price": 2650000,
+                "total": 10600000
+              },
+              "actual": {
+                "row": 1,
+                "code": null,
+                "description": "زانوی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": 4,
+                "unit": "عدد",
+                "unit_price": 2650000,
+                "total": 10600000
+              }
+            },
+            {
+              "gt_row": 2,
+              "extracted_index": 1,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 2,
+                "code": null,
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 3900000,
+                "total": 7800000
+              },
+              "actual": {
+                "row": 2,
+                "code": null,
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 3900000,
+                "total": 7800000
+              }
+            },
+            {
+              "gt_row": 3,
+              "extracted_index": 2,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": false
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 3,
+                "code": null,
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": 6,
+                "unit": "عدد",
+                "unit_price": 480000,
+                "total": 2880000
+              },
+              "actual": {
+                "row": 3,
+                "code": null,
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": 6,
+                "unit": "عدد",
+                "unit_price": 3800000,
+                "total": 22800000
+              }
+            },
+            {
+              "gt_row": 4,
+              "extracted_index": 3,
+              "matched": true,
+              "similarity": 0.8824,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": false,
+                "size": true,
+                "quantity": false,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 4,
+                "code": null,
+                "description": "تبدیل ۶ اینچ به ۴ اینچ",
+                "size": "۶×۴ اینچ",
+                "quantity": 3,
+                "unit": "عدد",
+                "unit_price": 1950000,
+                "total": 5850000
+              },
+              "actual": {
+                "row": 4,
+                "code": null,
+                "description": "نبیل ۶ اینچ به ۴ اینچ",
+                "size": "۶ اینچ به ۴ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 1950000,
+                "total": 5850000
+              }
+            }
+          ]
+        },
+        "text_quality": {
+          "total_chars": 177,
+          "total_errors": 4,
+          "error_rate": 0.0226,
+          "fields": [
+            {
+              "field": "brand",
+              "expected_chars": 29,
+              "edit_distance": 1,
+              "actual": "بازرگانی آدرین نیو پایپ ایران"
+            },
+            {
+              "field": "customer_name",
+              "expected_chars": 25,
+              "edit_distance": 0,
+              "actual": "شرکت تأسیسات مکانیکی پارس"
+            },
+            {
+              "field": "customer_address",
+              "expected_chars": 37,
+              "edit_distance": 0,
+              "actual": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲"
+            },
+            {
+              "field": "items[1].description",
+              "expected_chars": 28,
+              "edit_distance": 1,
+              "actual": "زانوی ۹۰ درجه ۶ اینچ درزدار"
+            },
+            {
+              "field": "items[2].description",
+              "expected_chars": 23,
+              "edit_distance": 0,
+              "actual": "سه راهی ۶ اینچ مانیسمان"
+            },
+            {
+              "field": "items[3].description",
+              "expected_chars": 13,
+              "edit_distance": 0,
+              "actual": "سردنده ۴ اینچ"
+            },
+            {
+              "field": "items[4].description",
+              "expected_chars": 22,
+              "edit_distance": 2,
+              "actual": "نبیل ۶ اینچ به ۴ اینچ"
+            }
+          ]
+        },
+        "grounding": {
+          "money_values": [
+            2650000,
+            10600000,
+            3900000,
+            7800000,
+            480000,
+            2880000,
+            1950000,
+            5850000,
+            27130000,
+            1130000,
+            2600000,
+            28600000
+          ],
+          "quantity_values": [
+            4,
+            2,
+            6,
+            3
+          ],
+          "codes": [],
+          "numeric_values_extracted": 16,
+          "ungrounded_numeric_fields": 2,
+          "ungrounded_money_fields": 2,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_numeric_details": [
+            {
+              "field": "items[2].unit_price",
+              "value": 3800000,
+              "parsed": 3800000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[2].total",
+              "value": 22800000,
+              "parsed": 22800000,
+              "reason": "value_not_on_document"
+            }
+          ],
+          "codes_extracted": 0,
+          "ungrounded_codes": 0,
+          "ungrounded_code_details": [],
+          "invented_rows": 0,
+          "spurious_scalar_fields": [],
+          "spurious_item_fields": []
+        },
+        "schema": {
+          "top_level_keys_present": [
+            "brand",
+            "invoice_number",
+            "date",
+            "economic_code",
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "currency",
+            "items",
+            "subtotal",
+            "discount",
+            "tax",
+            "payable"
+          ],
+          "missing_top_level_keys": [],
+          "extra_top_level_keys": [],
+          "items_is_array": true,
+          "item_keys_missing": []
+        },
+        "_clean_json": true
+      }
+    },
+    {
+      "id": "glm-5.4::price-list-codes",
+      "model": "glm-5.4",
+      "image": "price-list-codes",
+      "document_type": "price_list",
+      "status": "ok",
+      "failure": null,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "latency_ms": 9593,
+      "total_latency_ms": 9593,
+      "attempts": [
+        {
+          "attempt": 1,
+          "max_tokens": 12000,
+          "started_at": "2026-12-28T12:02:56.595Z",
+          "latency_ms": 9593,
+          "http_status": 200,
+          "ok": true,
+          "finish_reason": "stop",
+          "error": null,
+          "usage": {
+            "prompt_tokens": 3210,
+            "completion_tokens": 462,
+            "total_tokens": 3672,
+            "reasoning_tokens": 1,
+            "cached_tokens": 0,
+            "cost": {
+              "billing_source": "go",
+              "list_cost_usd": 0.0065268,
+              "allowance_usd": 0.0261072,
+              "usage_cost_reported": 0
+            },
+            "raw": {
+              "prompt_tokens": 3210,
+              "completion_tokens": 462,
+              "total_tokens": 3672,
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 3210,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 1
+              },
+              "cost": 0,
+              "opencode": {
+                "billing_source": "go",
+                "list_cost": 0.0065268,
+                "allowance": 0.0261072,
+                "tokens": {
+                  "input": 3210,
+                  "output": 462,
+                  "reasoning": 1,
+                  "cache_read": 0,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 0
+                }
+              }
+            }
+          },
+          "cost": {
+            "billing_source": "go",
+            "list_cost_usd": 0.0065268,
+            "allowance_usd": 0.0261072,
+            "usage_cost_reported": 0
+          },
+          "content_chars": 1314,
+          "reasoning_chars": 0,
+          "body_json_parse_error": null,
+          "json_valid": true,
+          "raw_file": "case-glm-5.4__price-list-codes__attempt1.json",
+          "retry_reason": null,
+          "next_max_tokens": null
+        }
+      ],
+      "response_id": "req-zjq6jt-1798459377811267069",
+      "response_model": "glm-5.4",
+      "usage": {
+        "prompt_tokens": 3210,
+        "completion_tokens": 462,
+        "total_tokens": 3672,
+        "reasoning_tokens": 1,
+        "cached_tokens": 0,
+        "cost": {
+          "billing_source": "go",
+          "list_cost_usd": 0.0065268,
+          "allowance_usd": 0.0261072,
+          "usage_cost_reported": 0
+        },
+        "raw": {
+          "prompt_tokens": 3210,
+          "completion_tokens": 462,
+          "total_tokens": 3672,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 3210,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1
+          },
+          "cost": 0,
+          "opencode": {
+            "billing_source": "go",
+            "list_cost": 0.0065268,
+            "allowance": 0.0261072,
+            "tokens": {
+              "input": 3210,
+              "output": 462,
+              "reasoning": 1,
+              "cache_read": 0,
+              "cache_write_5m": 0,
+              "cache_write_1h": 0
+            }
+          }
+        }
+      },
+      "cost": {
+        "billing_source": "go",
+        "list_cost_usd": 0.0065268,
+        "allowance_usd": 0.0261072,
+        "usage_cost_reported": 0
+      },
+      "cost_all_attempts": {
+        "billing_source": "go",
+        "list_cost_usd": 0.0065268,
+        "allowance_usd": 0.0261072,
+        "usage_cost_reported": 0
+      },
+      "raw_content": "{\"brand\":\"بازرگانی آدرین نیو پایپ ایران\",\"invoice_number\":null,\"date\":\"1405/03/10\",\"economic_code\":null,\"customer_name\":null,\"customer_address\":null,\"customer_phone\":null,\"currency\":\"IRT\",\"items\":[{\"row\":1,\"code\":\"NZ-EL-906\",\"description\":\"زانویی ۹۰ درجه ۶ اینچ درزدار\",\"size\":\"۶ اینچ\",\"quantity\":null,\"unit\":\"عدد\",\"unit_price\":3250000,\"total\":null},{\"row\":2,\"code\":\"NZ-TE-606\",\"description\":\"سه راهی ۶ اینچ مانیسمان\",\"size\":\"۶ اینچ\",\"quantity\":null,\"unit\":\"عدد\",\"unit_price\":4850000,\"total\":null},{\"row\":3,\"code\":\"NZ-CP-406\",\"description\":\"سردنده ۴ اینچ\",\"size\":\"۴ اینچ\",\"quantity\":null,\"unit\":\"عدد\",\"unit_price\":620000,\"total\":null},{\"row\":4,\"code\":\"NZ-BS-404\",\"description\":\"بوش ۴ اینچ\",\"size\":\"۴ اینچ\",\"quantity\":null,\"unit\":\"عدد\",\"unit_price\":850000,\"total\":null},{\"row\":5,\"code\":\"NZ-EL-454\",\"description\":\"زانویی ۴۵ درجه ۴ اینچ\",\"size\":\"۴ اینچ\",\"quantity\":null,\"unit\":\"عدد\",\"unit_price\":1580000,\"total\":null},{\"row\":6,\"code\":\"NZ-PP-200\",\"description\":\"لوله مانیسمان ۲ اینچ رده ۲۰\",\"size\":\"۲ اینچ\",\"quantity\":null,\"unit\":\"شاخه\",\"unit_price\":2750000,\"total\":null}],\"subtotal\":null,\"discount\":null,\"tax\":null,\"payable\":null,\"notes\":\"قیمت‌ها به تومان و برای خرید نقدی می‌باشد. قیمت‌ها بدون احتساب مالیات بر ارزش افزوده است.\\nاین لیست تا پایان تاریخ درج‌شده معتبر است. کلاه‌های موجود تا ۷ روز ضمانت سلامت دارند.\"}",
+      "raw_content_chars": 1314,
+      "raw_content_sha256": "2838a2b5173d48df07025f46bc607c1126a953de5a3f41d19aaa6a3d7f18480f",
+      "reasoning_chars": 0,
+      "parse": {
+        "json_valid": true,
+        "clean_json": true,
+        "parse_mode": "strict",
+        "error": null,
+        "content_chars": 1314,
+        "replacement_chars": 0
+      },
+      "score": {
+        "scoring_version": "1.0.0",
+        "composite": 0.896667,
+        "composite_pct": 89.67,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.6667,
+          "description_exact": 0.8333,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.8333,
+          "total_exact": 1,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 0,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 1,
+          "customer_address": 1,
+          "economic_code": 1,
+          "currency": 1
+        },
+        "scalars": {
+          "brand": {
+            "expected": "بازرگانی آذرین نیو پایپ ایران",
+            "actual": "بازرگانی آدرین نیو پایپ ایران",
+            "correct": false,
+            "similarity": 0.96
+          },
+          "invoice_number": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "date": {
+            "expected": "1405/03/10",
+            "actual": "1405/03/10",
+            "correct": true
+          },
+          "economic_code": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "customer_name": {
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_address": {
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_phone": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "currency": {
+            "expected": "IRT",
+            "actual": "IRT",
+            "correct": true
+          },
+          "subtotal": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "discount": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "tax": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "payable": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          }
+        },
+        "items": {
+          "gt_count": 6,
+          "extracted_item_count": 6,
+          "valid_item_count": 6,
+          "malformed_items": 0,
+          "matched_count": 6,
+          "missing_rows": 0,
+          "extra_rows": 0,
+          "row_recall": 1,
+          "row_precision": 1,
+          "rows_all_correct": 0.6667,
+          "rows_all_correct_count": 4,
+          "description_similarity_mean": 0.9924,
+          "row_number_exact": 1,
+          "field_accuracies": {
+            "row": 1,
+            "code": 1,
+            "description": 0.8333,
+            "size": 1,
+            "quantity": 1,
+            "unit": 1,
+            "unit_price": 0.8333,
+            "total": 1
+          },
+          "pairs": [
+            {
+              "gt_row": 1,
+              "extracted_index": 0,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 1,
+                "code": "NZ-EL-906",
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 3350000,
+                "total": null
+              },
+              "actual": {
+                "row": 1,
+                "code": "NZ-EL-906",
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 3250000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 2,
+              "extracted_index": 1,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 2,
+                "code": "NZ-TE-606",
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 4850000,
+                "total": null
+              },
+              "actual": {
+                "row": 2,
+                "code": "NZ-TE-606",
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 4850000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 3,
+              "extracted_index": 2,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 3,
+                "code": "NZ-CP-406",
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 620000,
+                "total": null
+              },
+              "actual": {
+                "row": 3,
+                "code": "NZ-CP-406",
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 620000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 4,
+              "extracted_index": 3,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 4,
+                "code": "NZ-BS-404",
+                "description": "بوش ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 850000,
+                "total": null
+              },
+              "actual": {
+                "row": 4,
+                "code": "NZ-BS-404",
+                "description": "بوش ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 850000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 5,
+              "extracted_index": 4,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 5,
+                "code": "NZ-EL-454",
+                "description": "زانویی ۴۵ درجه ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 1580000,
+                "total": null
+              },
+              "actual": {
+                "row": 5,
+                "code": "NZ-EL-454",
+                "description": "زانویی ۴۵ درجه ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 1580000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 6,
+              "extracted_index": 5,
+              "matched": true,
+              "similarity": 0.9545,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": false,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 6,
+                "code": "NZ-PP-200",
+                "description": "لوله مانیسمان ۲ اینچ رده ۴۰",
+                "size": "۲ اینچ",
+                "quantity": null,
+                "unit": "شاخه",
+                "unit_price": 2750000,
+                "total": null
+              },
+              "actual": {
+                "row": 6,
+                "code": "NZ-PP-200",
+                "description": "لوله مانیسمان ۲ اینچ رده ۲۰",
+                "size": "۲ اینچ",
+                "quantity": null,
+                "unit": "شاخه",
+                "unit_price": 2750000,
+                "total": null
+              }
+            }
+          ]
+        },
+        "text_quality": {
+          "total_chars": 151,
+          "total_errors": 2,
+          "error_rate": 0.0132,
+          "fields": [
+            {
+              "field": "brand",
+              "expected_chars": 29,
+              "edit_distance": 1,
+              "actual": "بازرگانی آدرین نیو پایپ ایران"
+            },
+            {
+              "field": "items[1].description",
+              "expected_chars": 28,
+              "edit_distance": 0,
+              "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+            },
+            {
+              "field": "items[2].description",
+              "expected_chars": 23,
+              "edit_distance": 0,
+              "actual": "سه راهی ۶ اینچ مانیسمان"
+            },
+            {
+              "field": "items[3].description",
+              "expected_chars": 13,
+              "edit_distance": 0,
+              "actual": "سردنده ۴ اینچ"
+            },
+            {
+              "field": "items[4].description",
+              "expected_chars": 10,
+              "edit_distance": 0,
+              "actual": "بوش ۴ اینچ"
+            },
+            {
+              "field": "items[5].description",
+              "expected_chars": 21,
+              "edit_distance": 0,
+              "actual": "زانویی ۴۵ درجه ۴ اینچ"
+            },
+            {
+              "field": "items[6].description",
+              "expected_chars": 27,
+              "edit_distance": 1,
+              "actual": "لوله مانیسمان ۲ اینچ رده ۲۰"
+            }
+          ]
+        },
+        "grounding": {
+          "money_values": [
+            3350000,
+            4850000,
+            620000,
+            850000,
+            1580000,
+            2750000
+          ],
+          "quantity_values": [],
+          "codes": [
+            "NZ-EL-906",
+            "NZ-TE-606",
+            "NZ-CP-406",
+            "NZ-BS-404",
+            "NZ-EL-454",
+            "NZ-PP-200"
+          ],
+          "numeric_values_extracted": 6,
+          "ungrounded_numeric_fields": 1,
+          "ungrounded_money_fields": 1,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_numeric_details": [
+            {
+              "field": "items[0].unit_price",
+              "value": 3250000,
+              "parsed": 3250000,
+              "reason": "value_not_on_document"
+            }
+          ],
+          "codes_extracted": 6,
+          "ungrounded_codes": 0,
+          "ungrounded_code_details": [],
+          "invented_rows": 0,
+          "spurious_scalar_fields": [],
+          "spurious_item_fields": []
+        },
+        "schema": {
+          "top_level_keys_present": [
+            "brand",
+            "invoice_number",
+            "date",
+            "economic_code",
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "currency",
+            "items",
+            "subtotal",
+            "discount",
+            "tax",
+            "payable"
+          ],
+          "missing_top_level_keys": [],
+          "extra_top_level_keys": [],
+          "items_is_array": true,
+          "item_keys_missing": []
+        },
+        "_clean_json": true
+      }
+    },
+    {
+      "id": "glm-5.3-flash::synthetic-invoice",
+      "model": "glm-5.3-flash",
+      "image": "synthetic-invoice",
+      "document_type": "proforma",
+      "status": "ok",
+      "failure": null,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "latency_ms": 9434,
+      "total_latency_ms": 9434,
+      "attempts": [
+        {
+          "attempt": 1,
+          "max_tokens": 12000,
+          "started_at": "2026-12-28T12:03:06.231Z",
+          "latency_ms": 9434,
+          "http_status": 200,
+          "ok": true,
+          "finish_reason": "stop",
+          "error": null,
+          "usage": {
+            "prompt_tokens": 4345,
+            "completion_tokens": 548,
+            "total_tokens": 4893,
+            "reasoning_tokens": 0,
+            "cached_tokens": 0,
+            "cost": {
+              "billing_source": "go",
+              "list_cost_usd": 0.00092575,
+              "allowance_usd": 0.00092575,
+              "usage_cost_reported": 0
+            },
+            "raw": {
+              "prompt_tokens": 4345,
+              "completion_tokens": 548,
+              "total_tokens": 4893,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "cost": 0,
+              "opencode": {
+                "billing_source": "go",
+                "list_cost": 0.00092575,
+                "allowance": 0.00092575,
+                "tokens": {
+                  "input": 4345,
+                  "output": 548,
+                  "reasoning": 0,
+                  "cache_read": 0,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 0
+                }
+              }
+            }
+          },
+          "cost": {
+            "billing_source": "go",
+            "list_cost_usd": 0.00092575,
+            "allowance_usd": 0.00092575,
+            "usage_cost_reported": 0
+          },
+          "content_chars": 1417,
+          "reasoning_chars": 0,
+          "body_json_parse_error": null,
+          "json_valid": true,
+          "raw_file": "case-glm-5.3-flash__synthetic-invoice__attempt1.json",
+          "retry_reason": null,
+          "next_max_tokens": null
+        }
+      ],
+      "response_id": "chatcmpl-2e11cdde4e945e193ab3c74999e349a3",
+      "response_model": "glm-5.3-flash",
+      "usage": {
+        "prompt_tokens": 4345,
+        "completion_tokens": 548,
+        "total_tokens": 4893,
+        "reasoning_tokens": 0,
+        "cached_tokens": 0,
+        "cost": {
+          "billing_source": "go",
+          "list_cost_usd": 0.00092575,
+          "allowance_usd": 0.00092575,
+          "usage_cost_reported": 0
+        },
+        "raw": {
+          "prompt_tokens": 4345,
+          "completion_tokens": 548,
+          "total_tokens": 4893,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "cost": 0,
+          "opencode": {
+            "billing_source": "go",
+            "list_cost": 0.00092575,
+            "allowance": 0.00092575,
+            "tokens": {
+              "input": 4345,
+              "output": 548,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write_5m": 0,
+              "cache_write_1h": 0
+            }
+          }
+        }
+      },
+      "cost": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00092575,
+        "allowance_usd": 0.00092575,
+        "usage_cost_reported": 0
+      },
+      "cost_all_attempts": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00092575,
+        "allowance_usd": 0.00092575,
+        "usage_cost_reported": 0
+      },
+      "raw_content": "{\n  \"brand\": \"بازرگانی آذرین نیو پایه ایران\",\n  \"invoice_number\": \"۰۲۲۱-۱۴۰۵\",\n  \"date\": \"1405/02/22\",\n  \"economic_code\": \"41123245678\",\n  \"customer_name\": \"شرکت تأسیسات مکانیکی پارس\",\n  \"customer_address\": \"تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲\",\n  \"customer_phone\": \"02188746550\",\n  \"currency\": \"IRT\",\n  \"items\": [\n    {\n      \"row\": 1,\n      \"code\": null,\n      \"description\": \"زانویی ۹۰ درجه ۴ اینچ درزدار\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": 2,\n      \"unit\": \"عدد\",\n      \"unit_price\": 26500000,\n      \"total\": 106000000\n    },\n    {\n      \"row\": 2,\n      \"code\": null,\n      \"description\": \"سه راهی ۶ اینچ مانیسمان\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": 2,\n      \"unit\": \"عدد\",\n      \"unit_price\": 36900000,\n      \"total\": 78000000\n    },\n    {\n      \"row\": 3,\n      \"code\": null,\n      \"description\": \"سرندزه ۲ اینچ\",\n      \"size\": \"۲ اینچ\",\n      \"quantity\": 6,\n      \"unit\": \"عدد\",\n      \"unit_price\": 4800000,\n      \"total\": 28800000\n    },\n    {\n      \"row\": 4,\n      \"code\": null,\n      \"description\": \"تبدیل ۶ اینچ به ۴ اینچ\",\n      \"size\": \"۶ اینچ به ۴ اینچ\",\n      \"quantity\": 2,\n      \"unit\": \"عدد\",\n      \"unit_price\": 19500000,\n      \"total\": 58500000\n    }\n  ],\n  \"subtotal\": 271300000,\n  \"discount\": 10200000,\n  \"tax\": 26000000,\n  \"payable\": 286000000,\n  \"notes\": \"فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا ۷ روز ضمانت سلامت دارند.\\nاین فاکتور به صورت سیستمی صادر شده است.\"\n}",
+      "raw_content_chars": 1417,
+      "raw_content_sha256": "19479cb9c20ee1c3d185347aad845bf8ccf0a997b4fe6bfa0588decb3c96d5bf",
+      "reasoning_chars": 0,
+      "parse": {
+        "json_valid": true,
+        "clean_json": true,
+        "parse_mode": "strict",
+        "error": null,
+        "content_chars": 1417,
+        "replacement_chars": 0
+      },
+      "score": {
+        "scoring_version": "1.0.0",
+        "composite": 0.46,
+        "composite_pct": 46,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0,
+          "description_exact": 0.5,
+          "code_exact": 1,
+          "size_exact": 0.5,
+          "quantity_exact": 0.5,
+          "unit_exact": 1,
+          "unit_price_exact": 0,
+          "total_exact": 0,
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0,
+          "payable": 0,
+          "brand": 0,
+          "invoice_number": 0,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 0,
+          "customer_address": 1,
+          "economic_code": 0,
+          "currency": 0
+        },
+        "scalars": {
+          "brand": {
+            "expected": "بازرگانی آذرین نیو پایپ ایران",
+            "actual": "بازرگانی آذرین نیو پایه ایران",
+            "correct": false,
+            "similarity": 0.96
+          },
+          "invoice_number": {
+            "expected": "0231-1405",
+            "actual": "۰۲۲۱-۱۴۰۵",
+            "correct": false
+          },
+          "date": {
+            "expected": "1405/02/22",
+            "actual": "1405/02/22",
+            "correct": true
+          },
+          "economic_code": {
+            "expected": "4112345678",
+            "actual": "41123245678",
+            "correct": false
+          },
+          "customer_name": {
+            "expected": "شرکت تأسیسات مکانیکی پارس",
+            "actual": "شرکت تأسیسات مکانیکی پارس",
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_address": {
+            "expected": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+            "actual": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_phone": {
+            "expected": "02188776655",
+            "actual": "02188746550",
+            "correct": false
+          },
+          "currency": {
+            "expected": "IRR",
+            "actual": "IRT",
+            "correct": false
+          },
+          "subtotal": {
+            "expected": 27130000,
+            "actual": 271300000,
+            "correct": false
+          },
+          "discount": {
+            "expected": 1130000,
+            "actual": 10200000,
+            "correct": false
+          },
+          "tax": {
+            "expected": 2600000,
+            "actual": 26000000,
+            "correct": false
+          },
+          "payable": {
+            "expected": 28600000,
+            "actual": 286000000,
+            "correct": false
+          }
+        },
+        "items": {
+          "gt_count": 4,
+          "extracted_item_count": 4,
+          "valid_item_count": 4,
+          "malformed_items": 0,
+          "matched_count": 4,
+          "missing_rows": 0,
+          "extra_rows": 0,
+          "row_recall": 1,
+          "row_precision": 1,
+          "rows_all_correct": 0,
+          "rows_all_correct_count": 0,
+          "description_similarity_mean": 0.9209,
+          "row_number_exact": 1,
+          "field_accuracies": {
+            "row": 1,
+            "code": 1,
+            "description": 0.5,
+            "size": 0.5,
+            "quantity": 0.5,
+            "unit": 1,
+            "unit_price": 0,
+            "total": 0
+          },
+          "pairs": [
+            {
+              "gt_row": 1,
+              "extracted_index": 0,
+              "matched": true,
+              "similarity": 0.9565,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": false,
+                "size": false,
+                "quantity": false,
+                "unit": true,
+                "unit_price": false,
+                "total": false
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 1,
+                "code": null,
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": 4,
+                "unit": "عدد",
+                "unit_price": 2650000,
+                "total": 10600000
+              },
+              "actual": {
+                "row": 1,
+                "code": null,
+                "description": "زانویی ۹۰ درجه ۴ اینچ درزدار",
+                "size": "۴ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 26500000,
+                "total": 106000000
+              }
+            },
+            {
+              "gt_row": 2,
+              "extracted_index": 1,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": false
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 2,
+                "code": null,
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 3900000,
+                "total": 7800000
+              },
+              "actual": {
+                "row": 2,
+                "code": null,
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 36900000,
+                "total": 78000000
+              }
+            },
+            {
+              "gt_row": 3,
+              "extracted_index": 2,
+              "matched": true,
+              "similarity": 0.7273,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": false,
+                "size": false,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": false
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 3,
+                "code": null,
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": 6,
+                "unit": "عدد",
+                "unit_price": 480000,
+                "total": 2880000
+              },
+              "actual": {
+                "row": 3,
+                "code": null,
+                "description": "سرندزه ۲ اینچ",
+                "size": "۲ اینچ",
+                "quantity": 6,
+                "unit": "عدد",
+                "unit_price": 4800000,
+                "total": 28800000
+              }
+            },
+            {
+              "gt_row": 4,
+              "extracted_index": 3,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": false,
+                "unit": true,
+                "unit_price": false,
+                "total": false
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 4,
+                "code": null,
+                "description": "تبدیل ۶ اینچ به ۴ اینچ",
+                "size": "۶×۴ اینچ",
+                "quantity": 3,
+                "unit": "عدد",
+                "unit_price": 1950000,
+                "total": 5850000
+              },
+              "actual": {
+                "row": 4,
+                "code": null,
+                "description": "تبدیل ۶ اینچ به ۴ اینچ",
+                "size": "۶ اینچ به ۴ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 19500000,
+                "total": 58500000
+              }
+            }
+          ]
+        },
+        "text_quality": {
+          "total_chars": 177,
+          "total_errors": 5,
+          "error_rate": 0.0282,
+          "fields": [
+            {
+              "field": "brand",
+              "expected_chars": 29,
+              "edit_distance": 1,
+              "actual": "بازرگانی آذرین نیو پایه ایران"
+            },
+            {
+              "field": "customer_name",
+              "expected_chars": 25,
+              "edit_distance": 0,
+              "actual": "شرکت تأسیسات مکانیکی پارس"
+            },
+            {
+              "field": "customer_address",
+              "expected_chars": 37,
+              "edit_distance": 0,
+              "actual": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲"
+            },
+            {
+              "field": "items[1].description",
+              "expected_chars": 28,
+              "edit_distance": 1,
+              "actual": "زانویی ۹۰ درجه ۴ اینچ درزدار"
+            },
+            {
+              "field": "items[2].description",
+              "expected_chars": 23,
+              "edit_distance": 0,
+              "actual": "سه راهی ۶ اینچ مانیسمان"
+            },
+            {
+              "field": "items[3].description",
+              "expected_chars": 13,
+              "edit_distance": 3,
+              "actual": "سرندزه ۲ اینچ"
+            },
+            {
+              "field": "items[4].description",
+              "expected_chars": 22,
+              "edit_distance": 0,
+              "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+            }
+          ]
+        },
+        "grounding": {
+          "money_values": [
+            2650000,
+            10600000,
+            3900000,
+            7800000,
+            480000,
+            2880000,
+            1950000,
+            5850000,
+            27130000,
+            1130000,
+            2600000,
+            28600000
+          ],
+          "quantity_values": [
+            4,
+            2,
+            6,
+            3
+          ],
+          "codes": [],
+          "numeric_values_extracted": 16,
+          "ungrounded_numeric_fields": 12,
+          "ungrounded_money_fields": 12,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_numeric_details": [
+            {
+              "field": "subtotal",
+              "value": 271300000,
+              "parsed": 271300000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "discount",
+              "value": 10200000,
+              "parsed": 10200000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "tax",
+              "value": 26000000,
+              "parsed": 26000000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "payable",
+              "value": 286000000,
+              "parsed": 286000000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[0].unit_price",
+              "value": 26500000,
+              "parsed": 26500000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[0].total",
+              "value": 106000000,
+              "parsed": 106000000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[1].unit_price",
+              "value": 36900000,
+              "parsed": 36900000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[1].total",
+              "value": 78000000,
+              "parsed": 78000000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[2].unit_price",
+              "value": 4800000,
+              "parsed": 4800000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[2].total",
+              "value": 28800000,
+              "parsed": 28800000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[3].unit_price",
+              "value": 19500000,
+              "parsed": 19500000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[3].total",
+              "value": 58500000,
+              "parsed": 58500000,
+              "reason": "value_not_on_document"
+            }
+          ],
+          "codes_extracted": 0,
+          "ungrounded_codes": 0,
+          "ungrounded_code_details": [],
+          "invented_rows": 0,
+          "spurious_scalar_fields": [],
+          "spurious_item_fields": []
+        },
+        "schema": {
+          "top_level_keys_present": [
+            "brand",
+            "invoice_number",
+            "date",
+            "economic_code",
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "currency",
+            "items",
+            "subtotal",
+            "discount",
+            "tax",
+            "payable"
+          ],
+          "missing_top_level_keys": [],
+          "extra_top_level_keys": [],
+          "items_is_array": true,
+          "item_keys_missing": []
+        },
+        "_clean_json": true
+      }
+    },
+    {
+      "id": "glm-5.3-flash::price-list-codes",
+      "model": "glm-5.3-flash",
+      "image": "price-list-codes",
+      "document_type": "price_list",
+      "status": "ok",
+      "failure": null,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "latency_ms": 9819,
+      "total_latency_ms": 9819,
+      "attempts": [
+        {
+          "attempt": 1,
+          "max_tokens": 12000,
+          "started_at": "2026-12-28T12:03:15.694Z",
+          "latency_ms": 9819,
+          "http_status": 200,
+          "ok": true,
+          "finish_reason": "stop",
+          "error": null,
+          "usage": {
+            "prompt_tokens": 3211,
+            "completion_tokens": 653,
+            "total_tokens": 3864,
+            "reasoning_tokens": 0,
+            "cached_tokens": 0,
+            "cost": {
+              "billing_source": "go",
+              "list_cost_usd": 0.00080815,
+              "allowance_usd": 0.00080815,
+              "usage_cost_reported": 0
+            },
+            "raw": {
+              "prompt_tokens": 3211,
+              "completion_tokens": 653,
+              "total_tokens": 3864,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 0
+              },
+              "cost": 0,
+              "opencode": {
+                "billing_source": "go",
+                "list_cost": 0.00080815,
+                "allowance": 0.00080815,
+                "tokens": {
+                  "input": 3211,
+                  "output": 653,
+                  "reasoning": 0,
+                  "cache_read": 0,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 0
+                }
+              }
+            }
+          },
+          "cost": {
+            "billing_source": "go",
+            "list_cost_usd": 0.00080815,
+            "allowance_usd": 0.00080815,
+            "usage_cost_reported": 0
+          },
+          "content_chars": 1819,
+          "reasoning_chars": 0,
+          "body_json_parse_error": null,
+          "json_valid": true,
+          "raw_file": "case-glm-5.3-flash__price-list-codes__attempt1.json",
+          "retry_reason": null,
+          "next_max_tokens": null
+        }
+      ],
+      "response_id": "chatcmpl-902489162d9c9ed06d46828610c49b32",
+      "response_model": "glm-5.3-flash",
+      "usage": {
+        "prompt_tokens": 3211,
+        "completion_tokens": 653,
+        "total_tokens": 3864,
+        "reasoning_tokens": 0,
+        "cached_tokens": 0,
+        "cost": {
+          "billing_source": "go",
+          "list_cost_usd": 0.00080815,
+          "allowance_usd": 0.00080815,
+          "usage_cost_reported": 0
+        },
+        "raw": {
+          "prompt_tokens": 3211,
+          "completion_tokens": 653,
+          "total_tokens": 3864,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0
+          },
+          "cost": 0,
+          "opencode": {
+            "billing_source": "go",
+            "list_cost": 0.00080815,
+            "allowance": 0.00080815,
+            "tokens": {
+              "input": 3211,
+              "output": 653,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write_5m": 0,
+              "cache_write_1h": 0
+            }
+          }
+        }
+      },
+      "cost": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00080815,
+        "allowance_usd": 0.00080815,
+        "usage_cost_reported": 0
+      },
+      "cost_all_attempts": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00080815,
+        "allowance_usd": 0.00080815,
+        "usage_cost_reported": 0
+      },
+      "raw_content": "{\n  \"brand\": \"بازرگانی آذرین نیو پایه ایران\",\n  \"invoice_number\": null,\n  \"date\": \"1405/03/10\",\n  \"economic_code\": null,\n  \"customer_name\": null,\n  \"customer_address\": null,\n  \"customer_phone\": null,\n  \"currency\": \"IRT\",\n  \"items\": [\n    {\n      \"row\": 1,\n      \"code\": \"NZ-EL-906\",\n      \"description\": \"زانویی ۹۰ درجه ۶ اینچ درزدار\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 3250000,\n      \"total\": null\n    },\n    {\n      \"row\": 2,\n      \"code\": \"NZ-TE-606\",\n      \"description\": \"سه راهی ۶ اینچ مانیسمان\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 4850000,\n      \"total\": null\n    },\n    {\n      \"row\": 3,\n      \"code\": \"NZ-CP-406\",\n      \"description\": \"سردنده ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 6200000,\n      \"total\": null\n    },\n    {\n      \"row\": 4,\n      \"code\": \"NZ-BS-404\",\n      \"description\": \"بوش ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 8500000,\n      \"total\": null\n    },\n    {\n      \"row\": 5,\n      \"code\": \"NZ-EL-454\",\n      \"description\": \"زانویی ۲۵ درجه ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 1580000,\n      \"total\": null\n    },\n    {\n      \"row\": 6,\n      \"code\": \"NZ-PP-200\",\n      \"description\": \"لوله مانیسمان ۲ اینچ رده ۴۰\",\n      \"size\": \"۲ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"شاخه\",\n      \"unit_price\": 2750000,\n      \"total\": null\n    }\n  ],\n  \"subtotal\": null,\n  \"discount\": null,\n  \"tax\": null,\n  \"payable\": null,\n  \"notes\": \"قیمت‌ها به تومان و برای خرید نقدی می‌باشد. قیمت‌ها بدون احتساب مالیات بر ارزش افزوده است.\\nاین لیست تا پایان تاریخ درج‌شده معتبر است. کالاهای موجود تا ۷ روز ضمانت سلامت دارند.\"\n}",
+      "raw_content_chars": 1819,
+      "raw_content_sha256": "cef229892506d19b610a0da7e89efe67e4ddf1d803ca35508ff6ec507d5010b2",
+      "reasoning_chars": 0,
+      "parse": {
+        "json_valid": true,
+        "clean_json": true,
+        "parse_mode": "strict",
+        "error": null,
+        "content_chars": 1819,
+        "replacement_chars": 0
+      },
+      "score": {
+        "scoring_version": "1.0.0",
+        "composite": 0.843333,
+        "composite_pct": 84.33,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.3333,
+          "description_exact": 0.8333,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.5,
+          "total_exact": 1,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 0,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 1,
+          "customer_address": 1,
+          "economic_code": 1,
+          "currency": 1
+        },
+        "scalars": {
+          "brand": {
+            "expected": "بازرگانی آذرین نیو پایپ ایران",
+            "actual": "بازرگانی آذرین نیو پایه ایران",
+            "correct": false,
+            "similarity": 0.96
+          },
+          "invoice_number": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "date": {
+            "expected": "1405/03/10",
+            "actual": "1405/03/10",
+            "correct": true
+          },
+          "economic_code": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "customer_name": {
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_address": {
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_phone": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "currency": {
+            "expected": "IRT",
+            "actual": "IRT",
+            "correct": true
+          },
+          "subtotal": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "discount": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "tax": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "payable": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          }
+        },
+        "items": {
+          "gt_count": 6,
+          "extracted_item_count": 6,
+          "valid_item_count": 6,
+          "malformed_items": 0,
+          "matched_count": 6,
+          "missing_rows": 0,
+          "extra_rows": 0,
+          "row_recall": 1,
+          "row_precision": 1,
+          "rows_all_correct": 0.3333,
+          "rows_all_correct_count": 2,
+          "description_similarity_mean": 0.9902,
+          "row_number_exact": 1,
+          "field_accuracies": {
+            "row": 1,
+            "code": 1,
+            "description": 0.8333,
+            "size": 1,
+            "quantity": 1,
+            "unit": 1,
+            "unit_price": 0.5,
+            "total": 1
+          },
+          "pairs": [
+            {
+              "gt_row": 1,
+              "extracted_index": 0,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 1,
+                "code": "NZ-EL-906",
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 3350000,
+                "total": null
+              },
+              "actual": {
+                "row": 1,
+                "code": "NZ-EL-906",
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 3250000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 2,
+              "extracted_index": 1,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 2,
+                "code": "NZ-TE-606",
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 4850000,
+                "total": null
+              },
+              "actual": {
+                "row": 2,
+                "code": "NZ-TE-606",
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 4850000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 3,
+              "extracted_index": 2,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 3,
+                "code": "NZ-CP-406",
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 620000,
+                "total": null
+              },
+              "actual": {
+                "row": 3,
+                "code": "NZ-CP-406",
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 6200000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 4,
+              "extracted_index": 3,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 4,
+                "code": "NZ-BS-404",
+                "description": "بوش ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 850000,
+                "total": null
+              },
+              "actual": {
+                "row": 4,
+                "code": "NZ-BS-404",
+                "description": "بوش ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 8500000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 5,
+              "extracted_index": 4,
+              "matched": true,
+              "similarity": 0.9412,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": false,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 5,
+                "code": "NZ-EL-454",
+                "description": "زانویی ۴۵ درجه ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 1580000,
+                "total": null
+              },
+              "actual": {
+                "row": 5,
+                "code": "NZ-EL-454",
+                "description": "زانویی ۲۵ درجه ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 1580000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 6,
+              "extracted_index": 5,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 6,
+                "code": "NZ-PP-200",
+                "description": "لوله مانیسمان ۲ اینچ رده ۴۰",
+                "size": "۲ اینچ",
+                "quantity": null,
+                "unit": "شاخه",
+                "unit_price": 2750000,
+                "total": null
+              },
+              "actual": {
+                "row": 6,
+                "code": "NZ-PP-200",
+                "description": "لوله مانیسمان ۲ اینچ رده ۴۰",
+                "size": "۲ اینچ",
+                "quantity": null,
+                "unit": "شاخه",
+                "unit_price": 2750000,
+                "total": null
+              }
+            }
+          ]
+        },
+        "text_quality": {
+          "total_chars": 151,
+          "total_errors": 2,
+          "error_rate": 0.0132,
+          "fields": [
+            {
+              "field": "brand",
+              "expected_chars": 29,
+              "edit_distance": 1,
+              "actual": "بازرگانی آذرین نیو پایه ایران"
+            },
+            {
+              "field": "items[1].description",
+              "expected_chars": 28,
+              "edit_distance": 0,
+              "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+            },
+            {
+              "field": "items[2].description",
+              "expected_chars": 23,
+              "edit_distance": 0,
+              "actual": "سه راهی ۶ اینچ مانیسمان"
+            },
+            {
+              "field": "items[3].description",
+              "expected_chars": 13,
+              "edit_distance": 0,
+              "actual": "سردنده ۴ اینچ"
+            },
+            {
+              "field": "items[4].description",
+              "expected_chars": 10,
+              "edit_distance": 0,
+              "actual": "بوش ۴ اینچ"
+            },
+            {
+              "field": "items[5].description",
+              "expected_chars": 21,
+              "edit_distance": 1,
+              "actual": "زانویی ۲۵ درجه ۴ اینچ"
+            },
+            {
+              "field": "items[6].description",
+              "expected_chars": 27,
+              "edit_distance": 0,
+              "actual": "لوله مانیسمان ۲ اینچ رده ۴۰"
+            }
+          ]
+        },
+        "grounding": {
+          "money_values": [
+            3350000,
+            4850000,
+            620000,
+            850000,
+            1580000,
+            2750000
+          ],
+          "quantity_values": [],
+          "codes": [
+            "NZ-EL-906",
+            "NZ-TE-606",
+            "NZ-CP-406",
+            "NZ-BS-404",
+            "NZ-EL-454",
+            "NZ-PP-200"
+          ],
+          "numeric_values_extracted": 6,
+          "ungrounded_numeric_fields": 3,
+          "ungrounded_money_fields": 3,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_numeric_details": [
+            {
+              "field": "items[0].unit_price",
+              "value": 3250000,
+              "parsed": 3250000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[2].unit_price",
+              "value": 6200000,
+              "parsed": 6200000,
+              "reason": "value_not_on_document"
+            },
+            {
+              "field": "items[3].unit_price",
+              "value": 8500000,
+              "parsed": 8500000,
+              "reason": "value_not_on_document"
+            }
+          ],
+          "codes_extracted": 6,
+          "ungrounded_codes": 0,
+          "ungrounded_code_details": [],
+          "invented_rows": 0,
+          "spurious_scalar_fields": [],
+          "spurious_item_fields": []
+        },
+        "schema": {
+          "top_level_keys_present": [
+            "brand",
+            "invoice_number",
+            "date",
+            "economic_code",
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "currency",
+            "items",
+            "subtotal",
+            "discount",
+            "tax",
+            "payable"
+          ],
+          "missing_top_level_keys": [],
+          "extra_top_level_keys": [],
+          "items_is_array": true,
+          "item_keys_missing": []
+        },
+        "_clean_json": true
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash::synthetic-invoice",
+      "model": "deepseek-v4.1-flash",
+      "image": "synthetic-invoice",
+      "document_type": "proforma",
+      "status": "ok",
+      "failure": null,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "latency_ms": 6761,
+      "total_latency_ms": 6761,
+      "attempts": [
+        {
+          "attempt": 1,
+          "max_tokens": 12000,
+          "started_at": "2026-12-28T12:03:25.541Z",
+          "latency_ms": 6761,
+          "http_status": 200,
+          "ok": true,
+          "finish_reason": "stop",
+          "error": null,
+          "usage": {
+            "prompt_tokens": 1833,
+            "completion_tokens": 548,
+            "total_tokens": 2381,
+            "reasoning_tokens": 0,
+            "cached_tokens": 0,
+            "cost": {
+              "billing_source": "go",
+              "list_cost_usd": 0.00060375,
+              "allowance_usd": 0.00036225,
+              "usage_cost_reported": 0
+            },
+            "raw": {
+              "prompt_tokens": 1833,
+              "completion_tokens": 548,
+              "total_tokens": 2381,
+              "prompt_tokens_details": {
+                "audio_tokens": 0,
+                "cached_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "completion_tokens_details": {
+                "accepted_prediction_tokens": 0,
+                "audio_tokens": 0,
+                "reasoning_tokens": 0,
+                "rejected_prediction_tokens": 0
+              },
+              "cost": 0,
+              "opencode": {
+                "billing_source": "go",
+                "list_cost": 0.00060375,
+                "allowance": 0.00036225,
+                "tokens": {
+                  "input": 1833,
+                  "output": 548,
+                  "reasoning": 0,
+                  "cache_read": 0,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 0
+                }
+              }
+            }
+          },
+          "cost": {
+            "billing_source": "go",
+            "list_cost_usd": 0.00060375,
+            "allowance_usd": 0.00036225,
+            "usage_cost_reported": 0
+          },
+          "content_chars": 1404,
+          "reasoning_chars": 0,
+          "body_json_parse_error": null,
+          "json_valid": true,
+          "raw_file": "case-deepseek-v4.1-flash__synthetic-invoice__attempt1.json",
+          "retry_reason": null,
+          "next_max_tokens": null
+        }
+      ],
+      "response_id": "26793bf3855797c0fbddb172865f5d39",
+      "response_model": "deepseek-v4.1-flash",
+      "usage": {
+        "prompt_tokens": 1833,
+        "completion_tokens": 548,
+        "total_tokens": 2381,
+        "reasoning_tokens": 0,
+        "cached_tokens": 0,
+        "cost": {
+          "billing_source": "go",
+          "list_cost_usd": 0.00060375,
+          "allowance_usd": 0.00036225,
+          "usage_cost_reported": 0
+        },
+        "raw": {
+          "prompt_tokens": 1833,
+          "completion_tokens": 548,
+          "total_tokens": 2381,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "cost": 0,
+          "opencode": {
+            "billing_source": "go",
+            "list_cost": 0.00060375,
+            "allowance": 0.00036225,
+            "tokens": {
+              "input": 1833,
+              "output": 548,
+              "reasoning": 0,
+              "cache_read": 0,
+              "cache_write_5m": 0,
+              "cache_write_1h": 0
+            }
+          }
+        }
+      },
+      "cost": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00060375,
+        "allowance_usd": 0.00036225,
+        "usage_cost_reported": 0
+      },
+      "cost_all_attempts": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00060375,
+        "allowance_usd": 0.00036225,
+        "usage_cost_reported": 0
+      },
+      "raw_content": "{\n  \"brand\": \"بازرگانی آدرین نیو پایپ ایران\",\n  \"invoice_number\": \"۰۲۳۱-۱۴۰۵\",\n  \"date\": \"۱۴۰۵/۰۲/۲۲\",\n  \"economic_code\": \"۴۱۱۲۳۴۵۶۷۸\",\n  \"customer_name\": \"شرکت تأسیسات مکانیکی پارس\",\n  \"customer_address\": \"تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲\",\n  \"customer_phone\": \"۰۲۱۸۸۷۷۶۴۵۵\",\n  \"currency\": \"IRR\",\n  \"items\": [\n    {\n      \"row\": 1,\n      \"code\": null,\n      \"description\": \"زانویی ۹۰ درجه ۶ اینچ درزدار\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": 4,\n      \"unit\": \"عدد\",\n      \"unit_price\": 2650000,\n      \"total\": 10600000\n    },\n    {\n      \"row\": 2,\n      \"code\": null,\n      \"description\": \"سه راهی ۶ اینچ مانیسمان\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": 2,\n      \"unit\": \"عدد\",\n      \"unit_price\": 3900000,\n      \"total\": 7800000\n    },\n    {\n      \"row\": 3,\n      \"code\": null,\n      \"description\": \"سردنده ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": 6,\n      \"unit\": \"عدد\",\n      \"unit_price\": 480000,\n      \"total\": 2880000\n    },\n    {\n      \"row\": 4,\n      \"code\": null,\n      \"description\": \"تبدیل ۶ اینچ به ۴ اینچ\",\n      \"size\": \"۶ اینچ به ۴ اینچ\",\n      \"quantity\": 3,\n      \"unit\": \"عدد\",\n      \"unit_price\": 1950000,\n      \"total\": 5850000\n    }\n  ],\n  \"subtotal\": 27130000,\n  \"discount\": 1130000,\n  \"tax\": 2600000,\n  \"payable\": 28600000,\n  \"notes\": \"فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا ۷ روز ضمانت سلامت دارند.\\nاین فاکتور به صورت سیستمی صادر شده است.\"\n}",
+      "raw_content_chars": 1404,
+      "raw_content_sha256": "c034a65cb17da2c586ebacaf819a6a3e903bf2dd6a6805ff226c646043c4e554",
+      "reasoning_chars": 0,
+      "parse": {
+        "json_valid": true,
+        "clean_json": true,
+        "parse_mode": "strict",
+        "error": null,
+        "content_chars": 1404,
+        "replacement_chars": 0
+      },
+      "score": {
+        "scoring_version": "1.0.0",
+        "composite": 0.92,
+        "composite_pct": 92,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 1,
+          "description_exact": 1,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 1,
+          "total_exact": 1,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 0,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 0,
+          "customer_address": 1,
+          "economic_code": 1,
+          "currency": 1
+        },
+        "scalars": {
+          "brand": {
+            "expected": "بازرگانی آذرین نیو پایپ ایران",
+            "actual": "بازرگانی آدرین نیو پایپ ایران",
+            "correct": false,
+            "similarity": 0.96
+          },
+          "invoice_number": {
+            "expected": "0231-1405",
+            "actual": "۰۲۳۱-۱۴۰۵",
+            "correct": true
+          },
+          "date": {
+            "expected": "1405/02/22",
+            "actual": "۱۴۰۵/۰۲/۲۲",
+            "correct": true
+          },
+          "economic_code": {
+            "expected": "4112345678",
+            "actual": "۴۱۱۲۳۴۵۶۷۸",
+            "correct": true
+          },
+          "customer_name": {
+            "expected": "شرکت تأسیسات مکانیکی پارس",
+            "actual": "شرکت تأسیسات مکانیکی پارس",
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_address": {
+            "expected": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+            "actual": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_phone": {
+            "expected": "02188776655",
+            "actual": "۰۲۱۸۸۷۷۶۴۵۵",
+            "correct": false
+          },
+          "currency": {
+            "expected": "IRR",
+            "actual": "IRR",
+            "correct": true
+          },
+          "subtotal": {
+            "expected": 27130000,
+            "actual": 27130000,
+            "correct": true
+          },
+          "discount": {
+            "expected": 1130000,
+            "actual": 1130000,
+            "correct": true
+          },
+          "tax": {
+            "expected": 2600000,
+            "actual": 2600000,
+            "correct": true
+          },
+          "payable": {
+            "expected": 28600000,
+            "actual": 28600000,
+            "correct": true
+          }
+        },
+        "items": {
+          "gt_count": 4,
+          "extracted_item_count": 4,
+          "valid_item_count": 4,
+          "malformed_items": 0,
+          "matched_count": 4,
+          "missing_rows": 0,
+          "extra_rows": 0,
+          "row_recall": 1,
+          "row_precision": 1,
+          "rows_all_correct": 1,
+          "rows_all_correct_count": 4,
+          "description_similarity_mean": 1,
+          "row_number_exact": 1,
+          "field_accuracies": {
+            "row": 1,
+            "code": 1,
+            "description": 1,
+            "size": 1,
+            "quantity": 1,
+            "unit": 1,
+            "unit_price": 1,
+            "total": 1
+          },
+          "pairs": [
+            {
+              "gt_row": 1,
+              "extracted_index": 0,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 1,
+                "code": null,
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": 4,
+                "unit": "عدد",
+                "unit_price": 2650000,
+                "total": 10600000
+              },
+              "actual": {
+                "row": 1,
+                "code": null,
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": 4,
+                "unit": "عدد",
+                "unit_price": 2650000,
+                "total": 10600000
+              }
+            },
+            {
+              "gt_row": 2,
+              "extracted_index": 1,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 2,
+                "code": null,
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 3900000,
+                "total": 7800000
+              },
+              "actual": {
+                "row": 2,
+                "code": null,
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": 2,
+                "unit": "عدد",
+                "unit_price": 3900000,
+                "total": 7800000
+              }
+            },
+            {
+              "gt_row": 3,
+              "extracted_index": 2,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 3,
+                "code": null,
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": 6,
+                "unit": "عدد",
+                "unit_price": 480000,
+                "total": 2880000
+              },
+              "actual": {
+                "row": 3,
+                "code": null,
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": 6,
+                "unit": "عدد",
+                "unit_price": 480000,
+                "total": 2880000
+              }
+            },
+            {
+              "gt_row": 4,
+              "extracted_index": 3,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 4,
+                "code": null,
+                "description": "تبدیل ۶ اینچ به ۴ اینچ",
+                "size": "۶×۴ اینچ",
+                "quantity": 3,
+                "unit": "عدد",
+                "unit_price": 1950000,
+                "total": 5850000
+              },
+              "actual": {
+                "row": 4,
+                "code": null,
+                "description": "تبدیل ۶ اینچ به ۴ اینچ",
+                "size": "۶ اینچ به ۴ اینچ",
+                "quantity": 3,
+                "unit": "عدد",
+                "unit_price": 1950000,
+                "total": 5850000
+              }
+            }
+          ]
+        },
+        "text_quality": {
+          "total_chars": 177,
+          "total_errors": 1,
+          "error_rate": 0.0056,
+          "fields": [
+            {
+              "field": "brand",
+              "expected_chars": 29,
+              "edit_distance": 1,
+              "actual": "بازرگانی آدرین نیو پایپ ایران"
+            },
+            {
+              "field": "customer_name",
+              "expected_chars": 25,
+              "edit_distance": 0,
+              "actual": "شرکت تأسیسات مکانیکی پارس"
+            },
+            {
+              "field": "customer_address",
+              "expected_chars": 37,
+              "edit_distance": 0,
+              "actual": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲"
+            },
+            {
+              "field": "items[1].description",
+              "expected_chars": 28,
+              "edit_distance": 0,
+              "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+            },
+            {
+              "field": "items[2].description",
+              "expected_chars": 23,
+              "edit_distance": 0,
+              "actual": "سه راهی ۶ اینچ مانیسمان"
+            },
+            {
+              "field": "items[3].description",
+              "expected_chars": 13,
+              "edit_distance": 0,
+              "actual": "سردنده ۴ اینچ"
+            },
+            {
+              "field": "items[4].description",
+              "expected_chars": 22,
+              "edit_distance": 0,
+              "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+            }
+          ]
+        },
+        "grounding": {
+          "money_values": [
+            2650000,
+            10600000,
+            3900000,
+            7800000,
+            480000,
+            2880000,
+            1950000,
+            5850000,
+            27130000,
+            1130000,
+            2600000,
+            28600000
+          ],
+          "quantity_values": [
+            4,
+            2,
+            6,
+            3
+          ],
+          "codes": [],
+          "numeric_values_extracted": 16,
+          "ungrounded_numeric_fields": 0,
+          "ungrounded_money_fields": 0,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_numeric_details": [],
+          "codes_extracted": 0,
+          "ungrounded_codes": 0,
+          "ungrounded_code_details": [],
+          "invented_rows": 0,
+          "spurious_scalar_fields": [],
+          "spurious_item_fields": []
+        },
+        "schema": {
+          "top_level_keys_present": [
+            "brand",
+            "invoice_number",
+            "date",
+            "economic_code",
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "currency",
+            "items",
+            "subtotal",
+            "discount",
+            "tax",
+            "payable"
+          ],
+          "missing_top_level_keys": [],
+          "extra_top_level_keys": [],
+          "items_is_array": true,
+          "item_keys_missing": []
+        },
+        "_clean_json": true
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash::price-list-codes",
+      "model": "deepseek-v4.1-flash",
+      "image": "price-list-codes",
+      "document_type": "price_list",
+      "status": "ok",
+      "failure": null,
+      "http_status": 200,
+      "finish_reason": "stop",
+      "latency_ms": 5470,
+      "total_latency_ms": 5470,
+      "attempts": [
+        {
+          "attempt": 1,
+          "max_tokens": 12000,
+          "started_at": "2026-12-28T12:03:32.320Z",
+          "latency_ms": 5470,
+          "http_status": 200,
+          "ok": true,
+          "finish_reason": "stop",
+          "error": null,
+          "usage": {
+            "prompt_tokens": 1827,
+            "completion_tokens": 646,
+            "total_tokens": 2473,
+            "reasoning_tokens": 0,
+            "cached_tokens": 768,
+            "cost": {
+              "billing_source": "go",
+              "list_cost_usd": 0.00054875,
+              "allowance_usd": 0.00032925,
+              "usage_cost_reported": 0
+            },
+            "raw": {
+              "prompt_tokens": 1827,
+              "completion_tokens": 646,
+              "total_tokens": 2473,
+              "prompt_tokens_details": {
+                "audio_tokens": 0,
+                "cached_tokens": 768,
+                "cache_creation_input_tokens": 0,
+                "cache_write_tokens": 0
+              },
+              "completion_tokens_details": {
+                "accepted_prediction_tokens": 0,
+                "audio_tokens": 0,
+                "reasoning_tokens": 0,
+                "rejected_prediction_tokens": 0
+              },
+              "cost": 0,
+              "opencode": {
+                "billing_source": "go",
+                "list_cost": 0.00054875,
+                "allowance": 0.00032925,
+                "tokens": {
+                  "input": 1059,
+                  "output": 646,
+                  "reasoning": 0,
+                  "cache_read": 768,
+                  "cache_write_5m": 0,
+                  "cache_write_1h": 0
+                }
+              }
+            }
+          },
+          "cost": {
+            "billing_source": "go",
+            "list_cost_usd": 0.00054875,
+            "allowance_usd": 0.00032925,
+            "usage_cost_reported": 0
+          },
+          "content_chars": 1817,
+          "reasoning_chars": 0,
+          "body_json_parse_error": null,
+          "json_valid": true,
+          "raw_file": "case-deepseek-v4.1-flash__price-list-codes__attempt1.json",
+          "retry_reason": null,
+          "next_max_tokens": null
+        }
+      ],
+      "response_id": "10387e74ebe44a4b188a877357d91854",
+      "response_model": "deepseek-v4.1-flash",
+      "usage": {
+        "prompt_tokens": 1827,
+        "completion_tokens": 646,
+        "total_tokens": 2473,
+        "reasoning_tokens": 0,
+        "cached_tokens": 768,
+        "cost": {
+          "billing_source": "go",
+          "list_cost_usd": 0.00054875,
+          "allowance_usd": 0.00032925,
+          "usage_cost_reported": 0
+        },
+        "raw": {
+          "prompt_tokens": 1827,
+          "completion_tokens": 646,
+          "total_tokens": 2473,
+          "prompt_tokens_details": {
+            "audio_tokens": 0,
+            "cached_tokens": 768,
+            "cache_creation_input_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "completion_tokens_details": {
+            "accepted_prediction_tokens": 0,
+            "audio_tokens": 0,
+            "reasoning_tokens": 0,
+            "rejected_prediction_tokens": 0
+          },
+          "cost": 0,
+          "opencode": {
+            "billing_source": "go",
+            "list_cost": 0.00054875,
+            "allowance": 0.00032925,
+            "tokens": {
+              "input": 1059,
+              "output": 646,
+              "reasoning": 0,
+              "cache_read": 768,
+              "cache_write_5m": 0,
+              "cache_write_1h": 0
+            }
+          }
+        }
+      },
+      "cost": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00054875,
+        "allowance_usd": 0.00032925,
+        "usage_cost_reported": 0
+      },
+      "cost_all_attempts": {
+        "billing_source": "go",
+        "list_cost_usd": 0.00054875,
+        "allowance_usd": 0.00032925,
+        "usage_cost_reported": 0
+      },
+      "raw_content": "{\n  \"brand\": \"بازرگانی آذرین نیو پایپ ایران\",\n  \"invoice_number\": null,\n  \"date\": \"1405/03/10\",\n  \"economic_code\": null,\n  \"customer_name\": null,\n  \"customer_address\": null,\n  \"customer_phone\": null,\n  \"currency\": \"IRT\",\n  \"items\": [\n    {\n      \"row\": 1,\n      \"code\": \"NZ-EL-906\",\n      \"description\": \"زانویی ۹۰ درجه ۶ اینچ درزدار\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 2350000,\n      \"total\": null\n    },\n    {\n      \"row\": 2,\n      \"code\": \"NZ-TE-606\",\n      \"description\": \"سه راهی ۶ اینچ مانیسمان\",\n      \"size\": \"۶ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 4850000,\n      \"total\": null\n    },\n    {\n      \"row\": 3,\n      \"code\": \"NZ-CP-406\",\n      \"description\": \"سردنده ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 620000,\n      \"total\": null\n    },\n    {\n      \"row\": 4,\n      \"code\": \"NZ-BS-404\",\n      \"description\": \"بوش ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 850000,\n      \"total\": null\n    },\n    {\n      \"row\": 5,\n      \"code\": \"NZ-EL-454\",\n      \"description\": \"زانویی ۴۵ درجه ۴ اینچ\",\n      \"size\": \"۴ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"عدد\",\n      \"unit_price\": 1580000,\n      \"total\": null\n    },\n    {\n      \"row\": 6,\n      \"code\": \"NZ-PP-200\",\n      \"description\": \"لوله مانیسمان ۲ اینچ رده ۴۰\",\n      \"size\": \"۲ اینچ\",\n      \"quantity\": null,\n      \"unit\": \"شاخه\",\n      \"unit_price\": 2750000,\n      \"total\": null\n    }\n  ],\n  \"subtotal\": null,\n  \"discount\": null,\n  \"tax\": null,\n  \"payable\": null,\n  \"notes\": \"قیمت‌ها به تومان و برای خرید نقدی می‌باشد. قیمت‌ها بدون احتساب مالیات بر ارزش افزوده است.\\nاین لیست تا پایان تاریخ درج‌شده معتبر است. کالاهای موجود تا ۷ روز ضمانت سلامت دارند.\"\n}",
+      "raw_content_chars": 1817,
+      "raw_content_sha256": "b3c9a783e4a641bda67b5387c0897a17e7cb69171fcc51830898e785bae673ad",
+      "reasoning_chars": 0,
+      "parse": {
+        "json_valid": true,
+        "clean_json": true,
+        "parse_mode": "strict",
+        "error": null,
+        "content_chars": 1817,
+        "replacement_chars": 0
+      },
+      "score": {
+        "scoring_version": "1.0.0",
+        "composite": 0.973333,
+        "composite_pct": 97.33,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.8333,
+          "description_exact": 1,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.8333,
+          "total_exact": 1,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 1,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 1,
+          "customer_address": 1,
+          "economic_code": 1,
+          "currency": 1
+        },
+        "scalars": {
+          "brand": {
+            "expected": "بازرگانی آذرین نیو پایپ ایران",
+            "actual": "بازرگانی آذرین نیو پایپ ایران",
+            "correct": true,
+            "similarity": 1
+          },
+          "invoice_number": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "date": {
+            "expected": "1405/03/10",
+            "actual": "1405/03/10",
+            "correct": true
+          },
+          "economic_code": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "customer_name": {
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_address": {
+            "expected": null,
+            "actual": null,
+            "correct": true,
+            "similarity": 1
+          },
+          "customer_phone": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "currency": {
+            "expected": "IRT",
+            "actual": "IRT",
+            "correct": true
+          },
+          "subtotal": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "discount": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "tax": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          },
+          "payable": {
+            "expected": null,
+            "actual": null,
+            "correct": true
+          }
+        },
+        "items": {
+          "gt_count": 6,
+          "extracted_item_count": 6,
+          "valid_item_count": 6,
+          "malformed_items": 0,
+          "matched_count": 6,
+          "missing_rows": 0,
+          "extra_rows": 0,
+          "row_recall": 1,
+          "row_precision": 1,
+          "rows_all_correct": 0.8333,
+          "rows_all_correct_count": 5,
+          "description_similarity_mean": 1,
+          "row_number_exact": 1,
+          "field_accuracies": {
+            "row": 1,
+            "code": 1,
+            "description": 1,
+            "size": 1,
+            "quantity": 1,
+            "unit": 1,
+            "unit_price": 0.8333,
+            "total": 1
+          },
+          "pairs": [
+            {
+              "gt_row": 1,
+              "extracted_index": 0,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": false,
+                "total": true
+              },
+              "all_correct": false,
+              "expected": {
+                "row": 1,
+                "code": "NZ-EL-906",
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 3350000,
+                "total": null
+              },
+              "actual": {
+                "row": 1,
+                "code": "NZ-EL-906",
+                "description": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 2350000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 2,
+              "extracted_index": 1,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 2,
+                "code": "NZ-TE-606",
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 4850000,
+                "total": null
+              },
+              "actual": {
+                "row": 2,
+                "code": "NZ-TE-606",
+                "description": "سه راهی ۶ اینچ مانیسمان",
+                "size": "۶ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 4850000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 3,
+              "extracted_index": 2,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 3,
+                "code": "NZ-CP-406",
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 620000,
+                "total": null
+              },
+              "actual": {
+                "row": 3,
+                "code": "NZ-CP-406",
+                "description": "سردنده ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 620000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 4,
+              "extracted_index": 3,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 4,
+                "code": "NZ-BS-404",
+                "description": "بوش ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 850000,
+                "total": null
+              },
+              "actual": {
+                "row": 4,
+                "code": "NZ-BS-404",
+                "description": "بوش ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 850000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 5,
+              "extracted_index": 4,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 5,
+                "code": "NZ-EL-454",
+                "description": "زانویی ۴۵ درجه ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 1580000,
+                "total": null
+              },
+              "actual": {
+                "row": 5,
+                "code": "NZ-EL-454",
+                "description": "زانویی ۴۵ درجه ۴ اینچ",
+                "size": "۴ اینچ",
+                "quantity": null,
+                "unit": "عدد",
+                "unit_price": 1580000,
+                "total": null
+              }
+            },
+            {
+              "gt_row": 6,
+              "extracted_index": 5,
+              "matched": true,
+              "similarity": 1,
+              "matches": {
+                "row": true,
+                "code": true,
+                "description": true,
+                "size": true,
+                "quantity": true,
+                "unit": true,
+                "unit_price": true,
+                "total": true
+              },
+              "all_correct": true,
+              "expected": {
+                "row": 6,
+                "code": "NZ-PP-200",
+                "description": "لوله مانیسمان ۲ اینچ رده ۴۰",
+                "size": "۲ اینچ",
+                "quantity": null,
+                "unit": "شاخه",
+                "unit_price": 2750000,
+                "total": null
+              },
+              "actual": {
+                "row": 6,
+                "code": "NZ-PP-200",
+                "description": "لوله مانیسمان ۲ اینچ رده ۴۰",
+                "size": "۲ اینچ",
+                "quantity": null,
+                "unit": "شاخه",
+                "unit_price": 2750000,
+                "total": null
+              }
+            }
+          ]
+        },
+        "text_quality": {
+          "total_chars": 151,
+          "total_errors": 0,
+          "error_rate": 0,
+          "fields": [
+            {
+              "field": "brand",
+              "expected_chars": 29,
+              "edit_distance": 0,
+              "actual": "بازرگانی آذرین نیو پایپ ایران"
+            },
+            {
+              "field": "items[1].description",
+              "expected_chars": 28,
+              "edit_distance": 0,
+              "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+            },
+            {
+              "field": "items[2].description",
+              "expected_chars": 23,
+              "edit_distance": 0,
+              "actual": "سه راهی ۶ اینچ مانیسمان"
+            },
+            {
+              "field": "items[3].description",
+              "expected_chars": 13,
+              "edit_distance": 0,
+              "actual": "سردنده ۴ اینچ"
+            },
+            {
+              "field": "items[4].description",
+              "expected_chars": 10,
+              "edit_distance": 0,
+              "actual": "بوش ۴ اینچ"
+            },
+            {
+              "field": "items[5].description",
+              "expected_chars": 21,
+              "edit_distance": 0,
+              "actual": "زانویی ۴۵ درجه ۴ اینچ"
+            },
+            {
+              "field": "items[6].description",
+              "expected_chars": 27,
+              "edit_distance": 0,
+              "actual": "لوله مانیسمان ۲ اینچ رده ۴۰"
+            }
+          ]
+        },
+        "grounding": {
+          "money_values": [
+            3350000,
+            4850000,
+            620000,
+            850000,
+            1580000,
+            2750000
+          ],
+          "quantity_values": [],
+          "codes": [
+            "NZ-EL-906",
+            "NZ-TE-606",
+            "NZ-CP-406",
+            "NZ-BS-404",
+            "NZ-EL-454",
+            "NZ-PP-200"
+          ],
+          "numeric_values_extracted": 6,
+          "ungrounded_numeric_fields": 1,
+          "ungrounded_money_fields": 1,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_numeric_details": [
+            {
+              "field": "items[0].unit_price",
+              "value": 2350000,
+              "parsed": 2350000,
+              "reason": "value_not_on_document"
+            }
+          ],
+          "codes_extracted": 6,
+          "ungrounded_codes": 0,
+          "ungrounded_code_details": [],
+          "invented_rows": 0,
+          "spurious_scalar_fields": [],
+          "spurious_item_fields": []
+        },
+        "schema": {
+          "top_level_keys_present": [
+            "brand",
+            "invoice_number",
+            "date",
+            "economic_code",
+            "customer_name",
+            "customer_address",
+            "customer_phone",
+            "currency",
+            "items",
+            "subtotal",
+            "discount",
+            "tax",
+            "payable"
+          ],
+          "missing_top_level_keys": [],
+          "extra_top_level_keys": [],
+          "items_is_array": true,
+          "item_keys_missing": []
+        },
+        "_clean_json": true
+      }
+    }
+  ],
+  "models": [
+    {
+      "model": "glm-5.4",
+      "display_name": "GLM-5.4",
+      "input_modalities": [
+        "text",
+        "image/jpeg",
+        "image/png",
+        "application/pdf"
+      ],
+      "metadata": {
+        "id": "glm-5.4",
+        "found": true,
+        "name": "GLM-5.4",
+        "canonical_id": "zhipuai/glm-5.4",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "application/pdf"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "context_limit": 1000000,
+        "max_output": 131072,
+        "pricing_usd_per_mtok": {
+          "input": 1.4,
+          "output": 4.4
+        }
+      },
+      "summary": {
+        "images_scored": 2,
+        "composite_pct": 83.09,
+        "composite_min_pct": 76.5,
+        "composite_max_pct": 89.67,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.4584,
+          "description_exact": 0.6667,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 0.875,
+          "unit_exact": 1,
+          "unit_price_exact": 0.7917,
+          "total_exact": 0.875,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 0,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 0.5,
+          "customer_address": 1,
+          "economic_code": 0.5,
+          "currency": 1
+        },
+        "row_recall_mean": 1,
+        "row_precision_mean": 1,
+        "ungrounded_numeric_fields": 3,
+        "ungrounded_codes": 0,
+        "invented_rows": 0,
+        "spurious_scalar_fields": 0,
+        "spurious_item_fields": 0,
+        "text_chars": 328,
+        "text_char_errors": 6,
+        "text_char_error_rate": 0.0183,
+        "clean_json_calls": 2,
+        "weighted_score_pct": 83.09,
+        "character_similarity": 0.9817,
+        "character_similarity_pct": 98.17
+      },
+      "by_image": {
+        "synthetic-invoice": {
+          "image": "synthetic-invoice",
+          "document_type": "proforma",
+          "weighted_score_pct": 76.5,
+          "row_recall": 1,
+          "row_precision": 1,
+          "gt_rows": 4,
+          "matched_rows": 4,
+          "rows_all_correct_count": 1,
+          "rows_all_correct": 0.25,
+          "description_exact": 0.5,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 0.75,
+          "unit_exact": 1,
+          "unit_price_exact": 0.75,
+          "total_exact": 0.75,
+          "subtotal_correct": true,
+          "discount_correct": true,
+          "tax_correct": true,
+          "payable_correct": true,
+          "brand_correct": false,
+          "invoice_number_correct": true,
+          "date_correct": true,
+          "economic_code_correct": false,
+          "customer_name_correct": true,
+          "customer_address_correct": true,
+          "customer_phone_correct": false,
+          "currency_correct": true,
+          "ungrounded_numeric_fields": 2,
+          "ungrounded_money_fields": 2,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_codes": 0,
+          "invented_rows": 0,
+          "spurious_scalar_fields": 0,
+          "spurious_item_fields": 0,
+          "text_chars": 177,
+          "text_char_errors": 4,
+          "text_char_error_rate": 0.0226,
+          "character_similarity": 0.9774,
+          "character_similarity_pct": 97.74,
+          "json_valid": true,
+          "clean_json": true,
+          "parse_mode": "strict",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 9695,
+          "attempts": 1,
+          "list_cost_usd": 0.0078196,
+          "allowance_usd": 0.0312784,
+          "failure": null
+        },
+        "price-list-codes": {
+          "image": "price-list-codes",
+          "document_type": "price_list",
+          "weighted_score_pct": 89.67,
+          "row_recall": 1,
+          "row_precision": 1,
+          "gt_rows": 6,
+          "matched_rows": 6,
+          "rows_all_correct_count": 4,
+          "rows_all_correct": 0.6667,
+          "description_exact": 0.8333,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.8333,
+          "total_exact": 1,
+          "subtotal_correct": true,
+          "discount_correct": true,
+          "tax_correct": true,
+          "payable_correct": true,
+          "brand_correct": false,
+          "invoice_number_correct": true,
+          "date_correct": true,
+          "economic_code_correct": true,
+          "customer_name_correct": true,
+          "customer_address_correct": true,
+          "customer_phone_correct": true,
+          "currency_correct": true,
+          "ungrounded_numeric_fields": 1,
+          "ungrounded_money_fields": 1,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_codes": 0,
+          "invented_rows": 0,
+          "spurious_scalar_fields": 0,
+          "spurious_item_fields": 0,
+          "text_chars": 151,
+          "text_char_errors": 2,
+          "text_char_error_rate": 0.0132,
+          "character_similarity": 0.9868,
+          "character_similarity_pct": 98.68,
+          "json_valid": true,
+          "clean_json": true,
+          "parse_mode": "strict",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 9593,
+          "attempts": 1,
+          "list_cost_usd": 0.0065268,
+          "allowance_usd": 0.0261072,
+          "failure": null
+        }
+      },
+      "totals": {
+        "cases": 2,
+        "calls": 2,
+        "retries": 0,
+        "http_200_attempts": 2,
+        "cases_ok": 2,
+        "cases_failed": 0,
+        "latency_ms_mean": 9644,
+        "latency_ms_max": 9695,
+        "latency_ms_total_all_attempts": 19288,
+        "usage": {
+          "prompt_tokens": 7554,
+          "completion_tokens": 857,
+          "total_tokens": 8411,
+          "reasoning_tokens": 2,
+          "cached_tokens": 0,
+          "list_cost_usd": 0.0143464,
+          "allowance_usd": 0.0573856,
+          "usage_cost_reported": 0,
+          "billing_source": "go"
+        },
+        "finish_reasons": [
+          "stop",
+          "stop"
+        ]
+      }
+    },
+    {
+      "model": "glm-5.3-flash",
+      "display_name": "GLM-5.3-Flash",
+      "input_modalities": [
+        "text",
+        "image/jpeg",
+        "image/png",
+        "video/mp4",
+        "video/x-matroska",
+        "video/quicktime"
+      ],
+      "metadata": {
+        "id": "glm-5.3-flash",
+        "found": true,
+        "name": "GLM-5.3-Flash",
+        "canonical_id": "zhipuai/glm-5.3-flash",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "video/mp4",
+          "video/x-matroska",
+          "video/quicktime"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "context_limit": 1000000,
+        "max_output": 131072,
+        "pricing_usd_per_mtok": {
+          "input": 0.15,
+          "output": 0.5
+        }
+      },
+      "summary": {
+        "images_scored": 2,
+        "composite_pct": 65.16,
+        "composite_min_pct": 46,
+        "composite_max_pct": 84.33,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.1667,
+          "description_exact": 0.6667,
+          "code_exact": 1,
+          "size_exact": 0.75,
+          "quantity_exact": 0.75,
+          "unit_exact": 1,
+          "unit_price_exact": 0.25,
+          "total_exact": 0.5,
+          "subtotal": 0.5,
+          "discount": 0.5,
+          "tax": 0.5,
+          "payable": 0.5,
+          "brand": 0,
+          "invoice_number": 0.5,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 0.5,
+          "customer_address": 1,
+          "economic_code": 0.5,
+          "currency": 0.5
+        },
+        "row_recall_mean": 1,
+        "row_precision_mean": 1,
+        "ungrounded_numeric_fields": 15,
+        "ungrounded_codes": 0,
+        "invented_rows": 0,
+        "spurious_scalar_fields": 0,
+        "spurious_item_fields": 0,
+        "text_chars": 328,
+        "text_char_errors": 7,
+        "text_char_error_rate": 0.0213,
+        "clean_json_calls": 2,
+        "weighted_score_pct": 65.16,
+        "character_similarity": 0.9787,
+        "character_similarity_pct": 97.87
+      },
+      "by_image": {
+        "synthetic-invoice": {
+          "image": "synthetic-invoice",
+          "document_type": "proforma",
+          "weighted_score_pct": 46,
+          "row_recall": 1,
+          "row_precision": 1,
+          "gt_rows": 4,
+          "matched_rows": 4,
+          "rows_all_correct_count": 0,
+          "rows_all_correct": 0,
+          "description_exact": 0.5,
+          "code_exact": 1,
+          "size_exact": 0.5,
+          "quantity_exact": 0.5,
+          "unit_exact": 1,
+          "unit_price_exact": 0,
+          "total_exact": 0,
+          "subtotal_correct": false,
+          "discount_correct": false,
+          "tax_correct": false,
+          "payable_correct": false,
+          "brand_correct": false,
+          "invoice_number_correct": false,
+          "date_correct": true,
+          "economic_code_correct": false,
+          "customer_name_correct": true,
+          "customer_address_correct": true,
+          "customer_phone_correct": false,
+          "currency_correct": false,
+          "ungrounded_numeric_fields": 12,
+          "ungrounded_money_fields": 12,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_codes": 0,
+          "invented_rows": 0,
+          "spurious_scalar_fields": 0,
+          "spurious_item_fields": 0,
+          "text_chars": 177,
+          "text_char_errors": 5,
+          "text_char_error_rate": 0.0282,
+          "character_similarity": 0.9718,
+          "character_similarity_pct": 97.18,
+          "json_valid": true,
+          "clean_json": true,
+          "parse_mode": "strict",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 9434,
+          "attempts": 1,
+          "list_cost_usd": 0.00092575,
+          "allowance_usd": 0.00092575,
+          "failure": null
+        },
+        "price-list-codes": {
+          "image": "price-list-codes",
+          "document_type": "price_list",
+          "weighted_score_pct": 84.33,
+          "row_recall": 1,
+          "row_precision": 1,
+          "gt_rows": 6,
+          "matched_rows": 6,
+          "rows_all_correct_count": 2,
+          "rows_all_correct": 0.3333,
+          "description_exact": 0.8333,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.5,
+          "total_exact": 1,
+          "subtotal_correct": true,
+          "discount_correct": true,
+          "tax_correct": true,
+          "payable_correct": true,
+          "brand_correct": false,
+          "invoice_number_correct": true,
+          "date_correct": true,
+          "economic_code_correct": true,
+          "customer_name_correct": true,
+          "customer_address_correct": true,
+          "customer_phone_correct": true,
+          "currency_correct": true,
+          "ungrounded_numeric_fields": 3,
+          "ungrounded_money_fields": 3,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_codes": 0,
+          "invented_rows": 0,
+          "spurious_scalar_fields": 0,
+          "spurious_item_fields": 0,
+          "text_chars": 151,
+          "text_char_errors": 2,
+          "text_char_error_rate": 0.0132,
+          "character_similarity": 0.9868,
+          "character_similarity_pct": 98.68,
+          "json_valid": true,
+          "clean_json": true,
+          "parse_mode": "strict",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 9819,
+          "attempts": 1,
+          "list_cost_usd": 0.00080815,
+          "allowance_usd": 0.00080815,
+          "failure": null
+        }
+      },
+      "totals": {
+        "cases": 2,
+        "calls": 2,
+        "retries": 0,
+        "http_200_attempts": 2,
+        "cases_ok": 2,
+        "cases_failed": 0,
+        "latency_ms_mean": 9626.5,
+        "latency_ms_max": 9819,
+        "latency_ms_total_all_attempts": 19253,
+        "usage": {
+          "prompt_tokens": 7556,
+          "completion_tokens": 1201,
+          "total_tokens": 8757,
+          "reasoning_tokens": 0,
+          "cached_tokens": 0,
+          "list_cost_usd": 0.0017339,
+          "allowance_usd": 0.0017339,
+          "usage_cost_reported": 0,
+          "billing_source": "go"
+        },
+        "finish_reasons": [
+          "stop",
+          "stop"
+        ]
+      }
+    },
+    {
+      "model": "deepseek-v4.1-flash",
+      "display_name": "DeepSeek V4.1 Flash 1214",
+      "input_modalities": [
+        "text",
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp"
+      ],
+      "metadata": {
+        "id": "deepseek-v4.1-flash",
+        "found": true,
+        "name": "DeepSeek V4.1 Flash 1214",
+        "canonical_id": "deepseek/deepseek-v4.1-flash-1214",
+        "input_modalities": [
+          "text",
+          "image/jpeg",
+          "image/png",
+          "image/gif",
+          "image/webp"
+        ],
+        "output_modalities": [
+          "text"
+        ],
+        "context_limit": 1000000,
+        "max_output": 384000,
+        "pricing_usd_per_mtok": {
+          "input": 0.15,
+          "output": 0.6
+        }
+      },
+      "summary": {
+        "images_scored": 2,
+        "composite_pct": 94.67,
+        "composite_min_pct": 92,
+        "composite_max_pct": 97.33,
+        "components": {
+          "row_recall": 1,
+          "rows_all_correct": 0.9167,
+          "description_exact": 1,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.9167,
+          "total_exact": 1,
+          "subtotal": 1,
+          "discount": 1,
+          "tax": 1,
+          "payable": 1,
+          "brand": 0.5,
+          "invoice_number": 1,
+          "date": 1,
+          "customer_name": 1,
+          "customer_phone": 0.5,
+          "customer_address": 1,
+          "economic_code": 1,
+          "currency": 1
+        },
+        "row_recall_mean": 1,
+        "row_precision_mean": 1,
+        "ungrounded_numeric_fields": 1,
+        "ungrounded_codes": 0,
+        "invented_rows": 0,
+        "spurious_scalar_fields": 0,
+        "spurious_item_fields": 0,
+        "text_chars": 328,
+        "text_char_errors": 1,
+        "text_char_error_rate": 0.003,
+        "clean_json_calls": 2,
+        "weighted_score_pct": 94.67,
+        "character_similarity": 0.997,
+        "character_similarity_pct": 99.7
+      },
+      "by_image": {
+        "synthetic-invoice": {
+          "image": "synthetic-invoice",
+          "document_type": "proforma",
+          "weighted_score_pct": 92,
+          "row_recall": 1,
+          "row_precision": 1,
+          "gt_rows": 4,
+          "matched_rows": 4,
+          "rows_all_correct_count": 4,
+          "rows_all_correct": 1,
+          "description_exact": 1,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 1,
+          "total_exact": 1,
+          "subtotal_correct": true,
+          "discount_correct": true,
+          "tax_correct": true,
+          "payable_correct": true,
+          "brand_correct": false,
+          "invoice_number_correct": true,
+          "date_correct": true,
+          "economic_code_correct": true,
+          "customer_name_correct": true,
+          "customer_address_correct": true,
+          "customer_phone_correct": false,
+          "currency_correct": true,
+          "ungrounded_numeric_fields": 0,
+          "ungrounded_money_fields": 0,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_codes": 0,
+          "invented_rows": 0,
+          "spurious_scalar_fields": 0,
+          "spurious_item_fields": 0,
+          "text_chars": 177,
+          "text_char_errors": 1,
+          "text_char_error_rate": 0.0056,
+          "character_similarity": 0.9944,
+          "character_similarity_pct": 99.44,
+          "json_valid": true,
+          "clean_json": true,
+          "parse_mode": "strict",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 6761,
+          "attempts": 1,
+          "list_cost_usd": 0.00060375,
+          "allowance_usd": 0.00036225,
+          "failure": null
+        },
+        "price-list-codes": {
+          "image": "price-list-codes",
+          "document_type": "price_list",
+          "weighted_score_pct": 97.33,
+          "row_recall": 1,
+          "row_precision": 1,
+          "gt_rows": 6,
+          "matched_rows": 6,
+          "rows_all_correct_count": 5,
+          "rows_all_correct": 0.8333,
+          "description_exact": 1,
+          "code_exact": 1,
+          "size_exact": 1,
+          "quantity_exact": 1,
+          "unit_exact": 1,
+          "unit_price_exact": 0.8333,
+          "total_exact": 1,
+          "subtotal_correct": true,
+          "discount_correct": true,
+          "tax_correct": true,
+          "payable_correct": true,
+          "brand_correct": true,
+          "invoice_number_correct": true,
+          "date_correct": true,
+          "economic_code_correct": true,
+          "customer_name_correct": true,
+          "customer_address_correct": true,
+          "customer_phone_correct": true,
+          "currency_correct": true,
+          "ungrounded_numeric_fields": 1,
+          "ungrounded_money_fields": 1,
+          "ungrounded_quantity_fields": 0,
+          "ungrounded_codes": 0,
+          "invented_rows": 0,
+          "spurious_scalar_fields": 0,
+          "spurious_item_fields": 0,
+          "text_chars": 151,
+          "text_char_errors": 0,
+          "text_char_error_rate": 0,
+          "character_similarity": 1,
+          "character_similarity_pct": 100,
+          "json_valid": true,
+          "clean_json": true,
+          "parse_mode": "strict",
+          "finish_reason": "stop",
+          "http_status": 200,
+          "latency_ms": 5470,
+          "attempts": 1,
+          "list_cost_usd": 0.00054875,
+          "allowance_usd": 0.00032925,
+          "failure": null
+        }
+      },
+      "totals": {
+        "cases": 2,
+        "calls": 2,
+        "retries": 0,
+        "http_200_attempts": 2,
+        "cases_ok": 2,
+        "cases_failed": 0,
+        "latency_ms_mean": 6115.5,
+        "latency_ms_max": 6761,
+        "latency_ms_total_all_attempts": 12231,
+        "usage": {
+          "prompt_tokens": 3660,
+          "completion_tokens": 1194,
+          "total_tokens": 4854,
+          "reasoning_tokens": 0,
+          "cached_tokens": 768,
+          "list_cost_usd": 0.0011525,
+          "allowance_usd": 0.0006915,
+          "usage_cost_reported": 0,
+          "billing_source": "go"
+        },
+        "finish_reasons": [
+          "stop",
+          "stop"
+        ]
+      }
+    }
+  ],
+  "comparison": {
+    "rankings": {
+      "by_weighted_score": [
+        {
+          "model": "deepseek-v4.1-flash",
+          "display_name": "DeepSeek V4.1 Flash 1214",
+          "weighted_score_pct": 94.67,
+          "invoice_score_pct": 92,
+          "price_list_score_pct": 97.33,
+          "image_scores": {
+            "synthetic-invoice": 92,
+            "price-list-codes": 97.33
+          },
+          "latency_ms_mean": 6115.5,
+          "list_cost_usd": 0.0011525,
+          "allowance_usd": 0.0006915,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        },
+        {
+          "model": "glm-5.4",
+          "display_name": "GLM-5.4",
+          "weighted_score_pct": 83.09,
+          "invoice_score_pct": 76.5,
+          "price_list_score_pct": 89.67,
+          "image_scores": {
+            "synthetic-invoice": 76.5,
+            "price-list-codes": 89.67
+          },
+          "latency_ms_mean": 9644,
+          "list_cost_usd": 0.0143464,
+          "allowance_usd": 0.0573856,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        },
+        {
+          "model": "glm-5.3-flash",
+          "display_name": "GLM-5.3-Flash",
+          "weighted_score_pct": 65.16,
+          "invoice_score_pct": 46,
+          "price_list_score_pct": 84.33,
+          "image_scores": {
+            "synthetic-invoice": 46,
+            "price-list-codes": 84.33
+          },
+          "latency_ms_mean": 9626.5,
+          "list_cost_usd": 0.0017339,
+          "allowance_usd": 0.0017339,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        }
+      ],
+      "by_mean_latency": [
+        {
+          "model": "deepseek-v4.1-flash",
+          "display_name": "DeepSeek V4.1 Flash 1214",
+          "weighted_score_pct": 94.67,
+          "invoice_score_pct": 92,
+          "price_list_score_pct": 97.33,
+          "image_scores": {
+            "synthetic-invoice": 92,
+            "price-list-codes": 97.33
+          },
+          "latency_ms_mean": 6115.5,
+          "list_cost_usd": 0.0011525,
+          "allowance_usd": 0.0006915,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        },
+        {
+          "model": "glm-5.3-flash",
+          "display_name": "GLM-5.3-Flash",
+          "weighted_score_pct": 65.16,
+          "invoice_score_pct": 46,
+          "price_list_score_pct": 84.33,
+          "image_scores": {
+            "synthetic-invoice": 46,
+            "price-list-codes": 84.33
+          },
+          "latency_ms_mean": 9626.5,
+          "list_cost_usd": 0.0017339,
+          "allowance_usd": 0.0017339,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        },
+        {
+          "model": "glm-5.4",
+          "display_name": "GLM-5.4",
+          "weighted_score_pct": 83.09,
+          "invoice_score_pct": 76.5,
+          "price_list_score_pct": 89.67,
+          "image_scores": {
+            "synthetic-invoice": 76.5,
+            "price-list-codes": 89.67
+          },
+          "latency_ms_mean": 9644,
+          "list_cost_usd": 0.0143464,
+          "allowance_usd": 0.0573856,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        }
+      ],
+      "by_list_cost": [
+        {
+          "model": "deepseek-v4.1-flash",
+          "display_name": "DeepSeek V4.1 Flash 1214",
+          "weighted_score_pct": 94.67,
+          "invoice_score_pct": 92,
+          "price_list_score_pct": 97.33,
+          "image_scores": {
+            "synthetic-invoice": 92,
+            "price-list-codes": 97.33
+          },
+          "latency_ms_mean": 6115.5,
+          "list_cost_usd": 0.0011525,
+          "allowance_usd": 0.0006915,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        },
+        {
+          "model": "glm-5.3-flash",
+          "display_name": "GLM-5.3-Flash",
+          "weighted_score_pct": 65.16,
+          "invoice_score_pct": 46,
+          "price_list_score_pct": 84.33,
+          "image_scores": {
+            "synthetic-invoice": 46,
+            "price-list-codes": 84.33
+          },
+          "latency_ms_mean": 9626.5,
+          "list_cost_usd": 0.0017339,
+          "allowance_usd": 0.0017339,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        },
+        {
+          "model": "glm-5.4",
+          "display_name": "GLM-5.4",
+          "weighted_score_pct": 83.09,
+          "invoice_score_pct": 76.5,
+          "price_list_score_pct": 89.67,
+          "image_scores": {
+            "synthetic-invoice": 76.5,
+            "price-list-codes": 89.67
+          },
+          "latency_ms_mean": 9644,
+          "list_cost_usd": 0.0143464,
+          "allowance_usd": 0.0573856,
+          "http_200_attempts": 2,
+          "cases_ok": 2,
+          "calls": 2,
+          "retries": 0
+        }
+      ]
+    },
+    "top_model_by_weighted_score": "deepseek-v4.1-flash",
+    "fastest_mean_latency_model": "deepseek-v4.1-flash",
+    "lowest_list_cost_model": "deepseek-v4.1-flash",
+    "image_winners": {
+      "synthetic-invoice": {
+        "model": "deepseek-v4.1-flash",
+        "weighted_score_pct": 92,
+        "latency_ms": 6761
+      },
+      "price-list-codes": {
+        "model": "deepseek-v4.1-flash",
+        "weighted_score_pct": 97.33,
+        "latency_ms": 5470
+      }
+    },
+    "total_cases": 6,
+    "total_calls": 6,
+    "total_cases_ok": 6
+  }
+}

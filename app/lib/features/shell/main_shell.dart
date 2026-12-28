@@ -18,7 +18,18 @@ class MainShell extends ConsumerStatefulWidget {
 }
 
 class _MainShellState extends ConsumerState<MainShell> {
+  static const int _tabCount = 4;
+  static const Duration _tabAnimation = Duration(milliseconds: 280);
+
+  /// Tab currently shown (or selected on the bottom bar).
   int _index = 0;
+
+  /// Tab a programmatic [PageController.animateToPage] is heading to. While
+  /// this is set, intermediate `onPageChanged` callbacks are ignored so the
+  /// nav highlight jumps straight to the tapped tab instead of flickering
+  /// through every tab in between.
+  int? _targetIndex;
+
   bool _autoCheckedUpdate = false;
   final PageController _pageController = PageController();
 
@@ -48,16 +59,64 @@ class _MainShellState extends ConsumerState<MainShell> {
   }
 
   void _go(int index) {
-    if (index == _index) return;
-    if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        index,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      setState(() => _index = index);
+    if (index < 0 || index >= _tabCount) return;
+    // Tapping the tab that is already selected (and not heading elsewhere) is
+    // a no-op. If an animation is in flight towards another tab, the tap must
+    // win even when `_index` happens to equal the tapped index mid-flight.
+    if (index == _index && (_targetIndex == null || _targetIndex == index)) {
+      return;
     }
+    if (!_pageController.hasClients) {
+      setState(() {
+        _index = index;
+        _targetIndex = null;
+      });
+      return;
+    }
+    final current = _pageController.page ?? _index.toDouble();
+    final alreadyThere = (current - index).abs() < 0.001;
+    setState(() {
+      _index = index;
+      _targetIndex = alreadyThere ? null : index;
+    });
+    if (alreadyThere) return;
+    _pageController
+        .animateToPage(
+          index,
+          duration: _tabAnimation,
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() {
+          if (!mounted) return;
+          if (_targetIndex == index) {
+            setState(() => _targetIndex = null);
+          }
+        });
+  }
+
+  /// A finger drag on the pager takes over from a programmatic tab animation:
+  /// stop ignoring intermediate pages so the nav highlight follows the finger.
+  /// Only pager notifications (`depth == 0`) count; drags on nested horizontal
+  /// lists must not interfere with an in-flight tab animation.
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification.depth == 0 &&
+        notification is ScrollStartNotification &&
+        notification.dragDetails != null &&
+        _targetIndex != null) {
+      _targetIndex = null;
+    }
+    return false;
+  }
+
+  void _onPageChanged(int index) {
+    final target = _targetIndex;
+    // `animateToPage` across several tabs reports every page in between.
+    // Keep the tapped tab highlighted until the target page is reached.
+    if (target != null && index != target) return;
+    if (target != null && index == target) {
+      _targetIndex = null;
+    }
+    if (index != _index) setState(() => _index = index);
   }
 
   @override
@@ -76,15 +135,16 @@ class _MainShellState extends ConsumerState<MainShell> {
     return Scaffold(
       extendBody: true,
       backgroundColor: AppColors.navy900,
-      body: PageView(
-        key: const Key('main-pages'),
-        controller: _pageController,
-        clipBehavior: Clip.hardEdge,
-        physics: const ClampingScrollPhysics(),
-        onPageChanged: (index) {
-          if (index != _index) setState(() => _index = index);
-        },
-        children: [for (final page in pages) _KeepAlivePage(child: page)],
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _handleScrollNotification,
+        child: PageView(
+          key: const Key('main-pages'),
+          controller: _pageController,
+          clipBehavior: Clip.hardEdge,
+          physics: const ClampingScrollPhysics(),
+          onPageChanged: _onPageChanged,
+          children: [for (final page in pages) _KeepAlivePage(child: page)],
+        ),
       ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(

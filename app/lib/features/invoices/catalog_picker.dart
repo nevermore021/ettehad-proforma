@@ -128,7 +128,9 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                   children: catalogBrands
                       .map(
                         (item) => Padding(
-                          padding: const EdgeInsets.only(left: 7),
+                          // Gap on the trailing side of each chip, so it stays
+                          // between chips in RTL (and after them in LTR).
+                          padding: const EdgeInsetsDirectional.only(end: 7),
                           child: AppChip(
                             label: item.name,
                             selected: item.slug == _brandSlug,
@@ -248,7 +250,7 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                   scrollDirection: Axis.horizontal,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 7),
+                      padding: const EdgeInsetsDirectional.only(end: 7),
                       child: AppChip(
                         label: 'همه',
                         selected: _categoryId == 'all',
@@ -258,7 +260,7 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
                     ),
                     ...catalog.categories.map(
                       (category) => Padding(
-                        padding: const EdgeInsets.only(left: 7),
+                        padding: const EdgeInsetsDirectional.only(end: 7),
                         child: AppChip(
                           label: category.title.split('(').first.trim(),
                           selected: _categoryId == category.id,

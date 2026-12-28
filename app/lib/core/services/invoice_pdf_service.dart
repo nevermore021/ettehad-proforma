@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -834,6 +834,8 @@ class InvoicePdfService {
       final noteText = _clip(item.note, maxNoteChars);
 
       final details = <String>[
+        if (item.productCode.trim().isNotEmpty)
+          'کد کالا: ${_clip(item.productCode, maxShortFieldChars)}',
         if (sizeText.isNotEmpty) sizeText,
         if (specText.isNotEmpty) specText,
         if (catalogText.isNotEmpty) 'کد کاتالوگ: $catalogText',

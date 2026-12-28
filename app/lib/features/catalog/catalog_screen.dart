@@ -804,6 +804,7 @@ class _CatalogBody extends StatelessWidget {
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 7),
                 child: AppChip(
+                  key: const Key('category-chip-all'),
                   label: 'همه (${faDigits(catalog.variantCount)})',
                   selected: categoryId == 'all',
                   dense: true,
@@ -815,6 +816,7 @@ class _CatalogBody extends StatelessWidget {
                 (category) => Padding(
                   padding: const EdgeInsetsDirectional.only(start: 7),
                   child: AppChip(
+                    key: Key('category-chip-${category.id}'),
                     label:
                         '${category.title.split('(').first.trim()} (${faDigits(category.variants.length)})',
                     selected: categoryId == category.id,

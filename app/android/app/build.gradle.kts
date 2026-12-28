@@ -12,6 +12,17 @@ val isDebugVariant = gradle.startParameter.taskNames.any {
     it.contains("Debug", ignoreCase = true) || it.contains("AndroidTest", ignoreCase = true)
 }
 
+// Opt-in, TEST-ONLY ABI override for the real v1.0.0 -> V3 upgrade E2E
+// (.github/workflows/v3-upgrade-e2e.yml): `-PazinTestAbis=x86_64` or, when
+// invoking through `flutter build`, ORG_GRADLE_PROJECT_azinTestAbis=x86_64.
+// Production builds never set it and keep the arm64-v8a-only policy unchanged.
+val testAbis: List<String> = (project.findProperty("azinTestAbis") as String?)
+    ?.split(',')
+    ?.map { it.trim() }
+    ?.filter { it in setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64") }
+    ?.distinct()
+    .orEmpty()
+
 android {
     namespace = "ir.mohsenfathiai.azin_proforma"
     compileSdk = 36
@@ -30,7 +41,16 @@ android {
         // app can run on Android emulators (CI live E2E).
         if (!isDebugVariant) {
             ndk {
-                abiFilters += listOf("arm64-v8a")
+                if (testAbis.isEmpty()) {
+                    // Production release: unchanged arm64-v8a-only policy.
+                    abiFilters += listOf("arm64-v8a")
+                } else {
+                    // Test-only build: ship exactly the opted-in ABI(s). The
+                    // Flutter Gradle plugin populates abiFilters with its
+                    // default ABIs during plugin application, so reset it.
+                    abiFilters.clear()
+                    abiFilters += testAbis
+                }
             }
         }
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -86,8 +106,15 @@ android {
                 "lib/mips/**",
                 "lib/mips64/**",
             )
-            if (!isDebugVariant) {
+            if (!isDebugVariant && testAbis.isEmpty()) {
                 exclusions += "lib/x86_64/**"
+            }
+            if (!isDebugVariant && testAbis.isNotEmpty()) {
+                // Test builds keep exactly the opted-in ABI(s); strip every
+                // other ABI that third-party AARs might still contribute.
+                listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+                    .filter { it !in testAbis }
+                    .forEach { exclusions += "lib/$it/**" }
             }
             excludes += exclusions
         }

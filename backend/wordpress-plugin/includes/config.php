@@ -46,6 +46,15 @@ class Azin_Config {
 			'remote_ai_url'   => '',
 			'remote_ai_key'   => '',
 			'remote_ai_model' => '',
+			// OpenCode Go needs a stable x-opencode-session header. The value
+			// is not a secret; it is sent only to opencode.ai hosts.
+			'remote_ai_session'    => '',
+			// 'disabled' asks OpenCode Go models to skip their thinking phase
+			// so the JSON answer is not truncated by the token budget.
+			'remote_ai_thinking'   => 'disabled',
+			// Vision + reasoning models can spend thousands of tokens before
+			// emitting JSON; 4096 was too small for DeepSeek V4.1 Flash.
+			'remote_ai_max_tokens' => 12000,
 			'models_json'     => '',
 			// OTP delivery channels (v1.2.0). Email defaults on (legacy
 			// wp_mail behaviour); Telegram stays off until credentials exist.
@@ -85,9 +94,12 @@ class Azin_Config {
 		}
 		$settings = array_merge( self::default_settings(), $stored );
 		// Never allow a non-scalar value through for the remote AI fields.
-		foreach ( array( 'remote_ai_url', 'remote_ai_key', 'remote_ai_model' ) as $key ) {
+		foreach ( array( 'remote_ai_url', 'remote_ai_key', 'remote_ai_model', 'remote_ai_session', 'remote_ai_thinking' ) as $key ) {
 			$settings[ $key ] = is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
 		}
+		$settings['remote_ai_max_tokens'] = is_numeric( $settings['remote_ai_max_tokens'] )
+			? max( 1024, min( 32000, (int) $settings['remote_ai_max_tokens'] ) )
+			: 12000;
 		return $settings;
 	}
 
@@ -145,6 +157,40 @@ class Azin_Config {
 			return rtrim( $url, '/' );
 		}
 		return rtrim( $url, '/' ) . '/chat/completions';
+	}
+
+	/**
+	 * Whether the configured base URL is OpenCode's API gateway.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return bool
+	 */
+	public static function remote_ai_is_opencode( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$host = (string) wp_parse_url( (string) ( $settings['remote_ai_url'] ?? '' ), PHP_URL_HOST );
+		return false !== stripos( $host, 'opencode.ai' );
+	}
+
+	/**
+	 * Stable session id for the Go gateway (`x-opencode-session`).
+	 *
+	 * The gateway requires a session header even for single requests. An empty
+	 * admin value falls back to a deterministic non-secret identifier so a
+	 * missing setting cannot silently disable image extraction.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return string
+	 */
+	public static function remote_ai_session( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$session = isset( $settings['remote_ai_session'] ) && is_scalar( $settings['remote_ai_session'] )
+			? trim( (string) $settings['remote_ai_session'] )
+			: '';
+		return '' === $session ? 'azin-proforma-v3' : $session;
 	}
 
 	/**

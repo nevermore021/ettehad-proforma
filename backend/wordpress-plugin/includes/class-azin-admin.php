@@ -37,6 +37,7 @@ class Azin_Admin {
 		add_action( 'admin_post_azin_notification_create', array( __CLASS__, 'handle_notification_create' ) );
 		add_action( 'admin_post_azin_price_version_form', array( 'Azin_Price_Versions', 'handle_admin_form' ) );
 		add_action( 'admin_post_azin_price_version_action', array( 'Azin_Price_Versions', 'handle_admin_action' ) );
+		add_action( 'admin_post_azin_price_version_csv', array( 'Azin_Price_Versions', 'handle_admin_csv' ) );
 		Azin_Reports::init_admin();
 		Azin_Lab::init_admin();
 		Azin_Custom_Sizes::init_admin();
@@ -109,6 +110,30 @@ class Azin_Admin {
 			self::PAGE_SLUG,
 			'azin_remote_ai',
 			array( 'label_for' => 'azin_remote_ai_key' )
+		);
+		add_settings_field(
+			'azin_remote_ai_session',
+			'شناسه نشست OpenCode Go',
+			array( __CLASS__, 'field_remote_ai_session' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_session' )
+		);
+		add_settings_field(
+			'azin_remote_ai_max_tokens',
+			'حداکثر توکن پاسخ',
+			array( __CLASS__, 'field_remote_ai_max_tokens' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_max_tokens' )
+		);
+		add_settings_field(
+			'azin_remote_ai_thinking',
+			'حالت تفکر مدل',
+			array( __CLASS__, 'field_remote_ai_thinking' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_thinking' )
 		);
 
 		add_settings_section(
@@ -261,7 +286,8 @@ class Azin_Admin {
 	 * @return void
 	 */
 	public static function render_ai_section() {
-		echo '<p>در صورت تکمیل هر سه فیلد (آدرس، نام مدل و کلید API)، مسیر <code dir="ltr">POST /ai/extract</code> فعال می‌شود. کلید API هرگز در پاسخ‌های REST یا صفحه‌های عمومی نمایش داده نمی‌شود.</p>';
+		echo '<p>در صورت تکمیل سه فیلد آدرس، نام مدل و کلید API، مسیر <code dir="ltr">POST /ai/extract</code> فعال می‌شود و تصویر ارسالی اپ به همان سرویس فرستاده می‌شود. کلید API هرگز در پاسخ‌های REST، کد اپ یا صفحه‌های عمومی نمایش داده نمی‌شود.</p>';
+		echo '<p>برای OpenCode Go، آدرس پایه را <code dir="ltr">https://opencode.ai/zen/go/v1</code> بگذارید. مدل‌های دارای ورودی تصویر تأییدشده در این پروژه: <code dir="ltr">glm-5.4</code>، <code dir="ltr">glm-5.3-flash</code> و <code dir="ltr">deepseek-v4.1-flash</code>. مدل متنی <code dir="ltr">glm-5.3</code> و <code dir="ltr">deepseek-v4-pro</code> تصویر نمی‌پذیرند.</p>';
 	}
 
 	/**
@@ -272,8 +298,8 @@ class Azin_Admin {
 	public static function field_remote_ai_url() {
 		$settings = Azin_Config::get_settings();
 		?>
-		<input type="url" id="azin_remote_ai_url" name="azin_settings[remote_ai_url]" value="<?php echo esc_attr( (string) $settings['remote_ai_url'] ); ?>" class="large-text code" dir="ltr" placeholder="https://api.openai.com/v1" autocomplete="off" />
-		<p class="description">آدرس پایه سرویس سازگار با OpenAI (مثلاً <code dir="ltr">https://api.openai.com/v1</code>). اگر آدرس کامل <code dir="ltr">.../chat/completions</code> را وارد کنید همان استفاده می‌شود؛ در غیر این صورت مسیر <code dir="ltr">/chat/completions</code> به انتهای آن افزوده می‌شود. برای غیرفعال کردن سرویس، این فیلد را خالی کنید.</p>
+		<input type="url" id="azin_remote_ai_url" name="azin_settings[remote_ai_url]" value="<?php echo esc_attr( (string) $settings['remote_ai_url'] ); ?>" class="large-text code" dir="ltr" placeholder="https://opencode.ai/zen/go/v1" autocomplete="off" />
+		<p class="description">آدرس پایه سرویس سازگار با OpenAI (مثلاً <code dir="ltr">https://opencode.ai/zen/go/v1</code> برای OpenCode Go یا <code dir="ltr">https://api.openai.com/v1</code>). اگر آدرس کامل <code dir="ltr">.../chat/completions</code> را وارد کنید همان استفاده می‌شود؛ در غیر این صورت مسیر <code dir="ltr">/chat/completions</code> به انتهای آن افزوده می‌شود. برای غیرفعال کردن سرویس، این فیلد را خالی کنید.</p>
 		<?php
 	}
 
@@ -285,8 +311,8 @@ class Azin_Admin {
 	public static function field_remote_ai_model() {
 		$settings = Azin_Config::get_settings();
 		?>
-		<input type="text" id="azin_remote_ai_model" name="azin_settings[remote_ai_model]" value="<?php echo esc_attr( (string) $settings['remote_ai_model'] ); ?>" class="regular-text code" dir="ltr" placeholder="gpt-4o-mini" autocomplete="off" />
-		<p class="description">نام مدل ارسالی در فیلد <code dir="ltr">model</code> درخواست chat-completions.</p>
+		<input type="text" id="azin_remote_ai_model" name="azin_settings[remote_ai_model]" value="<?php echo esc_attr( (string) $settings['remote_ai_model'] ); ?>" class="regular-text code" dir="ltr" placeholder="deepseek-v4.1-flash" autocomplete="off" />
+		<p class="description">شناسه دقیق مدل در فیلد <code dir="ltr">model</code> درخواست chat-completions. برای پردازش تصویر باید مدل ورودی تصویر داشته باشد (مثلاً <code dir="ltr">glm-5.4</code>، <code dir="ltr">glm-5.3-flash</code> یا <code dir="ltr">deepseek-v4.1-flash</code>).</p>
 		<?php
 	}
 
@@ -312,6 +338,49 @@ class Azin_Admin {
 			<input type="checkbox" id="azin_remote_ai_clear_key" name="azin_settings[remote_ai_clear_key]" value="1" />
 			حذف کلید ذخیره‌شده (غیرفعال‌سازی سرویس تا زمان ورود کلید جدید)
 		</label>
+		<?php
+	}
+
+	/**
+	 * Stable OpenCode Go session header.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_session() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="text" id="azin_remote_ai_session" name="azin_settings[remote_ai_session]" value="<?php echo esc_attr( (string) $settings['remote_ai_session'] ); ?>" class="regular-text code" dir="ltr" placeholder="azin-proforma-v3" autocomplete="off" />
+		<p class="description">فقط برای میزبان‌های <code dir="ltr">opencode.ai</code> به‌عنوان هدر <code dir="ltr">x-opencode-session</code> فرستاده می‌شود. خالی بگذارید تا مقدار پیش‌فرض <code dir="ltr">azin-proforma-v3</code> استفاده شود. این مقدار رمز نیست.</p>
+		<?php
+	}
+
+	/**
+	 * Maximum completion token budget.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_max_tokens() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="number" id="azin_remote_ai_max_tokens" name="azin_settings[remote_ai_max_tokens]" value="<?php echo esc_attr( (string) $settings['remote_ai_max_tokens'] ); ?>" class="small-text" min="1024" max="32000" step="512" dir="ltr" />
+		<p class="description">سقف توکن خروجی مدل (۱۰۲۴ تا ۳۲۰۰۰؛ پیش‌فرض ۱۲۰۰۰). مدل‌های استدلالی پیش از JSON ممکن است هزاران توکن مصرف کنند؛ مقدار کم باعث بریده‌شدن پاسخ می‌شود.</p>
+		<?php
+	}
+
+	/**
+	 * Whether to disable the GLM thinking phase on OpenCode Go.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_thinking() {
+		$settings = Azin_Config::get_settings();
+		$value    = (string) $settings['remote_ai_thinking'];
+		?>
+		<select id="azin_remote_ai_thinking" name="azin_settings[remote_ai_thinking]">
+			<option value="disabled" <?php selected( $value, 'disabled' ); ?>>غیرفعال (پیشنهادی برای OpenCode Go)</option>
+			<option value="" <?php selected( $value, '' ); ?>>پیش‌فرض ارائه‌دهنده</option>
+		</select>
+		<p class="description">در OpenCode Go، گزینه «غیرفعال» پارامتر <code dir="ltr">thinking: {"type":"disabled"}</code> را می‌فرستد تا پاسخ JSON سریع‌تر و کامل‌تر برگردد (در بنچمارک V3 برای GLM و DeepSeek تأیید شد). برای سایر میزبان‌ها این پارامتر فرستاده نمی‌شود.</p>
 		<?php
 	}
 
@@ -370,6 +439,35 @@ class Azin_Admin {
 			}
 		}
 		$new['remote_ai_key'] = $new_key;
+
+		// OpenCode Go session header (not a secret).
+		if ( array_key_exists( 'remote_ai_session', $input ) ) {
+			$raw_session = is_scalar( $input['remote_ai_session'] ) ? trim( (string) $input['remote_ai_session'] ) : '';
+			$clean_session = preg_replace( '/[\x00-\x1F\x7F]+/', '', $raw_session );
+			if ( Azin_Util::str_len( (string) $clean_session ) > 120 ) {
+				add_settings_error( 'azin_settings', 'azin_remote_ai_session_invalid', 'شناسه نشست حداکثر ۱۲۰ کاراکتر است.', 'error' );
+			} else {
+				$new['remote_ai_session'] = (string) $clean_session;
+			}
+		}
+
+		// Completion token budget.
+		if ( array_key_exists( 'remote_ai_max_tokens', $input ) ) {
+			$raw_tokens = is_scalar( $input['remote_ai_max_tokens'] ) ? (int) $input['remote_ai_max_tokens'] : 0;
+			if ( $raw_tokens < Azin_AI::MIN_MAX_TOKENS || $raw_tokens > Azin_AI::MAX_MAX_TOKENS ) {
+				add_settings_error( 'azin_settings', 'azin_remote_ai_max_tokens_invalid', 'حداکثر توکن پاسخ باید بین ۱۰۲۴ و ۳۲۰۰۰ باشد.', 'error' );
+			} else {
+				$new['remote_ai_max_tokens'] = $raw_tokens;
+			}
+		}
+
+		// GLM thinking mode on OpenCode Go.
+		if ( array_key_exists( 'remote_ai_thinking', $input ) ) {
+			$raw_thinking = is_scalar( $input['remote_ai_thinking'] ) ? (string) $input['remote_ai_thinking'] : '';
+			if ( in_array( $raw_thinking, array( '', 'disabled' ), true ) ) {
+				$new['remote_ai_thinking'] = $raw_thinking;
+			}
+		}
 
 		// Model override JSON is not part of the form but may be set programmatically.
 		$models_json = isset( $old['models_json'] ) ? $old['models_json'] : '';

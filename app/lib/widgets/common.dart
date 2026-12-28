@@ -320,7 +320,10 @@ class SectionTitle extends StatelessWidget {
                 ),
                 if (subtitle != null)
                   Padding(
-                    padding: const EdgeInsets.only(right: 13, top: 4),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 13,
+                      top: 4,
+                    ),
                     child: Text(
                       subtitle!,
                       style: Theme.of(context).textTheme.bodySmall

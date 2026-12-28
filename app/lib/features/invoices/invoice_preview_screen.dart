@@ -701,6 +701,8 @@ class _InvoicePreviewScreenState extends ConsumerState<InvoicePreviewScreen> {
                   ...invoice.items.asMap().entries.map((entry) {
                     final item = entry.value;
                     final details = [
+                      if (item.productCode.trim().isNotEmpty)
+                        'کد ${item.productCode.trim()}',
                       if (item.size.trim().isNotEmpty)
                         'سایز ${item.size.trim()}',
                       if (item.spec.trim().isNotEmpty) item.spec.trim(),
