@@ -1,0 +1,7 @@
+PASS	public HTTPS transport verified: cloudflared quick tunnel -> local WordPress uploads	API contract + all parts downloaded and SHA-256 reconstructed
+PASS	real in-app upgrade driver completed (real signed v1.0.0 -> V3.0.0 APKs, real installer)	see ui-report.md
+PASS	WordPress access log shows the v1.0.0 app (Dart HTTP UA) requesting /app/update with version_code=2	requests=1
+PASS	WordPress access log shows the V3.0.0 app (Dart HTTP UA) requesting /app/update with version_code=4	requests=1
+PASS	WordPress access log shows a successful OTP verify-code login from the app (200, Dart UA)	requests=1
+PASS	WordPress access log shows authenticated /auth/me requests from the app (Dart UA)	requests=2
+PASS	v1.0.0 updater downloaded every APK part from the HTTPS tunnel (user-agent AzinProformaUpdater/1.0)	part requests=1 expected=1

@@ -2,7 +2,7 @@
 
 این سند workflow و اسکریپت‌های تست E2E ارتقای واقعی را توضیح می‌دهد: نصب APK امضاشدهٔ نسخهٔ ۱.۰.۰ (ساخت ۲) روی امولاتور x86_64، ورود با OTP، بستهٔ به‌روزرسانی که خودِ اپ نسخهٔ ۱ از مانیفست محلی می‌خواند، دانلود واقعی از HTTPS، قطع اختیاری شبکه و تلاش مجدد، تأیید نصب‌کنندهٔ اندروید (Package Installer)، بررسی نسخه/امضا/داده‌ها و سپس اجرای V3 و اطمینان از «به‌روز بودن».
 
-> **وضعیت اجرا:** این workflow هنوز روی GitHub Actions اجرا نشده است (نویسنده دسترسی به secrets و trigger Actions ندارد). آنچه انجام شده: نوشتن workflow/اسکریپت‌ها، اعتبارسنجی نحوی (`bash -n`، `py_compile`، parse شدن YAML)، تست محلی اسکریپت patch روی tag و تست mock برای helper مانیفست (API + دانلود HTTPS + SHA-256 و تست منفی دستکاری). اجرای واقعی APKها، تونل، UI و نصب‌کننده منتظر push و trigger توسط lead است. جزئیات در بخش «چه چیزی هنوز اثبات نشده» آمده است.
+> **وضعیت اجرا: ✅ اجرا و PASS شد (۲۰۲۶-۱۲-۲۸).** اجرای سبز: <https://github.com/nevermore021/ettehad-proforma/actions/runs/52307344202> روی commit `abeed84` (کد اپ/بک‌اند `578e486`). نتیجه: Shell PASS=7/FAIL=0؛ UI PASS=24/FAIL=0/SKIP=0/WARN=1 (WARN فقط مقایسهٔ hex گواهی در `dumpsys`؛ تطبیق گواهی با `apksigner` و پذیرش نصب توسط Package Manager موفق بود). این اجرا با `interrupt_download=false` انجام شد؛ v1 اصلاً resume ندارد و resume مربوط به V3 در تست‌های واحد/فایل واقعی ۷۵٫۷MB پوشش داده شده است. شواهد ماندگار و تصاویر: [`evidence/v3-upgrade-e2e-20261228/README.md`](evidence/v3-upgrade-e2e-20261228/README.md).
 
 ## فایل‌ها
 

@@ -222,16 +222,27 @@ Auth required. Body:
 `image_base64` and `ocr_text` optional (at least one required; image max ~8 MB
 decoded). If no remote provider is configured, return
 `503 {"code":"azin_ai_not_configured","message":"سرویس هوش مصنوعی آنلاین روی سایت فعال نیست.","data":{"status":503}}`.
-If configured, call an OpenAI-compatible chat-completions endpoint with the
-admin-configured model, image data URL and/or OCR text, system prompt asking for
-strict JSON matching the invoice extraction schema, temperature ~0.1, timeout
-60s. Return:
+
+**V3 live provider (OpenCode Go).** If configured, the server calls the
+admin-configured OpenAI-compatible chat-completions endpoint (production:
+`https://opencode.ai/zen/go/v1`, model `deepseek-v4.1-flash`, `thinking:
+{"type":"disabled"}`, `temperature=0.1`, `max_tokens=12000`, timeout 90s; the
+`x-opencode-session` header is sent only to `opencode.ai` hosts). The API key
+is stored only in WordPress option `azin_settings` and is never echoed. The
+request sends the image as a data URL and/or OCR text; the response is strict
+JSON. If reasoning truncates the first answer (`finish_reason=length`), the
+server retries once with a larger token budget. It returns:
 ```json
-{"engine":"remote","model":"...","result":{"customer_name":null,"customer_phone":null,"customer_address":null,"invoice_number":null,"date":null,"items":[{"description":"...","size":null,"spec":null,"quantity":1,"unit":"عدد","unit_price":null,"total":null}],"discount":null,"total":null,"notes":null,"confidence":0.0}}
+{"engine":"remote","provider":"opencode_go","model":"deepseek-v4.1-flash","latency_ms":4684,"usage":{"prompt_tokens":1761,"completion_tokens":484,"total_tokens":2245},"result":{"brand":"...","customer_name":null,"customer_phone":null,"customer_address":null,"invoice_number":"0231-1405","date":"1405/02/22","currency":"IRR","items":[{"description":"...","product_code":null,"brand":null,"size":"6 اینچ","spec":null,"quantity":4,"unit":"عدد","unit_price":2650000,"total":10600000,"needs_review":true}],"subtotal":27130000,"discount":1130000,"discount_type":"amount","shipping":null,"tax_percent":10,"total":28600000,"payable":28600000,"valid_until":null,"notes":null,"warnings":["..."],"confidence":0.97}}
 ```
-Strip markdown fences before parsing. On provider error return
-`502 azin_ai_upstream_error` with a Persian message. This endpoint must never
-leak the API key.
+Persian/Arabic digits in numeric text fields (invoice number, date, phone, size,
+product code) are converted to Latin digits. Missing prices/quantities/units
+are marked `needs_review=true`. With OCR text, prices/codes not found in the OCR
+digits are flagged for review; with **no OCR text** (image-only vision mode)
+every row is `needs_review=true`. An `IRR` document is also flagged for
+currency review because the app treats amounts as Tomans. Other upstream
+errors return a Persian `502` (`azin_ai_auth_failed`, `azin_ai_rate_limited`,
+or `azin_ai_upstream_error`). Keys are never logged or exposed.
 
 ## WordPress implementation requirements
 
@@ -254,7 +265,9 @@ leak the API key.
   `created_at DATETIME NOT NULL`, `updated_at DATETIME NOT NULL`,
   indexes on `user_id`, `created_at`, `status`.
 - Options: `azin_settings` (array) with keys `remote_ai_url`, `remote_ai_key`,
-  `remote_ai_model`, `models_json` (optional override for model URLs/sizes/sha).
+  `remote_ai_model`, `remote_ai_session`, `remote_ai_thinking`,
+  `remote_ai_max_tokens`, `models_json` (optional override for model
+  URLs/sizes/sha).
   Store defaults in `includes/config.php`. API key must never be returned by
   `/app/config` or any public endpoint; admin page shows masked value.
 - Admin page: **Settings → پیش‌فاکتور آذین** (`options-general.php?page=azin-proforma`):

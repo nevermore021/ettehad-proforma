@@ -1,8 +1,9 @@
 # گزارش تست نسخه ۳ (V3_TEST_REPORT)
 
-تاریخ اجرای تست‌های این گزارش: ۲۰۲۶-۱۲-۲۶ (۲۷ دسامبر ۲۰۲۶، Asia/Tehran) • Commit کد نهایی: `9818370` (ساخت APK از `a2d5bb7`؛ کد اپ در `9818370` تغییری ندارد) • نسخه: `3.0.0+4` (versionCode 4).
+این گزارش دو لایه دارد: **اجرای پایه ۲۰۲۶-۱۲-۲۶** (بخش‌های ۱ تا ۶) و **اجرای نهایی ۲۰۲۶-۱۲-۲۸** (بخش ۷ برای موتور سایز و بخش ۸ برای وضعیت نهایی V3). در تناقض، بخش ۸ معتبر است. نسخه: `3.0.0+4` (versionCode 4).
 
 > همه اعداد این گزارش از اجرای واقعی در همین محیط هستند. هر مورد اجرا‌نشده با `NOT TESTED` یا `BLOCKED` مشخص شده است.
+> **به‌روزرسانی ۲۰۲۶-۱۲-۲۸:** تست واقعی ارتقا روی امولاتور دیگر BLOCKED نیست و در GitHub Actions اجرا و PASS شد؛ جزئیات در §۸.
 
 ## ۱. خلاصه نتایج
 
@@ -144,3 +145,45 @@
 - **تست‌نشده / باز:** E2E زندهٔ وردپرس (رندر پنل مدیریت، admin-post/nonce/هدرهای دانلود، `create_payload` با `$wpdb` واقعی، ارسال payload > چند مگابایت)، XLSX واقعی Excel (فقط XLSX مصنوعی harness)، Playwright. هوک `admin_post_azin_price_version_csv` در `Azin_Admin::init()` توسط lead اضافه شد (در `class-azin-admin.php` موجود است)، اما مسیر واقعی دانلود در وردپرس تست نشده است.
 - **کارایی اندازه‌گیری‌شده (harness، PHP 8.3.14):** ورود ۱۰۰۰ ردیف با ۲ ستون قیمت → plan ‏~۰٫۶۸s، payload ‏۱٫۷۲MB؛ ۵۰۰۰ ردیف → plan ‏~۳٫۱۲s، payload ‏۸٫۴۲MB، اوج حافظهٔ PHP ‏~۷۲MB (با `memory_limit=128M` در harness کامل شد؛ سربار وردپرس/پنل جداگانه است). سقف ۵۰۰۰ ردیف تغییر نکرد.
 - **بدون migration:** payload نسخه‌ها JSON است؛ DB `2.3.0` و نسخهٔ افزونه `2.0.0` تغییر نکردند. ردیف V3-15 ماتریس با همین صراحت (`VERIFIED (تست PHP؛ E2E زنده تست نشده)`) به‌روزرسانی شد.
+
+## ۸. گزارش نهایی نسخه ۳ — ۲۰۲۶-۱۲-۲۸ (Commit `578e486` + اصلاحات اسکریپت E2E تا `abeed84`)
+
+> این بخش وضعیت نهایی و قابل‌راستی‌آزمایی V3 را ثبت می‌کند. اعداد بخش‌های ۱ تا ۶ (۳۸۱ تست Flutter، ۱۹۸ تست PHP، BLOCKED بودن امولاتور) مربوط به اجرای پایهٔ ۲۰۲۶-۱۲-۲۶ هستند و با این بخش جایگزین می‌شوند.
+
+### ۸.۱ تست‌های محلی
+
+| رده | دستور | نتیجهٔ واقعی |
+|---|---|---|
+| Flutter tests | `flutter test --no-pub` (cwd `app/`, Flutter 3.50.2 / Dart 3.14.2) | **۴۵۳/۴۵۳ PASS** — log: `_helpers/flutter_full_test.log` (خارج از مخزن)؛ شامل ۲۲ تست `v3_shell_rtl_test`، ۲۴ تست `v3_rtl_surfaces_test`، ۴ تست `v3_swipe_visual_test` (۱۶ PNG)، ۶ تست `v3_ai_remote_test`، تست‌های آپدیت/حجم ۷۵٫۷MB و تست‌های رگرسیون |
+| Flutter analyze | `flutter analyze --no-fatal-infos --no-fatal-warnings` | **exit 0**، ۰ error، ۱۴۳ issue (info/warning)؛ توسط ui-auditor اجرا شد |
+| Flutter format | `dart format --output=none --set-exit-if-changed lib test` | **exit 0** — ۰ تغییر |
+| PHP tests | `php -d extension_dir=... -d extension=zip scripts/php-unit/run.php` | **PASS 349 / FAIL 0** — شامل ۱۴ تست جدید AI/OpenCode و ۱۳۷ assertion موتور سایز (بخش ۷: ۳۳۵ تست) |
+| PHP lint | `php -l` همهٔ فایل‌های افزونه | **۰ خطا** |
+| Secret scan | `node scripts/security/secret-scan.mjs --no-history` | **CRITICAL=0 HIGH=0 MEDIUM=11** |
+| بنچمارک بینایی | `node scripts/ocr-lab/v3_vision_benchmark.mjs ...` | ۶ فراخوانی تصویری + ۱ probe؛ همه HTTP 200/JSON معتبر؛ DeepSeek 94.7٪، GLM-5.4 83.1٪، GLM-5.3-Flash 65.2٪ — [`V3_VISION_BENCHMARK.md`](../ocr/V3_VISION_BENCHMARK.md) |
+| تست زندهٔ AI | `POST https://mohsenfathiai.ir/wp-json/azin/v1/ai/extract` با توکن واقعی | HTTP 200، provider=`opencode_go`، model=`deepseek-v4.1-flash`، latency_ms=4684 (کل ۶٫۳s)، brand/invoice/date/currency/items/totals استخراج شد؛ همهٔ ردیف‌ها در حالت فقط‌تصویر `needs_review=true` |
+| استقرار زنده | `node scripts/deploy-backend.mjs` + WPCC | `install 201`, `activate 200`, plugin=2.0.0, health 200؛ DB از 1.2.0 به **2.3.0** مهاجرت کرد؛ ۳ کاربر و ۵ OTP حفظ شدند؛ بکاپ DB: `database-20261228-110548-WIpUnp.sql` |
+
+### ۸.۲ GitHub Actions
+
+| Workflow | Run | Commit | نتیجه |
+|---|---|---|---|
+| CI | [52299296423](https://github.com/nevermore021/ettehad-proforma/actions/runs/52299296423) | `578e486` | **SUCCESS** — Backend lint، Flutter 453 تست، analyze، ساخت APK/AAB امضاشده |
+| Security | [52299296477](https://github.com/nevermore021/ettehad-proforma/actions/runs/52299296477) | `578e486` | **SUCCESS** |
+| Live E2E | [52299296424](https://github.com/nevermore021/ettehad-proforma/actions/runs/52299296424) | `578e486` | **SUCCESS** — Live API/panel، DB upgrade 1.1.0→2.3.0 + backup/restore، Report privacy (apache/nginx)، App E2E emulator x86_64 |
+| **V3 Upgrade E2E** | [52307344202](https://github.com/nevermore021/ettehad-proforma/actions/runs/52307344202) | `abeed84` (کد اپ/بک‌اند `578e486`) | **SUCCESS** — Shell PASS=7/FAIL=0؛ UI PASS=24/FAIL=0/SKIP=0/WARN=1 (WARN فقط hex گواهی در dumpsys) |
+| CI / Security / Live E2E روی `abeed84` | `52307340391` / `52307340272` / `52307340384` | `abeed84` | Security **SUCCESS**؛ CI و Live E2E در زمان نگارش این بخش اجرا/تأیید نهایی می‌شوند (جزئیات در FINAL_ACCEPTANCE_REPORT) |
+
+### ۸.۳ تست واقعی آپدیت (v1.0.0 → V3.0.0)
+
+- APKهای **release-signed** با همان keystore نسخهٔ ۱: v1.0.0+2 از tag `v1.0.0` (commit `b663007d...`) و V3.0.0+4 از HEAD؛ برای امولاتور x86_64 فقط ABI تستی و API لوپ‌بک تغییر کرد. `apksigner` گواهی هر دو را یکسان و v2 معتبر تأیید کرد (`apks/` در شواهد).
+- دنبالهٔ موفق: نصب v1 → ورود OTP واقعی → بنر و شیت آپدیت v1 → دانلود قطعه از **HTTPS عمومی** (cloudflared → WP محلی) → تأیید SHA-256 توسط v1 → Package Installer واقعی (تپ `install` و `done`) → `versionName=3.0.0`, `versionCode=4` → حفظ دایرکتوری/فایل‌ها/نشست → V3 بدون OTP وارد شد → شیت V3: «شما از آخرین نسخه استفاده می‌کنید» و «نسخهٔ فعلی ۳.۰.۰ (ساخت ۴)» → دیگر پیشنهاد آپدیت نداد.
+- لاگ وردپرس: `app/update?version_code=2` (v1)، `app/update?version_code=4` (V3)، `/auth/me` ۲۰۰ (۲ بار)، دانلود قطعه با UA `AzinProformaUpdater/1.0` — همه ثبت شدند.
+- شواهد ماندگار: [`evidence/v3-upgrade-e2e-20261228/README.md`](evidence/v3-upgrade-e2e-20261228/README.md) + ۱۰ اسکرین‌شات کلیدی + `report.md`/`ui-results.json`/`shell-results.tsv`؛ artifact کامل `v3-upgrade-e2e-evidence` (۲۹MB) در GitHub Actions و کپی محلی `D:\myproject\azin-deliverables\v3-upgrade-e2e-evidence-52307344202.zip`.
+- APK نهایی production (arm64): از CI commit `578e486` — 75,730,155 بایت، SHA-256 `c44c9695f6cebf3cbe7412326c860b058770b7440a934d2f2473669571fbdb50`، `apksigner`: Verifies، v2=true، گواهی `ee5ae5a9…f4f6` (همان v1)، package `ir.mohsenfathiai.azin_proforma`, versionCode 4, versionName 3.0.0, ABI arm64-v8a. (انتشار نهایی و SHA Release در FINAL_ACCEPTANCE_REPORT ثبت می‌شود.)
+
+### ۸.۴ موارد باقی‌ماندهٔ صریح
+
+- **NOT TESTED:** نصب APK نهایی arm64 روی گوشی واقعی arm64/Play؛ تست قطع/ادامهٔ دانلود درون v1 (کد v1 resume ندارد)؛ XLSX واقعی Excel و رندر/دانلود admin-post پنل در وردپرس زنده؛ OCR/مدل محلی Gemma روی دستگاه؛ عکس‌های واقعی گوشی برای بنچمارک مدل.
+- **PARTIAL:** آزمایشگاه OCR (بارگذاری نمونه/اجرای خودکار مدل/CER-WER خودکار/مقایسهٔ تجمعی نسخه‌ها پیاده نشده)؛ امضای رمزنگاری‌شدهٔ manifest؛ pin کردن اکشن‌های CI؛ پشتیبانی چند ABI.
+- **ریسک:** OpenCode Go سرویس کدنویسی است؛ استفادهٔ تجاری/منطقه/حفظ داده باید توسط مالک بررسی شود. DeepSeek در یک قیمت از دو تصویر خطا داشت؛ تأیید دستی الزامی است.

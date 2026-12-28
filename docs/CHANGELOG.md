@@ -2,28 +2,34 @@
 
 پروژه از [Semantic Versioning](https://semver.org/lang/fa/) پیروی می‌کند.
 
-## [3.0.0] — 2026-12-26 (build 4، `versionCode=4`)
+## [3.0.0] — 2026-12-28 (build 4، `versionCode=4`)
 
-نسخه ۳ کاندید انتشار محلی (مستندات کامل: `docs/RELEASE_NOTES_3.0.0.md`).
+نسخه ۳ نهایی برای اندروید ۱۱+ (arm64-v8a). مستندات کامل: [`RELEASE_NOTES_3.0.0.md`](RELEASE_NOTES_3.0.0.md).
 
 ### افزوده شد
 
-- **آپدیت داخلی V3:** قرارداد manifest نسخه‌بندی‌شده در `class-azin-update.php` و `UpdateInfo` (version_code، minimum_supported_version، release_notes، apk_download_url، apk_size، sha256، release_date، update_type، supported_platform، download_enabled)؛ فقط versionCode بالاتر، URL فقط HTTPS، حذف کل partها در صورت نامعتبر بودن یک part، دانلود با Range/resume و ادامه از `.part`، بررسی حجم/SHA-256/ZIP magic، شیت اختیاری/اجباری با قفل کامل (`PopScope` + `isDismissible:false` + `enableDrag:false`)، درصد واقعی، خطا و تلاش مجدد. سند: `docs/update/IN_APP_UPDATE.md`.
-- **رفع بریدگی چپ و سوایپ RTL:** `AzinScrollBehavior` (GlowingOverscrollIndicator)، `PageView` RTL-آگاه با `ClampingScrollPhysics`/`Clip.hardEdge`/keepalive در MainShell، جایگزینی پدینگ‌های فیزیکی `left` با `EdgeInsetsDirectional`. سند: `docs/ui/UI_UX_AUDIT_V3.md`.
+- **آپدیت داخلی V3:** قرارداد manifest نسخه‌بندی‌شده در `class-azin-update.php` و `UpdateInfo` (version_code، minimum_supported_version، release_notes، apk_download_url، apk_size، sha256، release_date، update_type، supported_platform، download_enabled)؛ فقط versionCode بالاتر، URL فقط HTTPS، حذف کل partها در صورت نامعتبر بودن یک part، دانلود با Range/resume و ادامه از `.part`، بررسی حجم/SHA-256/ZIP magic، شیت اختیاری/اجباری با قفل کامل (`PopScope` + `isDismissible:false` + `enableDrag:false`)، درصد واقعی، خطا و تلاش مجدد. سند: [`docs/update/IN_APP_UPDATE.md`](update/IN_APP_UPDATE.md).
+- **رفع ریشه‌ای بریدگی سمت چپ و سوایپ RTL:** علت اصلی `StretchingOverscrollIndicator` اندروید ۱۲+ روی لیست‌های افقی RTL بود (لنگر راست، کشش به چپ و برش viewport). `AzinScrollBehavior` آن را در کل اپ با `GlowingOverscrollIndicator` جایگزین کرد؛ `PageView` RTL-آگاه با `ClampingScrollPhysics`/`Clip.hardEdge`/keepalive اضافه شد. باگ واقعی تپ تب در میانهٔ انیمیشن چندصفحه‌ای نیز رفع شد (`_targetIndex` + `_onPageChanged` + `NotificationListener`). ۲۲ تست RTL شل، ۲۴ تست سطوح RTL، ۴ تست سوایپ تصویری (۱۶ PNG) و بازتولید اسکرین‌شات‌های ۴ اندازه اضافه شدند. سند: [`docs/ui/UI_UX_AUDIT_V3.md`](ui/UI_UX_AUDIT_V3.md).
 - **اتصال موتور سایز (T2.3d):** فیلتر سایز کاتالوگ (`filterCatalogBySize` با هشدار ابهام/سایز سفارشی/تأیید دستی)، برچسب سایز PDF (`buildInvoiceSizeLabel` با «سایز سفارشی — تأیید لازم» و «معادل ریاضی؛ معادل تجاری نیست»)، اتصال موتور سایز به OCR متن و خروجی AI (تشخیص سایز نامطابق، پرچم سایز مبهم/سفارشی/ناهم‌خوان با کاتالوگ).
-- **موتور سایز PHP برای ورود/خروجی CSV/XLSX قیمت (T2.3d / V3-15):** `includes/class-azin-size.php` — پورت PHP تجزیه/تطبیق موتور Dart با مرجع مشترک `docs/catalog/size_reference.json` (کپی بایت‌به‌بایت در `data/size_reference.json`؛ ۹۸۷ ردیف)؛ **۰ عدم‌تطابق** در بازتولید کلید/نوع/واحد اندازه‌گیری/اعتماد/پرچم/وضعیت/قطعات همهٔ ۹۸۷ ردیف، و تحلیل خودی همهٔ ردیف‌های رسمی: ۸۴۶ `matched` + ۱۴۰ `matched_needs_review` + ۱ `ambiguous` (`4*110`)، ۹۸۶ نگاشت خودکار به همان واریانت، هیچ ردیف رسمی «خارج از کاتالوگ» نشد. ورود CSV/XLSX/متن چسبانده‌شده برای هر ردیف `size_info` (متن خام حفظ می‌شود؛ کلید mm/اینچ/DN/ترکیبی، مبهم/سفارشی با پرچم بازبینی) در `rows[]` و `first_rows[]` ذخیره می‌کند و `size_review` + هشدارهای `size_*` را در پیش‌نمایش/ایجاد اضافه می‌کند. فقط تطبیق دقیق خام/نرمال‌شده «نگاشت خودکار» است؛ تبدیل ریاضی واحد، نزدیکی اسمی و بازه «نیازمند تأیید» و `auto_mapped=false` هستند؛ DN25 هرگز به mm/اینچ/NPS تبدیل نمی‌شود و DN/NPS/OD معادل تجاری اعلام نمی‌شود. خروجی CSV هر نسخه (admin-post `azin_price_version_csv`، ۳۲ ستون، long) شامل raw + normalized + پرچم‌هاست و قابل ورود مجدد است (`*` برای قیمت خالی، محافظ تزریق فرمول). **بدون migration** (payload JSON؛ DB `2.3.0` و نسخهٔ افزونه `2.0.0` بدون تغییر). تست PHP: **۳۳۵/۳۳۵** (۱۳۷ assertion جدید). E2E زنده/رندر پنل/دانلود admin-post در وردپرس تست نشده و در ماتریس با همین صراحت ثبت شده است.
-- تست‌های جدید: `v3_update_test.dart`، `v3_update_sheet_test.dart`، `v3_shell_rtl_test.dart`، `v3_size_wiring_test.dart`، `v3_size_labels_test.dart` و ۱۳ تست PHP برای قرارداد manifest V3.
-- `scripts/publish-release.mjs`: نوشتن فیلدهای V3 در manifest.
+- **موتور سایز PHP برای ورود/خروجی CSV/XLSX قیمت (T2.3d / V3-15):** `includes/class-azin-size.php` — پورت PHP تجزیه/تطبیق موتور Dart با مرجع مشترک `docs/catalog/size_reference.json` (کپی بایت‌به‌بایت در `data/size_reference.json`؛ ۹۸۷ ردیف)؛ **۰ عدم‌تطابق** در بازتولید کلید/نوع/واحد اندازه‌گیری/اعتماد/پرچم/وضعیت/قطعات همهٔ ۹۸۷ ردیف، و تحلیل خودی همهٔ ردیف‌های رسمی: ۸۴۶ `matched` + ۱۴۰ `matched_needs_review` + ۱ `ambiguous` (`4*110`)، ۹۸۶ نگاشت خودکار به همان واریانت، هیچ ردیف رسمی «خارج از کاتالوگ» نشد. ورود CSV/XLSX/متن چسبانده‌شده برای هر ردیف `size_info` (متن خام حفظ می‌شود؛ کلید mm/اینچ/DN/ترکیبی، مبهم/سفارشی با پرچم بازبینی) در `rows[]` و `first_rows[]` ذخیره می‌کند و `size_review` + هشدارهای `size_*` را در پیش‌نمایش/ایجاد اضافه می‌کند. فقط تطبیق دقیق خام/نرمال‌شده «نگاشت خودکار» است؛ تبدیل ریاضی واحد، نزدیکی اسمی و بازه «نیازمند تأیید» و `auto_mapped=false` هستند؛ DN25 هرگز به mm/اینچ/NPS تبدیل نمی‌شود و DN/NPS/OD معادل تجاری اعلام نمی‌شود. خروجی CSV هر نسخه (admin-post `azin_price_version_csv`، ۳۲ ستون، long) شامل raw + normalized + پرچم‌هاست و قابل ورود مجدد است (`*` برای قیمت خالی، محافظ تزریق فرمول). **بدون migration** (payload JSON؛ DB `2.3.0` و نسخهٔ افزونه `2.0.0` بدون تغییر). تست PHP: **۳۴۹/۳۴۹** (۱۳۷ assertion سایز + ۱۴ تست AI). E2E زندهٔ رندر پنل/admin-post/ذخیره‌سازی DB و XLSX واقعی Excel تست نشده و در ماتریس با همین صراحت ثبت شده است.
+- **پردازش تصویر واقعی با OpenCode Go:** بک‌اند V3 با تنظیمات موجود OpenCode Go روی سایت زنده پیکربندی شد (`https://opencode.ai/zen/go/v1`، مدل پیش‌فرض `deepseek-v4.1-flash`، هدر `x-opencode-session`، `thinking: disabled`، `max_tokens=12000`). فراخوانی واقعی `POST /ai/extract` روی تصویر فاکتور آزمایشی پاسخ ۲۰۰ در ~۶٫۳ ثانیه داد. کلید فقط در `wp_options` سرور است. اپ در حالت فعال‌بودن سرویس، تصویر آماده‌شده را (حتی بدون مدل OCR محلی) به API می‌فرستد؛ خروجی شامل `product_code`، `brand`، `needs_review`، `warnings`، `subtotal`، `tax_percent`، `payable` و `currency` است و در ویرایشگر قابل بازبینی است. اعداد فارسی/عربی سرور نرمال می‌شوند؛ در حالت فقط‌تصویر همهٔ ردیف‌ها `needs_review` و در حالت IRR هشدار واحد پول ثبت می‌شود.
+- **مقایسهٔ واقعی مدل‌ها (تصاویر یکسان، پارامتر یکسان):** DeepSeek V4.1 Flash **۹۴٫۷٪** (میانگین وزنی؛ ۶٫۱ ثانیه، کم‌هزینه‌ترین)، GLM-5.4 **۸۳٫۱٪** (۹٫۶ ثانیه)، GLM-5.3-Flash **۶۵٫۲٪** و نامناسب برای مبالغ (۱۰ برابر شدن مبالغ). GLM-5.3 و DeepSeek V4 Pro فقط متنی‌اند و تصویر را با HTTP 400 رد کردند؛ نسخهٔ Vision GLM-5.3 همان `glm-5.3-flash` است. سند: [`docs/ocr/V3_VISION_BENCHMARK.md`](ocr/V3_VISION_BENCHMARK.md) و [`docs/ocr/OPENCODE_GO_INTEGRATION.md`](ocr/OPENCODE_GO_INTEGRATION.md).
+- **مرکز گزارش:** ارسال خروجی OCR/تحلیل به‌همراه گزارش از صفحهٔ اسکن (برای نمایش کنار تصویر در پنل)، ورودی گزارش در خانه/ورود/اسکن، سخت‌گیری رضایت دیتاست (فقط boolean واقعی؛ `"maybe"`/`-1`/`2` رد می‌شوند)، و حذف فیلدهای داخلی (`admin_note`، `assignee_id`، `reviewed_by`) از پاسخ‌های کاربر. ممیزی مستقل: [`docs/audits/v3-report-lab-security-audit.md`](audits/v3-report-lab-security-audit.md).
+- **تست‌های جدید:** `v3_update_test.dart`، `v3_update_sheet_test.dart`، `v3_shell_rtl_test.dart` (۲۲)، `v3_rtl_surfaces_test.dart` (۲۴)، `v3_swipe_visual_test.dart` (۴)، `v3_ai_remote_test.dart` (۶)، `v3_size_wiring_test.dart`، `v3_size_labels_test.dart`؛ ۱۴ تست PHP برای AI/OpenCode و ۱۳۷ assertion برای موتور سایز CSV/XLSX.
+- **استقرار زنده:** افزونهٔ V3 (2.0.0 / API 2 / DB 2.3.0) روی `mohsenfathiai.ir` مستقر شد؛ مهاجرت dbDelta از DB 1.2.0 انجام و داده‌های موجود (۳ کاربر و ۵ OTP) حفظ شدند؛ بکاپ DB پیش از ارتقا گرفته شد.
 
 ### نسخه
 
-- `pubspec.yaml`: `3.0.0+4`؛ DB بدون تغییر (`2.3.0`)؛ امضا با همان keystore نسخه قبل.
+- `pubspec.yaml`: `3.0.0+4`؛ DB `2.3.0`؛ امضا با همان keystore نسخهٔ ۱.
 
 ### شناخته‌شده / تأییدنشده
 
-- تست واقعی ارتقای v1→v3 روی Emulator به دلیل نبود hypervisor/شتاب سخت‌افزاری و ناسازگاری ABI (`arm64` در برابر AVD `x86_64`) BLOCKED است (BLOCKER-004).
-- استقرار زنده بک‌اند V3 و انتشار manifest روی سایت انجام نشده (نیازمند تأیید مالک).
-- ورود/خروجی CSV/XLSX قیمت‌ها در PHP اکنون با پورت PHP موتور سایز و مرجع مشترک ۹۸۷ ردیفی پوشش داده شده و در تست واحد PHP تأیید شده است؛ E2E زندهٔ وردپرس (رندر پنل، admin-post/دانلود، ذخیره‌سازی DB) و XLSX واقعی Excel تست نشده‌اند و ادعای «همهٔ مسیرها» مطرح نیست.
+- ارتقای واقعی v1.0.0→V3.0.0 با APKهای امضاشده روی امولاتور x86_64 (GitHub Actions، KVM) از طریق API داخلی خود اپ اجرا شد؛ نتیجه و شواهد در [`docs/testing/V3_TEST_REPORT.md`](testing/V3_TEST_REPORT.md) و [`docs/update/IN_APP_UPDATE.md`](update/IN_APP_UPDATE.md). تست روی دستگاه arm64 واقعی انجام نشد؛ APK تحویلی arm64 است و گواهی امضای آن با نسخهٔ ۱ تطبیق داده شد.
+- بنچمارک مدل‌ها روی دو تصویر مصنوعی تمیز و یک اجرا برای هر مدل/تصویر است؛ روی عکس‌های واقعی باید بازآزمایی شود. DeepSeek نیز در یک مورد قیمت را اشتباه خواند؛ تأیید دستی مبالغ الزامی است.
+- آزمایشگاه OCR: ثبت sample/ground-truth/run و split موجود است، اما بارگذاری نمونهٔ دستی، اجرای خودکار مدل‌ها، محاسبهٔ خودکار CER/WER و مقایسهٔ تجمعی نسخه‌ها کامل نیست.
+- امضای رمزنگاری‌شدهٔ manifest آپدیت (فراتر از HTTPS/SHA-256/امضای APK) پیاده‌سازی نشده و ریسک باقی‌مانده است.
+- ورود/خروجی Excel/CSV در PHP با تست واحد پوشش داده شده؛ رندر پنل/admin-post/ذخیره‌سازی DB در وردپرس زنده و XLSX واقعی Excel تست نشده‌اند.
+- سرویس OpenCode Go یک سرویس کدنویسی است و استفادهٔ آن برای استخراج سند خارج از کاربرد اصلی است؛ شرایط استفاده، حاکمیت داده و سهمیهٔ آن باید توسط مالک لحاظ شود.
 
 ## [1.0.0] — 2026-12-24 (۱۴۰۵/۱۰/۰۳)
 
@@ -54,8 +60,8 @@
 ## [Unreleased] — نقشه راه
 
 - استخراج و انتشار `PL1405-08` ایران اتصال با تاریخچه نسخه‌های لیست قیمت.
-- تست دستگاه واقعی + Instrumentation + CI روی GitHub Actions برای همه دستگاه‌ها.
-- اتصال سرویس‌دهنده پیامک/واتساپ/بله و گزارش هزینه AI.
-- تاریخچه نسخه‌ها/بازگردانی لیست قیمت در پنل، ورود فایل Excel/CSV و ویرایش گروهی.
-- نسخه سبک برای Android < 11 / غیر arm64 و پشتیبانی چند ABI.
-- به‌روزرسانی امنیتی/انقضای کوتاه‌تر توکن و ابطال همه نشست‌ها.
+- آزمایشگاه OCR: بارگذاری نمونهٔ ادمین، اجرای خودکار مدل‌ها، CER/WER خودکار و مقایسهٔ تجمعی نسخه‌ها.
+- امضای رمزنگاری‌شدهٔ manifest و pin کردن اکشن‌های CI.
+- اتصال سرویس‌دهنده پیامک/واتساپ/بله و گزارش هزینهٔ AI.
+- پشتیبانی چند ABI/نسخهٔ سبک برای Android < 11.
+- تست روی دستگاه‌های arm64 واقعی و بازآزمایی مدل‌ها روی عکس‌های واقعی.

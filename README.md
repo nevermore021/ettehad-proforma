@@ -1,8 +1,8 @@
 # پیش‌فاکتور — Azin Proforma
 
-اپلیکیشن اندروید و سامانه وردپرسی «پیش‌فاکتور» برای **آذین نیو پایپ ایران**: قیمت‌نامه رسمی سه برند، OCR داخلی فارسی، تحلیل هوشمند اختیاری، ساخت و صدور پیش‌فاکتور با PDF، و پنل مدیریت کامل.
+اپلیکیشن اندروید و سامانهٔ وردپرسی «پیش‌فاکتور» برای **آذین نیو پایپ ایران**: قیمت‌نامهٔ رسمی سه برند، پردازش تصویر با OCR داخلی و مدل بینایی آنلاین، ساخت و صدور پیش‌فاکتور با PDF فارسی، و پنل مدیریت.
 
-> این پروژه یک دموی نمایشی نیست: API روی سایت زنده مستقر است، سه کاتالوگ از PDFهای رسمی استخراج شده‌اند و تست‌های سرتاسری backend روی سرور واقعی اجرا شده‌اند. در عین حال، موارد «تأییدنشده» در بخش [وضعیت صداقت و محدودیت‌ها](#وضعیت-صداقت-و-محدودیتها) صریحاً فهرست شده‌اند.
+> **نسخهٔ جاری:** `3.0.0+4` (Version Code 4، arm64-v8a، Android 11+) • **بک‌اند زنده:** افزونهٔ 2.0.0 / API 2 / DB 2.3.0 روی `mohsenfathiai.ir` • آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۸.
 
 ## پیوندها
 
@@ -12,113 +12,88 @@
 | API زنده | <https://mohsenfathiai.ir/wp-json/azin/v1/health> |
 | مخزن کد | <https://github.com/nevermore021/ettehad-proforma> |
 | انتشار نسخه‌ها | <https://github.com/nevermore021/ettehad-proforma/releases> |
-| **دانلود APK از سایت** | <https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/download/index.html> |
-| APK مستقیم (GitHub Release) | <https://github.com/nevermore021/ettehad-proforma/releases/download/v1.0.0/azin-proforma-1.0.0-arm64.apk> |
+| دانلود APK نسخه ۳ | <https://github.com/nevermore021/ettehad-proforma/releases/download/v3.0.0/azin-proforma-3.0.0-arm64.apk> |
+| صفحهٔ دانلود سایت | <https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/download/index.html> |
+
+## تغییرات اصلی نسخه ۳
+
+- **آپدیت داخلی بازنویسی‌شده:** manifest نسخه‌بندی‌شده (`version_code`, `update_type`, `sha256`, `apk_parts`, ...)، فقط نسخهٔ بالاتر، URL فقط HTTPS، دانلود با Range/resume، بررسی حجم/SHA-256/ZIP، نصب با Package Installer اندروید و قفل کامل آپدیت اجباری. جزئیات: [`docs/update/IN_APP_UPDATE.md`](docs/update/IN_APP_UPDATE.md).
+- **رفع بریدگی سمت چپ و سوایپ RTL:** علت اصلی `StretchingOverscrollIndicator` اندروید ۱۲+ روی نوارهای افقی RTL بود؛ `AzinScrollBehavior` در کل اپ آن را با Glow جایگزین کرد. `PageView` RTL-آگاه اضافه شد و باگ تپ تب در میانهٔ انیمیشن نیز رفع شد. ممیزی: [`docs/ui/UI_UX_AUDIT_V3.md`](docs/ui/UI_UX_AUDIT_V3.md).
+- **پردازش تصویر واقعی با OpenCode Go:** تصویر از اپ به `POST /ai/extract` و از سرور به OpenCode Go فرستاده می‌شود؛ کلید فقط روی سرور است. مدل پیش‌فرض **`deepseek-v4.1-flash`** با `thinking: disabled` است. اپ حتی بدون مدل OCR محلی می‌تواند تصویر را تحلیل کند و نتیجه را به‌صورت پیش‌نویس قابل بازبینی (شامل کد کالا، برند، سایز، تعداد، قیمت و هشدارها) نشان می‌دهد. مقایسهٔ مدل‌ها: [`docs/ocr/V3_VISION_BENCHMARK.md`](docs/ocr/V3_VISION_BENCHMARK.md).
+- **موتور سایز در Excel/CSV:** پورت PHP موتور سایز با مرجع مشترک ۹۸۷ ردیفی؛ `size_info` و پرچم‌های بازبینی در ورود و خروجی CSV ادمین. تبدیل ریاضی واحد هرگز معادل تجاری اعلام نمی‌شود.
+- **مرکز گزارش:** ثبت گزارش از خانه/ورود/اسکن و سایر صفحات، ارسال خروجی OCR برای نمایش کنار تصویر در پنل، رضایت جداگانهٔ دیتاست (پیش‌فرض خاموش و فقط boolean معتبر) و حذف فیلدهای داخلی از پاسخ کاربر.
+- **استقرار زنده:** مهاجرت DB از 1.2.0 به 2.3.0 با حفظ داده‌ها (۳ کاربر، ۵ OTP) و بکاپ پیش از ارتقا.
 
 ## امکانات
 
-- **ورود فقط با شماره موبایل**: کد یک‌بارمصرف ۶ رقمی ساخته می‌شود، برای مدیر سایت ایمیل می‌شود و مدیر آن را به کاربر اعلام می‌کند. هیچ فیلد ایمیل یا رمز عبور برای مشتری وجود ندارد. کد ۱۰ دقیقه اعتبار، حداکثر ۵ تلاش و محدودیت نرخ دارد و قبلاً کدهای قدیمی باطل می‌شوند.
-- **سه برند با لیست رسمی واقعی** (بدون قیمت ساختگی):
-  - ایران اتصال — `PL1405-02` مورخ ۱۴۰۵/۰۲/۲۲: ۱۱ دسته، ۱۶۷ واریانت، ۳۴۳ قیمت.
-  - آذین لوله — مورخ ۱۴۰۵/۰۹/۲۱: ۵۵ دسته، ۲۶۹ واریانت (۲۶۷ قیمت + ۲ ردیف «بزودی»).
-  - نیوپایپ — مورخ ۱۴۰۵/۰۸/۱۳: ۱۳۵ دسته، ۵۵۱ واریانت (همه قیمت‌دار).
-  - منبع هر سه: PDFهای رسمی منتشرشده روی پایگاه نمایندگی `pipe-tehran.ir`؛ جزئیات، SHA-256 و محدودیت‌ها در [docs/PRICE_SOURCES.md](docs/PRICE_SOURCES.md). یک نسخه جدیدتر ایران اتصال (`PL1405-08`) نیز وجود دارد که طبق تصمیم این نسخه با لیست ورودی کاربر (`PL1405-02`) جایگزین نشده است.
-- **جست‌وجو، فیلتر دسته‌بندی، مرتب‌سازی قیمت و مقایسه برندها**؛ کالاهای بدون قیمت «قیمت ثبت نشده» نمایش داده می‌شوند و CTA استعلام دارند.
-- **پیش‌فاکتور**: چند قلمی، انتخاب از قیمت‌نامه یا کالای دستی، تعداد/قیمت واحد/مشخصات، تخفیف مبلغی یا درصدی، هزینه حمل، مالیات، تاریخ اعتبار، خریدار، توضیحات، شماره خودکار یا دستی، پیش‌نویس، ویرایش، کپی و صدور جدید، حذف، جست‌وجو در تاریخچه و وضعیت آفلاین.
-- **Snapshot قیمت**: قیمت هر قلم در زمان صدور در سند قفل می‌شود؛ تغییر بعدی کاتالوگ روی اسناد قبلی بی‌اثر است. محاسبات مالی یک فرمول واحد در app و backend دارند (تست‌شده).
-- **PDF حرفه‌ای A4 فارسی/RTL** با لوگو، سربرگ، جدول اقلام، جمع‌ها، توضیحات، مبنای لیست قیمت، امضا و پانویس؛ اشتراک‌گذاری فایل/لینک، واتساپ، چاپ، باز کردن فایل، بارگذاری آنلاین و کپی متن.
-- **اسکن هوشمند**: دوربین، گالری (تا ۵ تصویر) یا PDF. متن PDF مستقیماً استخراج می‌شود؛ صفحات تصویری با OCR داخلی Tesseract روی گوشی پردازش می‌شوند. اگر نتیجه ضعیف/نامطمئن بود، ابتدا AI آنلاین (در صورت فعال بودن در سرور) و سپس مدل محلی نصب‌شده اجرا می‌شود. اقلام مشکوک با «نیازمند بازبینی» علامت می‌خورند و هیچ قیمتی حدس زده نمی‌شود.
-- **مدل‌ها جدا از APK**: مدل‌های OCR فارسی/انگلیسی (از `tessdata_best`) و مدل محلی Gemma 4 E2B (حدود ۲٫۴۸ گیگابایت) درون اپ دانلود می‌شوند؛ دانلود از `.part` ادامه می‌یابد، حجم و SHA-256 بررسی می‌شود، امکان لغو، حذف، آینه دلخواه و خاموش/روشن کردن fallback خودکار وجود دارد.
-- **اعلان‌ها** و **«دریافت لیست قیمت و مشاوره»**: ثبت شماره، نام، برند، کانال ترجیحی (پیامک/واتساپ/بله)، یادداشت و رضایت بازاریابی جداگانه. درخواست فقط در پنل مدیریت ثبت می‌شود و تا پیکربندی سرویس‌دهنده هیچ پیامی ارسال نمی‌شود.
-- **به‌روزرسانی درون‌برنامه‌ای**: خواندن مانیفست سایت، نمایش تغییرات، دانلود مستقیم یا تکه‌ای (`apk_parts`)، بررسی SHA-256، اجرای نصب‌کننده اندروید، حالت اجباری/اختیاری، و امکان لغو دانلود.
-- **پنل مدیریت وردپرس** (منوی «پیش‌فاکتور آذین»): OTPهای در انتظار با دکمه کپی/اطلاع‌دادن، برندها و کاتالوگ‌ها، درخواست‌های مشاوره با جست‌وجو/فیلتر/خروجی CSV، اعلان‌ها، گزارش OCR/AI، تنظیمات AI (کلید فقط در سرور)، وضعیت سیستم و OTP، و بخش‌های ایمیل/مدیریت.
-- **امنیت**: bearer token مشتری روی حافظه محافظت‌شده گوشی، عدم ذخیره کلیدهای AI در اپ، rate limit، پاک‌سازی PDF هنگام حذف، اعتبارسنجی ورودی‌ها، ownership checks، هدرهای امنیتی در سرور، عدم ثبتsecret در مخزن.
-- **رابط کاربری**: تم سرمه‌ای/آبی صنعتی/نقره‌ای و طلایی محدود، RTL کامل، Vazirmatn، انیمیشن‌های ملایم، اسکلتون/خالی/خطا/آفلاین، دسترس‌پذیری و چیدمان واکنش‌گرا تا تبلت.
+- **ورود فقط با موبایل:** OTP شش‌رقمی با ایمیل مدیر/تلگرام/پنل؛ محدودیت نرخ، انقضا و ابطال کدهای قدیمی.
+- **سه برند:** ایران اتصال (PL1405-02؛ ۱۶۷ واریانت)، آذین لوله (۲۶۹ واریانت)، نیوپایپ (۵۵۱ واریانت)؛ منبع PDF رسمی و SHA-256 در [`docs/PRICE_SOURCES.md`](docs/PRICE_SOURCES.md).
+- **جست‌وجو/فیلتر/مرتب‌سازی/مقایسه:** جست‌وجوی سایزآگاه با موتور سایز، فیلتر دسته/برند/سایز، مقایسهٔ برندها بر پایهٔ کلید نرمال‌شدهٔ سایز.
+- **پیش‌فاکتور:** چندقلمی، انتخاب از کاتالوگ یا دستی، تخفیف/حمل/مالیات، Snapshot قیمت، پیش‌نویس، تاریخچه، ویرایش، PDF فارسی/RTL چندصفحه‌ای، اشتراک/چاپ/کپی.
+- **اسکن:** دوربین/گالری/PDF؛ OCR داخلی Tesseract یا مدل بینایی آنلاین (OpenCode Go)؛ هر خروجی نامطمئن با «نیازمند بازبینی» و قابل اصلاح دستی نمایش داده می‌شود. مدل محلی Gemma اختیاری است و ۲٫۴۸GB جداگانه دانلود می‌شود.
+- **سایز سفارشی:** ثبت سایز خارج از کاتالوگ با تأیید مدیر؛ هرگز محصول رسمی محسوب نمی‌شود.
+- **مدل‌ها، اعلان‌ها، درخواست لیست/مشاوره** و پنل مدیریت کامل (OTP، کاتالوگ، لیدها + CSV، گزارش‌ها، آزمایشگاه OCR، سایز سفارشی، اعلان‌ها، تنظیمات AI).
+- **آپدیت داخلی:** manifest نسخه‌بندی‌شده، دانلود قطعه‌ای با resume، اعتبارسنجی SHA-256 و امضای Android، حالت اجباری/اختیاری.
 
-## وضعیت صداقت و محدودیت‌ها
+## وضعیت تست و صداقت
 
-- **تست‌های backend**: ۹۶/۹۶ سناریوی زنده روی سایت واقعی در نسخه ۱٫۱٫۰ پاس شد (ورود OTP، کاتالوگ‌ها، فاکتورها، PDF، درخواست‌ها، اعلان‌ها، OCR، AI 503، به‌روزرسانی بدون مانیفست، امنیت و پاک‌سازی). ۱۶/۱۶ بررسی پنل مدیریت هم پاس شد. پس از آن، فقط فایل‌های داده‌ی کاتالوگ نهایی شدند و پلاگین دوباره مستقر شد؛ خود PHP و منطق تغییر نکرد.
-- **تست‌های اپ**: ۱۲۹ تست واحد/ابزاری Flutter پاس شد (۳۱ کاتالوگ، ۲۶ محاسبات مالی، ۳۳ پارسر/هوش مصنوعی، ۱۵ مدیریت مدل، ۲۳ به‌روزرسانی، ۱ فرمت‌دهنده). لاگ‌ها: `docs/TEST_REPORT.md`.
-- **اجرای روی گوشی واقعی/امولاتور انجام نشده است** (در این محیط گوشی/امولاتور در دسترس نبود). APK ریلیز ساخته و امضا شده، اما اولین اجرای واقعی روی دستگاه باید توسط شما انجام شود.
-- **OCR**: ارزیابی با Tesseract.js WASM روی `tessdata_best` انجام شد، نه موتور بومی اندروید. نتیجه مهم: OCR فارسی نام کالاها را نسبتاً خوب می‌خواند اما **اعداد و مبالغ چاپی با ارقام فارسی را تقریباً همیشه اشتباه می‌خواند** (۰ از ۱۲ مبلغ در نمونه مصنوعی). با ارقام لاتین همان سند، ۱۲ از ۱۲ مبلغ درست خوانده شد. بنابراین مبالغ OCR هرگز به‌عنوان قطعی تلقی نمی‌شوند؛ قیمت‌های کاتالوگ با علامت بازبینی پیشنهاد می‌شوند و fallback هوش مصنوعی/بازبینی دستی پیش‌بینی شده است. جزئیات: [docs/MODELS.md](docs/MODELS.md).
-- **هوش مصنوعی آنلاین**: هیچ کلید یا سرویس AI در این تحویل پیکربندی نشده است؛ `/ai/extract` زنده با `503 azin_ai_not_configured` پاسخ می‌دهد و کلیدها فقط در پنل سایت قابل تنظیم‌اند. سرویس‌های DeepSeek/GLM/Vision به‌صورت قرارداد و رابط آماده‌اند، نه متصل.
-- **مدل محلی Gemma 4 E2B**: کد یکپارچه‌سازی (`litertlm_dart`) در اپ هست، اما **دانلود کامل مدل و استنتاج روی دستگاه تأیید نشده است**. تلاش دانلود در این محیط به‌دلیل سرعت شبکه (~۳۹۰ مگابایت از ۲٫۴۸ گیگابایت) نیمه‌کاره ماند و کتابخانه بومی اندروید در APK بسته‌بندی شده اما اجرا نشده است. اپ در نبود مدل، بی‌صدا شکست نمی‌خورد و پیام/CTA دانلود نشان می‌دهد. جزئیات: [docs/MODELS.md](docs/MODELS.md).
-- **پیامک/واتساپ/بله**: ارسال خودکار پیام پیاده‌سازی نشده چون اعتبارنامه سرویس‌دهنده‌ای داده نشده بود. درخواست‌ها با وضعیت «در انتظار بررسی» ثبت می‌شوند و پنل صریحاً می‌گوید پیامی ارسال نشده است.
-- **ایران اتصال**: لیست استفاده‌شده همان `PL1405-02` ورودی شماست؛ لیست جدیدتر `PL1405-08` (۱۴۰۵/۰۹/۱۸) شناسایی شده ولی استخراج/جایگزین نشده است. در صورت نیاز، نسخه بعدی باید با اسکریپت‌های `scripts/pricing` به‌روزرسانی شود.
-- **نصب APK**: اندروید ۱۱ (API 30) و بالاتر، پردازنده arm64-v8a. حداقل نسخه API در تنظیمات سرور هنوز ۲۴ اعلام می‌شود ولی APK فعلی ۳۰+ است.
+- **Flutter:** ۴۵۳ تست PASS (شامل ۲۲ تست RTL شل، ۲۴ تست سطوح RTL در ۴ اندازه، ۴ تست اسکرین‌شات سوایپ، ۶ تست AI remote و تست‌های آپدیت/حجم ۷۵٫۷MB)؛ `flutter analyze` بدون error؛ `dart format` تمیز.
+- **PHP:** ۳۴۹ تست PASS (شامل موتور سایز CSV/XLSX، قرارداد آپدیت V3 و AI/OpenCode)؛ `php -l` همهٔ فایل‌ها OK.
+- **CI/Security/Live E2E:** برای commitهای `578e486` و `dbb1e24`/`abeed84` اجرا و سبز شدند (CI شامل ساخت APK/AAB امضاشده، Live API/panel، DB upgrade 1.1.0→2.3.0 + backup/restore و Report privacy روی nginx/apache).
+- **آپدیت واقعی:** workflow `V3 Upgrade E2E` نسخهٔ امضاشدهٔ v1.0.0 (build 2) را روی امولاتور x86_64 نصب، وارد اپ می‌کند و از طریق updater خود v1، بیلد تستی امضاشدهٔ V3 (build 4، همان کد و همان keystore، فقط ABI x86_64) را دانلود و با Package Installer نصب می‌کند؛ سپس نشست/داده و «به‌روز بودن» را بررسی می‌کند. جزئیات و شواهد در [`docs/testing/V3_TEST_REPORT.md`](docs/testing/V3_TEST_REPORT.md) و [`docs/testing/emulator_upgrade_e2e.md`](docs/testing/emulator_upgrade_e2e.md).
+- **محدودیت‌ها:** APK تحویلی arm64 است و نصب آن روی گوشی arm64 واقعی انجام نشده (امولاتور x86_64 با بیلد تستی ABI جایگزین تأیید شد). بنچمارک مدل‌ها روی دو تصویر مصنوعی و یک اجرا برای هر مدل است. آزمایشگاه OCR بارگذاری/اجرای خودکار مدل و CER/WER خودکار ندارد. امضای رمزنگاری‌شدهٔ manifest پیاده‌سازی نشده است. خروجی CSV/XLSX در PHP تست واحد دارد اما رندر پنل/admin-post در وردپرس زنده تست نشده است. امکانات جانبی مثل ERP، پرداخت آنلاین و انبار اضافه نشده‌اند.
 
 ## معماری
 
 ```
-app/                         Flutter 3.50 / Dart 3.14 (Riverpod, Material 3 RTL)
-  lib/core/                  API client، مدل‌ها، کنترلر، تم، فرمت‌دهنده‌ها، سرویس‌ها
-  lib/features/              splash/auth/home/catalog/invoices/scan/leads/models/more/update…
-  assets/data/               کاتالوگ‌های واقعی + مدل‌های پیش‌فرض + brands
-  assets/fonts/              Vazirmatn (OFL)
-  test/                      ۱۲۹ تست واحد/ابزاری
-backend/wordpress-plugin/    افزونه وردپرس Azin Proforma API v1.1.0 (PHP 8.1)
-  includes/                  REST، OTP، فاکتور، کاتالوگ، لید، اعلان، OCR، به‌روزرسانی، ادمین
-  data/                      brands.json + catalog.*.json (منبع حقیقت قیمت‌ها)
-  dist/                      ZIP آماده نصب
-scripts/                     deploy-backend، backend-test، pricing، models/ocr-sanity
-docs/                        API، منابع قیمت، مدل‌ها، تست، امنیت، راهنماها، بکاپ
-.github/workflows/           CI، امنیت، انتشار (APK/AAB/Release)
+app/                         Flutter 3.50.2 / Dart 3.14.2 (Riverpod, Material 3 RTL)
+  lib/core/                  API client، مدل‌ها، موتور سایز، آپدیت، OCR/AI، PDF
+  lib/features/              shell، auth، home، catalog، invoices، scan، reports، update، more
+  test/                      تست‌های واحد/ویجت/اسکرین‌شات
+backend/wordpress-plugin/    افزونهٔ Azin Proforma API 2.0.0 (DB 2.3.0، PHP 8.1)
+  includes/                  REST، OTP، کاتالوگ/قیمت، سایز، فاکتور، گزارش/آزمایشگاه، AI، آپدیت، ادمین
+  data/                      brands/catalogs + size_reference.json
+scripts/                     deploy، publish-release، e2e، ocr-lab/benchmark، php-unit، pricing
+docs/                        API، آپدیت، UI، OCR، تست، امنیت، PM، ممیزی‌ها
+.github/workflows/           CI، Security، Live E2E، V3 Upgrade E2E، Release
 ```
-
-API با namespace `azin/v1` روی `https://mohsenfathiai.ir/wp-json/azin/v1` قرار دارد. قرارداد کامل: [docs/API_CONTRACT.md](docs/API_CONTRACT.md). پایگاه داده: جداول `azin_otp_requests`، `azin_invoices`، `azin_contact_requests`، `azin_notifications`، `azin_ocr_jobs` و گزینه‌های تنظیمات/نسخه دیتابیس.
-
-## دانلود و نصب
-
-- **صفحه دانلود روی سایت**: <https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/download/index.html> — دکمه دانلود APK امضاشده (۷۱٫۸۵ مگابایت) + راهنمای نصب و SHA-256.
-- **APK مستقیم**: <https://github.com/nevermore021/ettehad-proforma/releases/download/v1.0.0/azin-proforma-1.0.0-arm64.apk> — روی GitHub Release (عمومی).
-- **AAB** برای Google Play: <https://github.com/nevermore021/ettehad-proforma/releases/download/v1.0.0/azin-proforma-1.0.0-arm64.aab>.
-- **به‌روزرسانی درون‌برنامه‌ای**: APK بزرگ‌تر از سقف ۶۴ مگابایتی میزبان است؛ بنابراین نسخه سایت برای آپدیت درون‌برنامه‌ای به دو قطعه < ۶۰ مگابایت در `wp-content/uploads/azin-proforma/releases/1.0.0/` تقسیم شده و مانیفست با `apk_parts` اپ را راهنمایی می‌کند. کاربر نهایی فقط «به‌روزرسانی» را می‌زند؛ نیازی به دانلود دستی قطعات ندارد.
-- نصب: فایل APK را باز کنید؛ اگر اندروید اجازه نصب از این منبع را خواست، تأیید کنید. برای «به‌روزرسانی درون‌برنامه‌ای» این مجوز لازم است.
-- مانیفست به‌روزرسانی: `wp-content/uploads/azin-proforma/update.json` روی سرور؛ اپ از `GET /app/update?platform=android&version_code=…&abi=arm64-v8a` می‌خواند. جزئیات و فرمت در [docs/INSTALL.md](docs/INSTALL.md).
 
 ## ساخت از سورس
 
-نیازها: Flutter 3.50.2، Dart 3.14.2، JDK 17، Android SDK (platform 36، build-tools 36.0.0، NDK 28.2.13676358، CMake 3.22.1 + Ninja)، Node 22 برای اسکریپت‌ها.
+نیازها: Flutter 3.50.2 (Dart 3.14.2)، JDK 17، Android SDK (platform 36، build-tools 36.0.0، NDK 28.2.13676358، CMake 3.22.1)، Node 22.
 
 ```bash
 cd app
 flutter pub get
-flutter test
+flutter test --no-pub
 flutter analyze --no-fatal-infos --no-fatal-warnings
-# امضا: فایل‌های محرمانه را طبق docs/INSTALL.md بسازید (key.properties + keystore)
+# امضا: key.properties + keystore (خارج از مخزن)
 flutter build apk --release --target-platform android-arm64
-flutter build appbundle --release --target-platform android-arm64
 ```
 
-> در شبکه‌هایی که دسترسی به Google Maven محدود است، از یک init script محلی Gradle با آینه‌های Aliyun استفاده شده است؛ این فایل عمداً داخل مخزن نیست. CI از GitHub Actions و SDK استاندارد استفاده می‌کند. CMake/Ninja باید نصب باشد (روی GitHub runner با `sdkmanager "cmake;3.22.1" "ndk;28.2.13676358"`).
-
-Backend:
+Backend/تست:
 
 ```bash
-node scripts/deploy-backend.mjs     # ZIP می‌سازد، از طریق WPCC نصب/فعال می‌کند و health را می‌بیند
-node scripts/backend-test.mjs       # تست زنده روی سایت واقعی (نیازمند .secrets/secrets.json با WPCC key)
+php -d extension=zip scripts/php-unit/run.php   # 349 pass (ZipArchive needed)
+node scripts/deploy-backend.mjs                 # ساخت ZIP و استقرار با WPCC_KEY
+node scripts/ocr-lab/v3_benchmark.mjs --help     # benchmark مدل‌ها (کلید از env/فایل بیرونی)
 ```
 
-کلیدها/رمزها **هرگز** در مخزن نیستند؛ `.secrets/` و `key.properties` در `.gitignore` هستند و برای CI فقط به‌صورت GitHub Secrets استفاده می‌شوند. جزئیات: [docs/SECURITY.md](docs/SECURITY.md).
+کلیدها هرگز در مخزن نیستند. `key.properties`، keystore، `.secrets/` و فایل‌های env در `.gitignore` هستند و برای CI فقط از GitHub Secrets استفاده می‌شود.
 
-## مستندات
+## مستندات کلیدی
 
-- [docs/INSTALL.md](docs/INSTALL.md) — نصب سرور، ساخت/امضا/انتشار اپ، GitHub Actions و به‌روزرسانی
-- [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md) — راهنمای پنل مدیریت
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — راهنمای کاربر
-- [docs/TEST_REPORT.md](docs/TEST_REPORT.md) — گزارش تست‌های واقعی و اجرانشده‌ها
-- [docs/SECURITY.md](docs/SECURITY.md) — مدل تهدید، کنترل‌ها و چک‌لیست
-- [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md) — پشتیبان‌گیری و بازگردانی
+- [docs/RELEASE_NOTES_3.0.0.md](docs/RELEASE_NOTES_3.0.0.md) — یادداشت انتشار نسخه ۳
+- [docs/update/IN_APP_UPDATE.md](docs/update/IN_APP_UPDATE.md) — سیستم آپدیت و تست واقعی
+- [docs/ui/UI_UX_AUDIT_V3.md](docs/ui/UI_UX_AUDIT_V3.md) — ممیزی و رفع بریدگی RTL
+- [docs/testing/V3_TEST_REPORT.md](docs/testing/V3_TEST_REPORT.md) — گزارش کامل تست نسخه ۳
+- [docs/ocr/V3_VISION_BENCHMARK.md](docs/ocr/V3_VISION_BENCHMARK.md) — مقایسهٔ واقعی مدل‌های بینایی
+- [docs/ocr/OPENCODE_GO_INTEGRATION.md](docs/ocr/OPENCODE_GO_INTEGRATION.md) — معماری اتصال OpenCode Go
+- [docs/audits/v3-report-lab-security-audit.md](docs/audits/v3-report-lab-security-audit.md) — ممیزی گزارش/آزمایشگاه/امنیت
+- [docs/project-management/FINAL_ACCEPTANCE_REPORT.md](docs/project-management/FINAL_ACCEPTANCE_REPORT.md) — پذیرش نهایی
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md) — قرارداد API
-- [docs/PRICE_SOURCES.md](docs/PRICE_SOURCES.md) — منبع، تاریخ، هش و روش استخراج قیمت‌ها
-- [docs/MODELS.md](docs/MODELS.md) — OCR، مدل‌ها، دانلود، محدودیت‌ها و تست‌ها
-- [docs/CHANGELOG.md](docs/CHANGELOG.md) — تاریخچه نسخه‌ها
-- [assets/README.md](assets/README.md) — دارایی‌های برند، آیکون‌ها و فونت‌ها
+- [docs/INSTALL.md](docs/INSTALL.md) — نصب/ساخت/انتشار
 
 ## اعتبار و مجوز
 
-فونت Vazirmatn تحت SIL OFL 1.1؛ مدل‌های OCR از `tessdata_best` (Apache-2.0)؛ Gemma 4 E2B با مجوز Apache-2.0 از `litert-community`؛ بخش کتابخانه PDF از `printing`/`pdf` (Apache-2.0) و `syncfusion_flutter_pdf` (جامعه Syncfusion؛ پیش از استفاده تجاری، شرایط مجوز Syncfusion را بررسی کنید). کد اختصاصی این پروژه برای آذین نیو پایپ ایران تهیه شده است.
-
-## تماس و پشتیبانی
-
-از داخل اپ: «بیشتر → دریافت لیست قیمت و مشاوره» یا «بیشتر → درباره، منابع و راهنما». درخواست‌ها در پنل مدیریت ثبت و توسط کارشناسان پیگیری می‌شود.
+فونت Vazirmatn (SIL OFL 1.1)، مدل‌های OCR از `tessdata_best` (Apache-2.0)، Gemma 4 E2B (Apache-2.0)، کتابخانه‌های PDF (Apache-2.0 / Syncfusion Community — شرایط استفادهٔ تجاری Syncfusion را بررسی کنید). کد اختصاصی برای آذین نیو پایپ ایران تهیه شده است.
