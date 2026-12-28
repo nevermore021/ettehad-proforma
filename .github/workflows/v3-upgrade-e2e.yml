@@ -285,6 +285,7 @@ jobs:
             sleep 2
           done
           test "$code" = "200"
+          mkdir -p "$AZIN_E2E_ARTIFACTS/logs"
           curl -sS -m 10 'http://127.0.0.1:8080/wp-json/azin/v1/app/update?platform=android&version_code=2&abi=arm64-v8a' \
             > "$AZIN_E2E_ARTIFACTS/logs/initial-update-response.json"
           head -c 400 "$AZIN_E2E_ARTIFACTS/logs/initial-update-response.json"; echo
