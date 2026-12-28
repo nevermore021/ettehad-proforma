@@ -204,9 +204,11 @@ def match_nodes(root: ET.Element, pattern: str, region: Optional[str] = None, sc
         if node.area <= 0:
             continue
         cx, cy = node.center
-        # Bottom navigation labels sit at ~93-96% of the screen height; the
-        # 90% cut keeps background links ("مشاهده بیشتر") out of the match.
-        if region == "bottom" and cy < int(height * 0.90):
+        # API 30 emulator with 3-button navigation puts the app's bottom bar at
+        # ~86-89% of the physical screen height (the system navigation inset
+        # occupies the rest), so the old 90% cut excluded the real nav labels.
+        # An 80% cut still keeps in-content links ("مشاهده بیشتر", ~68%) out.
+        if region == "bottom" and cy < int(height * 0.80):
             continue
         if region == "top" and cy > int(height * 0.30):
             continue
