@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
@@ -70,7 +68,11 @@ class UpdateService {
   final Future<Directory> Function() _directoryProvider;
   final Future<OpenResult> Function(String path) _opener;
 
-  bool _cancelled = false;
+  /// Monotonic cancellation epoch. Each download captures the epoch at start
+  /// and stops when [cancel] advances it, so a cancellation stays effective
+  /// for the in-flight attempt even if another attempt starts before the first
+  /// one has finished winding down.
+  int _cancelEpoch = 0;
 
   static Future<AppVersionInfo> _readPackageVersion() async {
     final info = await PackageInfo.fromPlatform();
@@ -124,7 +126,7 @@ class UpdateService {
     );
   }
 
-  void cancel() => _cancelled = true;
+  void cancel() => _cancelEpoch++;
 
   /// Downloads and verifies the APK. Returns the verified local file.
   ///
@@ -138,7 +140,8 @@ class UpdateService {
     required void Function(int received, int total) onProgress,
     void Function()? onVerifying,
   }) async {
-    _cancelled = false;
+    final cancelEpoch = _cancelEpoch;
+    bool isCancelled() => _cancelEpoch != cancelEpoch;
     if (!info.downloadEnabled) {
       throw UpdateException('دانلود به‌روزرسانی از سوی سرور غیرفعال است.');
     }
@@ -225,7 +228,9 @@ class UpdateService {
     IOSink? sink;
     try {
       for (var i = startPart; i < sources.length; i++) {
-        if (_cancelled) throw UpdateException('دانلود به‌روزرسانی لغو شد.');
+        if (isCancelled()) {
+          throw UpdateException('دانلود به‌روزرسانی لغو شد.');
+        }
         var partStart = 0;
         if (sources.length > 1) {
           for (var j = 0; j < i; j++) {
@@ -266,7 +271,9 @@ class UpdateService {
         final append = received > 0;
         sink = temp.openWrite(mode: append ? FileMode.append : FileMode.write);
         await for (final chunk in response.stream) {
-          if (_cancelled) throw UpdateException('دانلود به‌روزرسانی لغو شد.');
+          if (isCancelled()) {
+            throw UpdateException('دانلود به‌روزرسانی لغو شد.');
+          }
           sink.add(chunk);
           received += chunk.length;
           onProgress(received, declaredTotal > 0 ? declaredTotal : received);
@@ -283,6 +290,13 @@ class UpdateService {
       throw UpdateException(
         'دانلود به‌روزرسانی قطع شد؛ اتصال را بررسی و دوباره تلاش کنید. بخش دانلودشده حفظ می‌شود و از همان‌جا ادامه می‌یابد.',
       );
+    }
+
+    // Cancelling from onProgress on the final chunk (or after the per-chunk
+    // check but before the stream ends) must still not verify/install. The
+    // complete `.part` is kept so the next attempt can verify it immediately.
+    if (isCancelled()) {
+      throw UpdateException('دانلود به‌روزرسانی لغو شد.');
     }
 
     if (declaredTotal > 0 && received != declaredTotal) {
@@ -438,16 +452,31 @@ class UpdateUiState {
 class UpdateController extends StateNotifier<UpdateUiState> {
   UpdateController(this.service) : super(const UpdateUiState());
   final UpdateService service;
+  Future<void>? _downloadInFlight;
 
   Future<void> check({bool silent = false}) async {
     if (state.busy) return;
     state = state.copyWith(checking: true, clearError: true);
     try {
       final status = await service.check();
+      final previous = state.status?.latest;
+      final next = status.latest;
+      final sameArtifact =
+          state.readyPath != null &&
+          status.hasUpdate &&
+          previous != null &&
+          next != null &&
+          previous.effectiveVersionCode == next.effectiveVersionCode &&
+          previous.size == next.size &&
+          previous.sha256.trim().toLowerCase() ==
+              next.sha256.trim().toLowerCase();
       state = state.copyWith(
         checking: false,
         status: status,
         clearError: true,
+        // A verified file may only be reused for the identical artifact. A new
+        // build (or an up-to-date answer) invalidates the stale ready path.
+        clearReadyPath: state.readyPath != null && !sameArtifact,
         dismissed: status.hasUpdate ? false : state.dismissed,
       );
     } on ApiException catch (error) {
@@ -471,17 +500,46 @@ class UpdateController extends StateNotifier<UpdateUiState> {
   }
 
   Future<void> downloadAndInstall() async {
+    final pending = _downloadInFlight;
+    if (pending != null) {
+      // A cancelled download stops asynchronously at its next chunk boundary.
+      // Wait for it so a retry never opens a second stream into the same
+      // `.part` file while the first one may still append to it.
+      await pending;
+      if (!mounted) return;
+      // The previous attempt succeeded and already handed the APK to the
+      // installer; there is nothing left for this tap to do.
+      if (state.error == null) return;
+    }
     final info = state.status?.latest;
     if (info == null ||
         !state.hasUpdate ||
         state.downloading ||
         state.verifying ||
-        state.installing)
-      return;
-    if (state.readyPath != null) {
-      await _install();
+        state.installing) {
       return;
     }
+    final readyPath = state.readyPath;
+    if (readyPath != null) {
+      if (!File(readyPath).existsSync()) {
+        // The verified APK was removed since it was downloaded. Drop the stale
+        // path and download again instead of retrying a missing file forever.
+        state = state.copyWith(clearReadyPath: true, clearError: true);
+      } else {
+        await _install();
+        return;
+      }
+    }
+    final future = _performDownload(info);
+    _downloadInFlight = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_downloadInFlight, future)) _downloadInFlight = null;
+    }
+  }
+
+  Future<void> _performDownload(UpdateInfo info) async {
     state = state.copyWith(
       downloading: true,
       verifying: false,
@@ -540,6 +598,14 @@ class UpdateController extends StateNotifier<UpdateUiState> {
   Future<void> _install() async {
     final path = state.readyPath;
     if (path == null) return;
+    if (!File(path).existsSync()) {
+      state = state.copyWith(
+        installing: false,
+        clearReadyPath: true,
+        error: 'فایل به‌روزرسانی پیدا نشد؛ لطفاً دوباره دانلود کنید.',
+      );
+      return;
+    }
     state = state.copyWith(installing: true, clearError: true);
     try {
       await service.installApk(File(path));

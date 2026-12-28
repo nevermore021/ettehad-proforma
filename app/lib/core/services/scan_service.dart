@@ -491,7 +491,13 @@ class ScanService {
         preferredBrandId: selectedBrandId,
         rawText: rawText,
       );
-      if (result.items.isEmpty) return null;
+      if (result.items.isEmpty) {
+        // Keep the parser/server warnings (e.g. "no reliable item") so the
+        // caller can show why AI output was discarded instead of silently
+        // falling back.
+        warnings.addAll(result.warnings);
+        return null;
+      }
       return result;
     }
     // Multiple pages/images: merge item lists; do not sum per-page discounts
@@ -508,12 +514,24 @@ class ScanService {
       'customer_address': _firstNonEmpty(parts, 'customer_address'),
       'invoice_number': _firstNonEmpty(parts, 'invoice_number'),
       'date': _firstNonEmpty(parts, 'date'),
+      'currency': _firstNonEmpty(parts, 'currency'),
+      'valid_until': _firstNonEmpty(parts, 'valid_until'),
       'items': mergedItems,
       'discount': null,
       'shipping': null,
       'tax_percent': null,
       'total': null,
       'notes': first['notes'],
+      // Per-page warnings (including the server's grounding/IRR warnings)
+      // must survive the merge; otherwise a multi-image run could drop the
+      // only notice that a page needed review.
+      'warnings': [
+        for (final part in parts)
+          if (part['warnings'] is List)
+            ...(part['warnings'] as List)
+                .map((value) => value.toString().trim())
+                .where((value) => value.isNotEmpty),
+      ],
       'confidence':
           parts
               .map((part) => part['confidence'])
@@ -527,7 +545,10 @@ class ScanService {
       preferredBrandId: selectedBrandId,
       rawText: rawText,
     );
-    if (result.items.isEmpty) return null;
+    if (result.items.isEmpty) {
+      warnings.addAll(result.warnings);
+      return null;
+    }
     warnings.add(
       'چند صفحه/تصویر با هوش مصنوعی تحلیل شد؛ جمع و تخفیف را بازبینی کنید.',
     );

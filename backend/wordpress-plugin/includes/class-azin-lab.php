@@ -197,6 +197,93 @@ class Azin_Lab {
 	}
 
 	/**
+	 * Cross-field invariants for ground truth, review status and split.
+	 *
+	 * A missing/cleared ground truth can never remain "reviewed"/"approved"
+	 * and can never be assigned to train/validation/test. Editing ground truth
+	 * resets a previous review unless the request explicitly supplies the new
+	 * review status in the same write. Changing ground truth on a sample that
+	 * was already split also returns it to `unassigned` unless the caller
+	 * explicitly re-certifies it for the same split.
+	 *
+	 * @param object               $row    Existing sample row.
+	 * @param array<string, mixed> $update Validated update payload.
+	 * @return array<string, mixed>|WP_Error Update with invariant fields added/reset.
+	 */
+	public static function enforce_ground_truth_invariants( $row, $update ) {
+		if ( ! is_array( $update ) ) {
+			$update = array();
+		}
+		$gt_explicit     = array_key_exists( 'ground_truth_json', $update );
+		$status_explicit = array_key_exists( 'ground_truth_status', $update );
+		$split_explicit  = array_key_exists( 'split', $update );
+		if ( ! $gt_explicit && ! $status_explicit && ! $split_explicit ) {
+			// Unrelated metadata (category/notes/license/...) is not blocked by
+			// legacy rows that predate these invariants.
+			return $update;
+		}
+
+		$old_gt  = isset( $row->ground_truth_json ) ? (string) $row->ground_truth_json : '';
+		$new_gt  = $gt_explicit ? ( isset( $update['ground_truth_json'] ) ? $update['ground_truth_json'] : null ) : $old_gt;
+		$has_gt  = is_string( $new_gt ) && '' !== trim( $new_gt ) && 'null' !== trim( $new_gt );
+		$changed = $gt_explicit && (string) $new_gt !== $old_gt;
+
+		$effective_status = $status_explicit
+			? (string) $update['ground_truth_status']
+			: ( isset( $row->ground_truth_status ) ? (string) $row->ground_truth_status : 'pending' );
+		$effective_split  = $split_explicit
+			? (string) $update['split']
+			: ( isset( $row->split ) ? (string) $row->split : 'unassigned' );
+
+		// A changed/cleared ground truth invalidates any previous review unless
+		// the caller explicitly supplies the replacement review state.
+		if ( $gt_explicit && $changed && ! $status_explicit ) {
+			$update['ground_truth_status'] = 'pending';
+			$effective_status              = 'pending';
+			if ( ! $split_explicit && 'unassigned' !== $effective_split ) {
+				$update['split'] = 'unassigned';
+				$effective_split = 'unassigned';
+			}
+		}
+
+		if ( ! $has_gt ) {
+			if ( $status_explicit && 'pending' !== $effective_status ) {
+				return self::err(
+					'azin_lab_ground_truth_required',
+					'بدون Ground Truth نمی‌توان وضعیت بازبینی یا تأیید ثبت کرد.',
+					409,
+					array( 'field' => 'ground_truth_status' )
+				);
+			}
+			if ( $split_explicit && 'unassigned' !== $effective_split ) {
+				return self::err(
+					'azin_lab_ground_truth_required',
+					'بدون Ground Truth نمی‌توان نمونه را به train/validation/test تقسیم کرد.',
+					409,
+					array( 'field' => 'split' )
+				);
+			}
+			if ( 'pending' !== $effective_status ) {
+				$update['ground_truth_status'] = 'pending';
+			}
+			if ( 'unassigned' !== $effective_split ) {
+				$update['split'] = 'unassigned';
+			}
+			return $update;
+		}
+
+		if ( 'unassigned' !== $effective_split && ! in_array( $effective_status, array( 'reviewed', 'approved' ), true ) ) {
+			return self::err(
+				'azin_lab_ground_truth_review_required',
+				'برای تقسیم train/validation/test، Ground Truth باید بازبینی یا تأیید شده باشد.',
+				409,
+				array( 'field' => 'split' )
+			);
+		}
+		return $update;
+	}
+
+	/**
 	 * Leakage guard: a split is only allowed when no other sample from the same
 	 * source group is already in a different split.
 	 *
@@ -501,6 +588,10 @@ class Azin_Lab {
 			return self::err( 'azin_lab_sample_not_found', 'نمونهٔ آزمایشگاه یافت نشد.', 404 );
 		}
 		$update = self::validate_ground_truth_input( $params );
+		if ( is_wp_error( $update ) ) {
+			return $update;
+		}
+		$update = self::enforce_ground_truth_invariants( $row, $update );
 		if ( is_wp_error( $update ) ) {
 			return $update;
 		}

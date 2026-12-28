@@ -1173,14 +1173,33 @@ class Azin_Invoices {
 		);
 		$formats = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d', '%d', '%f', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
 
-		$updated = $wpdb->update( $table, $update, array( 'id' => $id ), $formats, array( '%d' ) );
+		// Guard the write against a concurrent issue/revise. The row was read as
+		// an editable draft above; without these conditions a request that lost
+		// that race could overwrite an issued (locked) document.
+		$editable_where = array(
+			'id'         => $id,
+			'status'     => 'draft',
+			'is_current' => 1,
+			'locked_at'  => null,
+		);
+		$updated = $wpdb->update( $table, $update, $editable_where, $formats, array( '%d', '%s', '%d', '%s' ) );
 		if ( false === $updated ) {
 			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور در ذخیره‌سازی پیش‌فاکتور. لطفاً دوباره تلاش کنید.', 500 );
 		}
 
 		$fresh = self::find_row( $id );
-		if ( ! $fresh ) {
+		if ( ! $fresh || ! self::can_access( $fresh ) ) {
 			return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+		}
+		if ( 0 === (int) $updated ) {
+			// Zero rows can mean either "the draft was issued/replaced while we
+			// were validating" or "the PATCH sent values identical to storage".
+			if ( self::is_locked( $fresh ) ) {
+				return Azin_Rest::error( 'azin_invoice_locked', 'این پیش‌فاکتور صادر شده و غیرقابل‌ویرایش است. برای اصلاح، نسخهٔ جدید (revise) بسازید.', 409 );
+			}
+			if ( ! self::is_current_row( $fresh ) ) {
+				return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست.', 409 );
+			}
 		}
 		return new WP_REST_Response( self::format_invoice( $fresh ), 200 );
 	}
@@ -1205,10 +1224,59 @@ class Azin_Invoices {
 		if ( ! self::is_current_row( $row ) ) {
 			return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست.', 409 );
 		}
-		$deleted = $wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
+		$wpdb->query( 'START TRANSACTION' );
+		$deleted = $wpdb->delete(
+			$table,
+			array(
+				'id'         => $id,
+				'status'     => 'draft',
+				'is_current' => 1,
+				'locked_at'  => null,
+			),
+			array( '%d', '%s', '%d', '%s' )
+		);
 		if ( false === $deleted ) {
+			$wpdb->query( 'ROLLBACK' );
 			return Azin_Rest::error( 'azin_server_error', 'خطای داخلی سرور در حذف پیش‌فاکتور. لطفاً دوباره تلاش کنید.', 500 );
 		}
+		if ( 0 === (int) $deleted ) {
+			$wpdb->query( 'ROLLBACK' );
+			$fresh = self::find_row( $id );
+			if ( ! $fresh || ! self::can_access( $fresh ) ) {
+				return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+			}
+			if ( self::is_locked( $fresh ) ) {
+				return Azin_Rest::error( 'azin_invoice_locked', 'پیش‌فاکتور صادرشده قابل حذف نیست؛ برای ابطال/اصلاح، نسخهٔ جدید بسازید.', 409 );
+			}
+			return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست.', 409 );
+		}
+		// Deleting the current draft revision must not leave the document
+		// chain without a current row: restore its immediate predecessor.
+		$predecessor_id = isset( $row->supersedes_id ) ? (int) $row->supersedes_id : 0;
+		if ( $predecessor_id > 0 ) {
+			$root_id = isset( $row->root_invoice_id ) && (int) $row->root_invoice_id > 0
+				? (int) $row->root_invoice_id
+				: (int) $row->id;
+			$restored = $wpdb->update(
+				$table,
+				array(
+					'is_current' => 1,
+					'updated_at' => Azin_Util::now_mysql(),
+				),
+				array(
+					'id'             => $predecessor_id,
+					'root_invoice_id' => $root_id,
+					'is_current'     => 0,
+				),
+				array( '%d', '%s' ),
+				array( '%d', '%d', '%d' )
+			);
+			if ( 1 !== (int) $restored ) {
+				$wpdb->query( 'ROLLBACK' );
+				return Azin_Rest::error( 'azin_server_error', 'بازگردانی نسخهٔ قبلی سند پس از حذف ناموفق بود؛ دوباره تلاش کنید.', 500 );
+			}
+		}
+		$wpdb->query( 'COMMIT' );
 		self::delete_pdf_file( (string) $row->pdf_url );
 		return new WP_REST_Response( array( 'success' => true ), 200 );
 	}
@@ -1508,12 +1576,26 @@ class Azin_Invoices {
 				'pdf_url'    => $url,
 				'updated_at' => $now,
 			),
-			array( 'id' => $id ),
+			array(
+				'id'         => $id,
+				'is_current' => 1,
+			),
 			array( '%s', '%s' ),
-			array( '%d' )
+			array( '%d', '%d' )
 		);
 		if ( false === $ok ) {
 			@unlink( $dest ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			return Azin_Rest::error( 'azin_server_error', 'ثبت اطلاعات PDF ناموفق بود. لطفاً دوباره تلاش کنید.', 500 );
+		}
+		if ( 0 === (int) $ok ) {
+			@unlink( $dest ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$fresh_guard = self::find_row( $id );
+			if ( ! $fresh_guard || (int) $fresh_guard->user_id !== get_current_user_id() ) {
+				return Azin_Rest::error( 'azin_invoice_not_found', 'پیش‌فاکتور مورد نظر یافت نشد.', 404 );
+			}
+			if ( ! self::is_current_row( $fresh_guard ) ) {
+				return Azin_Rest::error( 'azin_invoice_superseded', 'این نسخهٔ سند دیگر نسخهٔ جاری نیست؛ PDF نسخهٔ جاری را بارگذاری کنید.', 409 );
+			}
 			return Azin_Rest::error( 'azin_server_error', 'ثبت اطلاعات PDF ناموفق بود. لطفاً دوباره تلاش کنید.', 500 );
 		}
 		// Replacing a PDF must not leave the superseded file publicly reachable.

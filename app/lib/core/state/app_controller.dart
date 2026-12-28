@@ -139,7 +139,9 @@ class AppController extends StateNotifier<AppState> {
 
   /// Idempotency keys for invoice creation, keyed by a hash of the payload so
   /// that a double tap or a retry after an ambiguous timeout reuses the same
-  /// key and cannot create a duplicate invoice.
+  /// key and cannot create a duplicate invoice. Entries survive while the
+  /// matching row is still in the offline queue; [_pruneCreateKeys] retires
+  /// them as soon as the row leaves the queue (sent, retried or discarded).
   final Map<String, String> _createKeys = {};
 
   /// Documents saved offline, sent again on the first successful refresh.
@@ -511,10 +513,25 @@ class AppController extends StateNotifier<AppState> {
     await _clearSession();
   }
 
+  /// Ends the session when an authenticated call returns 401 (expired or
+  /// revoked token), mirroring what [init] and [refreshAll] already do. Once
+  /// `state.user` becomes null RootGate shows the login screen.
+  Future<void> _expireSessionIfUnauthorized(ApiException error) async {
+    if (error.isUnauthorized && _token != null) {
+      await _clearSession(
+        message:
+            'نشست شما منقضی شده است؛ لطفاً دوباره با شماره موبایل وارد شوید.',
+      );
+    }
+  }
+
   Future<void> _clearSession({String? message}) async {
     _token = null;
     await _tokenStore.clear();
     await _prefs.remove(_kUser);
+    // Keep keys that still point at queued rows (so a re-login cannot enqueue
+    // the same document twice); drop every other pending creation key.
+    _pruneCreateKeys();
     final selected = state.selectedBrand;
     _set(
       state.copyWith(
@@ -665,8 +682,21 @@ class AppController extends StateNotifier<AppState> {
           headers: {'Idempotency-Key': key},
         );
       } on ApiException catch (error) {
-        if (!error.isNetwork) rethrow;
+        if (!error.isNetwork) {
+          await _expireSessionIfUnauthorized(error);
+          rethrow;
+        }
         // Offline: keep the document on the device instead of losing it.
+        // A double tap (or any repeat of the SAME payload while its row is
+        // still queued) reuses the same Idempotency-Key and must NOT enqueue
+        // a second row: two rows would later be posted under different keys
+        // and create two documents on the server.
+        final alreadyQueued = _pending
+            .where((pending) => pending.key == key)
+            .firstOrNull;
+        if (alreadyQueued != null) {
+          throw InvoiceQueuedOffline(alreadyQueued);
+        }
         final queued = PendingInvoice(
           key: key,
           draft: draft,
@@ -674,16 +704,20 @@ class AppController extends StateNotifier<AppState> {
           ownerId: state.user?.id ?? -1,
         );
         await _enqueuePending(queued);
-        _createKeys.remove(fingerprint);
         throw InvoiceQueuedOffline(queued);
       }
       _createKeys.remove(fingerprint);
     } else {
-      json = await _api.put(
-        'invoices/${draft.id}',
-        token: _token,
-        body: payload,
-      );
+      try {
+        json = await _api.put(
+          'invoices/${draft.id}',
+          token: _token,
+          body: payload,
+        );
+      } on ApiException catch (error) {
+        await _expireSessionIfUnauthorized(error);
+        rethrow;
+      }
     }
     final invoice = Invoice.fromJson(
       json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
@@ -707,8 +741,17 @@ class AppController extends StateNotifier<AppState> {
 
   Future<void> _persistPending(List<PendingInvoice> next) async {
     _pending = List<PendingInvoice>.unmodifiable(next);
+    _pruneCreateKeys();
     _set(state.copyWith(pendingInvoiceCount: _ownedPending.length));
     await _cache(_kPendingInvoices, _pending.map((p) => p.toJson()).toList());
+  }
+
+  /// Retires creation keys whose queued row has left the queue, so a later
+  /// identical document is treated as a NEW document and gets a fresh key.
+  void _pruneCreateKeys() {
+    if (_createKeys.isEmpty) return;
+    final queuedKeys = _pending.map((pending) => pending.key).toSet();
+    _createKeys.removeWhere((_, key) => !queuedKeys.contains(key));
   }
 
   List<PendingInvoice> get pendingInvoices => _pending;
@@ -764,6 +807,12 @@ class AppController extends StateNotifier<AppState> {
             headers: {'Idempotency-Key': pending.key},
           );
         } on ApiException catch (error) {
+          if (error.isUnauthorized) {
+            // The token expired: do not flag the document as invalid. End the
+            // session and keep the row for its owner to sync after re-login.
+            await _expireSessionIfUnauthorized(error);
+            break;
+          }
           if (error.isNetwork ||
               error.statusCode >= 500 ||
               error.isRateLimited) {
@@ -822,12 +871,18 @@ class AppController extends StateNotifier<AppState> {
         statusCode: 404,
       );
     }
-    final json = await _api.post(
-      'invoices',
-      token: _token,
-      body: draft.toPayload(),
-      headers: {'Idempotency-Key': key},
-    );
+    final Map<String, dynamic> json;
+    try {
+      json = await _api.post(
+        'invoices',
+        token: _token,
+        body: draft.toPayload(),
+        headers: {'Idempotency-Key': key},
+      );
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
     final invoice = Invoice.fromJson(
       json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
     );
@@ -858,11 +913,17 @@ class AppController extends StateNotifier<AppState> {
         statusCode: 401,
       );
     }
-    final json = await _api.post(
-      'invoices/$sourceId/revise',
-      token: _token,
-      body: {'status': status == 'draft' ? 'draft' : 'issued'},
-    );
+    final Map<String, dynamic> json;
+    try {
+      json = await _api.post(
+        'invoices/$sourceId/revise',
+        token: _token,
+        body: {'status': status == 'draft' ? 'draft' : 'issued'},
+      );
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
     final invoice = Invoice.fromJson(
       json['invoice'] is Map ? _asMap(json['invoice']) : _asMap(json),
     );
@@ -890,7 +951,13 @@ class AppController extends StateNotifier<AppState> {
         statusCode: 401,
       );
     }
-    final json = await _api.get('invoices/$id/history', token: _token);
+    final Map<String, dynamic> json;
+    try {
+      json = await _api.get('invoices/$id/history', token: _token);
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
     final raw = json['items'] is List ? json['items'] as List : const [];
     return raw
         .whereType<Map>()
@@ -914,6 +981,7 @@ class AppController extends StateNotifier<AppState> {
       _replaceInvoice(invoice);
       return invoice;
     } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
       if (error.isNetwork) {
         final cached = state.invoices
             .where((item) => item.id == id)
@@ -932,7 +1000,12 @@ class AppController extends StateNotifier<AppState> {
         statusCode: 401,
       );
     }
-    await _api.delete('invoices/$id', token: _token);
+    try {
+      await _api.delete('invoices/$id', token: _token);
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
     final updated = state.invoices.where((item) => item.id != id).toList();
     _set(state.copyWith(invoices: updated));
     if (state.user != null) await _cacheInvoices(state.user!.id, updated);
@@ -946,12 +1019,18 @@ class AppController extends StateNotifier<AppState> {
         statusCode: 401,
       );
     }
-    final json = await _api.postBytes(
-      'invoices/$id/pdf',
-      bytes: bytes,
-      filename: 'azin-proforma-$id.pdf',
-      token: _token,
-    );
+    final Map<String, dynamic> json;
+    try {
+      json = await _api.postBytes(
+        'invoices/$id/pdf',
+        bytes: bytes,
+        filename: 'azin-proforma-$id.pdf',
+        token: _token,
+      );
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
     final invoiceMap = json['invoice'] is Map ? _asMap(json['invoice']) : null;
     final pdfUrl = (json['pdf_url'] ?? invoiceMap?['pdf_url'] ?? '').toString();
     final existing = state.invoices.where((item) => item.id == id).firstOrNull;
@@ -994,9 +1073,14 @@ class AppController extends StateNotifier<AppState> {
 
   Future<void> refreshInvoices() async {
     if (_token == null) return;
-    final invoices = await _fetchAllInvoices();
-    _set(state.copyWith(invoices: invoices));
-    if (state.user != null) await _cacheInvoices(state.user!.id, invoices);
+    try {
+      final invoices = await _fetchAllInvoices();
+      _set(state.copyWith(invoices: invoices));
+      if (state.user != null) await _cacheInvoices(state.user!.id, invoices);
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
   }
 
   /// Fetches every page of the signed-in user's invoices so dashboard totals
@@ -1100,32 +1184,37 @@ class AppController extends StateNotifier<AppState> {
     };
     final hasImage = imageBytes != null && imageBytes.isNotEmpty;
     final Map<String, dynamic> json;
-    if (hasImage) {
-      final fields = <String, String>{
-        'error_type': errorType,
-        'description': desc,
-        'page': page.trim(),
-        if (expected.trim().isNotEmpty) 'expected': expected.trim(),
-        'consent_to_dataset': consentToDataset ? '1' : '0',
-        if (technical != null && technical.isNotEmpty)
-          'technical_json': jsonEncode(technical),
-        if (ocrOutput != null) 'ocr_output_json': jsonEncode(ocrOutput),
-      };
-      json = await _api.postMultipart(
-        'reports',
-        fields: fields,
-        fileBytes: imageBytes,
-        filename: imageFilename ?? 'report.jpg',
-        fileMime: imageMime,
-        token: token,
-      );
-    } else {
-      json = await _api.post(
-        'reports',
-        token: token,
-        body: body,
-        timeout: const Duration(seconds: 45),
-      );
+    try {
+      if (hasImage) {
+        final fields = <String, String>{
+          'error_type': errorType,
+          'description': desc,
+          'page': page.trim(),
+          if (expected.trim().isNotEmpty) 'expected': expected.trim(),
+          'consent_to_dataset': consentToDataset ? '1' : '0',
+          if (technical != null && technical.isNotEmpty)
+            'technical_json': jsonEncode(technical),
+          if (ocrOutput != null) 'ocr_output_json': jsonEncode(ocrOutput),
+        };
+        json = await _api.postMultipart(
+          'reports',
+          fields: fields,
+          fileBytes: imageBytes,
+          filename: imageFilename ?? 'report.jpg',
+          fileMime: imageMime,
+          token: token,
+        );
+      } else {
+        json = await _api.post(
+          'reports',
+          token: token,
+          body: body,
+          timeout: const Duration(seconds: 45),
+        );
+      }
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
     }
     final id = _asInt(json['id']);
     if (id <= 0) {
@@ -1155,12 +1244,18 @@ class AppController extends StateNotifier<AppState> {
     if (errors.isNotEmpty) {
       throw ApiException('invalid_custom_size', errors.first, statusCode: 400);
     }
-    final json = await _api.post(
-      'custom-sizes',
-      token: token,
-      body: customSize.toJson(),
-      timeout: const Duration(seconds: 45),
-    );
+    final Map<String, dynamic> json;
+    try {
+      json = await _api.post(
+        'custom-sizes',
+        token: token,
+        body: customSize.toJson(),
+        timeout: const Duration(seconds: 45),
+      );
+    } on ApiException catch (error) {
+      await _expireSessionIfUnauthorized(error);
+      rethrow;
+    }
     final id = _asInt(json['id']);
     if (id <= 0) {
       throw ApiException(
@@ -1406,6 +1501,15 @@ class AppController extends StateNotifier<AppState> {
     'source': invoice.source,
     'pdf_url': invoice.pdfUrl,
     'meta': invoice.meta,
+    // Revision/lock metadata must survive a restart: the revision number is
+    // printed on the PDF, the history sheet shows `is_current`, and
+    // reviseInvoice() relies on root_invoice_id to drop superseded rows.
+    'revision': invoice.revision,
+    'root_invoice_id': invoice.rootInvoiceId,
+    'supersedes_id': invoice.supersedesId,
+    'is_current': invoice.isCurrent,
+    'issued_at': invoice.issuedAt?.toIso8601String(),
+    'locked_at': invoice.lockedAt?.toIso8601String(),
     'created_at': invoice.createdAt?.toIso8601String(),
     'updated_at': invoice.updatedAt?.toIso8601String(),
   };

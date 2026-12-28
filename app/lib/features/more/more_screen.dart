@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_version.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../leads/lead_screen.dart';
@@ -23,7 +24,7 @@ class MoreScreen extends ConsumerWidget {
     final update = ref.watch(updateControllerProvider);
     final user = state.user;
     final unread = state.unreadNotifications;
-    final version = update.status?.currentVersion ?? '2.0.0';
+    final version = update.status?.currentVersion ?? kAppVersion;
     final ocrInstalled = models.ocrReady;
     final aiInstalled = models.localAiReady;
 

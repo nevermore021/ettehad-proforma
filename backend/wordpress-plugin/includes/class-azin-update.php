@@ -179,17 +179,24 @@ class Azin_Update {
 			}
 		}
 
-		$has_source = '' !== $apk_url || ! empty( $apk_parts );
 		$parts_total = 0;
-		$parts_sized = true;
+		$parts_valid = true;
 		foreach ( $apk_parts as $part ) {
 			if ( $part['size'] <= 0 ) {
-				$parts_sized = false;
+				$parts_valid = false;
 				break;
 			}
 			$parts_total += $part['size'];
 		}
-		$effective_size = $size > 0 ? $size : ( $parts_sized ? $parts_total : 0 );
+		// A zero-sized/malformed part cannot be resumed or concatenated safely.
+		// When both a declared total and parts are present they must agree;
+		// otherwise drop the parts source and fail closed (download disabled).
+		if ( ! $parts_valid || ( $size > 0 && ! empty( $apk_parts ) && $parts_total !== $size ) ) {
+			$apk_parts  = array();
+			$parts_total = 0;
+		}
+		$has_source     = '' !== $apk_url || ! empty( $apk_parts );
+		$effective_size = $size > 0 ? $size : ( ! empty( $apk_parts ) ? $parts_total : 0 );
 		$computed_enabled = $has_source && $sha_ok && $effective_size > 0;
 
 		$download_enabled = isset( $manifest['download_enabled'] )
@@ -255,7 +262,11 @@ class Azin_Update {
 
 		$latest = self::normalize_manifest( $manifest );
 
-		$platform_supported = ( 'android' === $platform ) && false !== strpos( (string) $latest['supported_platform'], 'android' );
+		// Match platform tokens exactly: `not-android` or `android-x` must not
+		// be offered to Android clients. A comma/space separated list such as
+		// `android, ios` is accepted.
+		$platform_tokens    = preg_split( '/[\s,\|\/]+/', strtolower( (string) $latest['supported_platform'] ), -1, PREG_SPLIT_NO_EMPTY );
+		$platform_supported = ( 'android' === $platform ) && is_array( $platform_tokens ) && in_array( 'android', $platform_tokens, true );
 		$download_ready     = ! empty( $latest['download_enabled'] );
 		$newer              = (int) $latest['version_code'] > $version_code;
 		$update_available   = $platform_supported && $download_ready && $newer;

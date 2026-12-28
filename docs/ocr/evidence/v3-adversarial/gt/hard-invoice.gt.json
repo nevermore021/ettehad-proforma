@@ -1,0 +1,62 @@
+{
+  "document": "hard-invoice",
+  "synthetic": true,
+  "notes_on_truth": "Ground truth is transcribed from the clean HTML source; the image sent to the model is derived from it by the documented rotate/blur/low-contrast degradations. Rows 3 and 4 are intentionally identical (duplicate rows) and both must be preserved.",
+  "currency": "IRT",
+  "brand": "بازرگانی نمونه اتصالات",
+  "invoice_number": "AUD-8823",
+  "date": "1405/09/18",
+  "customer_name": "شرکت تأسیسات آفتاب",
+  "customer_phone": "02144443322",
+  "customer_address": "کرج، بلوار گلشهر، پلاک ۲۱",
+  "items": [
+    {
+      "row": 1,
+      "product_code": "EL-906",
+      "description": "زانویی ۹۰ درجه ۶ اینچ",
+      "size": "6",
+      "quantity": 4,
+      "unit": "عدد",
+      "unit_price": 2650000,
+      "total": 10600000
+    },
+    {
+      "row": 2,
+      "product_code": "RD-604",
+      "description": "تبدیل ۶ اینچ به ۴ اینچ",
+      "size": "6x4",
+      "quantity": 2,
+      "unit": "عدد",
+      "unit_price": 1950000,
+      "total": 3900000
+    },
+    {
+      "row": 3,
+      "product_code": "CP-404",
+      "description": "کپ ۴ اینچ",
+      "size": "4",
+      "quantity": 6,
+      "unit": "عدد",
+      "unit_price": 620000,
+      "total": 3720000
+    },
+    {
+      "row": 4,
+      "product_code": "CP-404",
+      "description": "کپ ۴ اینچ",
+      "size": "4",
+      "quantity": 6,
+      "unit": "عدد",
+      "unit_price": 620000,
+      "total": 3720000
+    }
+  ],
+  "subtotal": 21940000,
+  "discount": null,
+  "discount_type": null,
+  "tax_percent": 10,
+  "total": 24134000,
+  "payable": 24134000,
+  "duplicate_rows": [3, 4],
+  "degradation": "rotate +7 degrees (white canvas), Gaussian blur radius 1.0, brightness 0.78, contrast 0.85, JPEG quality 60"
+}

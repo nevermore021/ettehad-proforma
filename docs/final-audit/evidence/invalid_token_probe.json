@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-28T15:56:43.929Z",
+  "note": "Read-only requests with a random invalid 64-hex bearer token; no valid credentials used.",
+  "results": [
+    {
+      "path": "/wp-json/azin/v1/auth/me",
+      "status": 401,
+      "code": "azin_unauthorized",
+      "len": 577
+    },
+    {
+      "path": "/wp-json/azin/v1/invoices",
+      "status": 401,
+      "code": "azin_unauthorized",
+      "len": 577
+    },
+    {
+      "path": "/wp-json/azin/v1/reports",
+      "status": 401,
+      "code": "azin_unauthorized",
+      "len": 577
+    },
+    {
+      "path": "/wp-json/azin/v1/custom-sizes",
+      "status": 401,
+      "code": "azin_unauthorized",
+      "len": 577
+    },
+    {
+      "path": "/wp-json/azin/v1/admin/lab/samples",
+      "status": 403,
+      "code": "azin_forbidden",
+      "len": 272
+    },
+    {
+      "path": "/wp-json/azin/v1/admin/price-versions",
+      "status": 403,
+      "code": "azin_forbidden",
+      "len": 272
+    },
+    {
+      "path": "/wp-json/azin/v1/admin/custom-sizes",
+      "status": 404,
+      "code": "rest_no_route",
+      "len": 270
+    },
+    {
+      "path": "/wp-json/azin/v1/orders",
+      "status": 401,
+      "code": "azin_unauthorized",
+      "len": 577
+    }
+  ]
+}

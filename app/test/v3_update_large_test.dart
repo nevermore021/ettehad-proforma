@@ -12,9 +12,14 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:http/testing.dart';
 
-/// The real v3 release size (75,730,243 bytes) and the part size used by
-/// scripts/publish-release.mjs for shared-host upload limits.
-const int kReleaseApkBytes = 75730243;
+/// Delivered V3.0.0 arm64 release APK size (SHA-256
+/// f800e27ab4505f091fe233504a7b3b8f19dacb4b8ad57314805e940a0eea8a75) and the
+/// part size used by scripts/publish-release.mjs for shared-host upload limits.
+/// Part 2 is 18,058,475 bytes (75,730,155 - 57,671,680), matching the live
+/// manifest's two parts. (An earlier draft release was 75,730,243 bytes; that
+/// stale constant was fixed during the 3.0.0 final audit.)
+const int kReleaseApkBytes = 75730155;
+const int kReleasePart2Bytes = 18058475;
 const int kHostPartBytes = 55 * 1024 * 1024; // 57,671,680
 
 String? findOpenssl() {
@@ -86,6 +91,14 @@ void main() {
 
     final payload = buildPayload();
     final total = payload.length;
+    // Keep the fixture anchored to the delivered 3.0.0 artifact unless the
+    // caller explicitly supplies another real APK via AZIN_UPDATE_TEST_APK.
+    final apkOverride = Platform.environment['AZIN_UPDATE_TEST_APK'];
+    if (apkOverride == null || apkOverride.isEmpty) {
+      expect(total, kReleaseApkBytes);
+      expect(kReleaseApkBytes - kHostPartBytes, kReleasePart2Bytes);
+      expect(total - kHostPartBytes, kReleasePart2Bytes);
+    }
     final part1 = Uint8List.sublistView(
       payload,
       0,
@@ -264,7 +277,11 @@ void main() {
       await server.close(force: true);
       await work.delete(recursive: true);
     }
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    // Generating a ~75.7 MB synthetic payload, SHA-256 hashing it and streaming
+    // it twice over TLS is wall-clock heavy; under a loaded CI runner the old
+    // 3-minute limit was exceeded (TimeoutException). Keep the full assertions
+    // and give the test a realistic budget instead of a tight 180 seconds.
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }
 
 class _CollectSink implements Sink<Digest> {

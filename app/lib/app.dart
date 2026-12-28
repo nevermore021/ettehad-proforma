@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
+import 'core/state/app_state.dart';
 import 'core/theme/app_scroll_behavior.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/auth_screen.dart';
@@ -68,6 +69,18 @@ class _RootGateState extends ConsumerState<RootGate> {
 
   @override
   Widget build(BuildContext context) {
+    // Logout or an expired session clears `state.user`. Pushed screens and
+    // modal sheets live on the root navigator ABOVE this gate, so without
+    // popping them the login screen would be hidden underneath (and a user
+    // whose token expired mid-screen would stay on that screen).
+    ref.listen<AppState>(appControllerProvider, (previous, next) {
+      if (previous?.user != null && next.user == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        });
+      }
+    });
     final state = ref.watch(appControllerProvider);
     final Widget child;
     if (state.booting) {

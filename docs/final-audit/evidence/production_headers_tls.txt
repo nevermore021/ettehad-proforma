@@ -1,0 +1,51 @@
+﻿Generated: 2026-12-28T19:13:32.0666435+03:30
+=== HEAD https://mohsenfathiai.ir/wp-json/azin/v1/health ===
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 28 Dec 2026 15:43:37 GMT
+Content-Type: application/json; charset=UTF-8
+Connection: keep-alive
+Vary: Accept-Encoding
+X-Robots-Tag: noindex
+Link: <https://mohsenfathiai.ir/wp-json/>; rel="https://api.w.org/"
+X-Content-Type-Options: nosniff
+Access-Control-Expose-Headers: X-WP-Total, X-WP-TotalPages, Link
+Access-Control-Allow-Headers: Authorization, X-WP-Nonce, Content-Disposition, Content-MD5, Content-Type
+Allow: GET
+Vary: User-Agent
+
+=== HEAD https://mohsenfathiai.ir/wp-json/azin/v1/app/update?platform=android&version_code=2&abi=arm64-v8a ===
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 28 Dec 2026 15:43:38 GMT
+Content-Type: application/json; charset=UTF-8
+Connection: keep-alive
+Vary: Accept-Encoding
+X-Robots-Tag: noindex
+Link: <https://mohsenfathiai.ir/wp-json/>; rel="https://api.w.org/"
+X-Content-Type-Options: nosniff
+Access-Control-Expose-Headers: X-WP-Total, X-WP-TotalPages, Link
+Access-Control-Allow-Headers: Authorization, X-WP-Nonce, Content-Disposition, Content-MD5, Content-Type
+Allow: GET
+Vary: User-Agent
+
+=== HEAD https://mohsenfathiai.ir/wp-content/uploads/azin-proforma/download/index.html ===
+HTTP/1.1 200 OK
+Server: nginx
+Date: Mon, 28 Dec 2026 15:43:40 GMT
+Content-Type: text/html
+Content-Length: 4068
+Connection: keep-alive
+Vary: Accept-Encoding
+X-Accel-Version: 0.01
+Last-Modified: Mon, 28 Dec 2026 14:24:13 GMT
+ETag: "fe4-663b26d8bb9b2"
+Accept-Ranges: bytes
+Vary: Accept-Encoding,User-Agent
+
+=== TLS peer (health) ===
+* ALPN: curl offers http/1.1
+* ALPN: server accepted http/1.1
+* using HTTP/1.x
+> GET /wp-json/azin/v1/health HTTP/1.1
+< HTTP/1.1 200 OK

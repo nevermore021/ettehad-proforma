@@ -15,12 +15,14 @@
  * Usage:
  *   node scripts/publish-release.mjs --apk app/build/.../app-release.apk \
  *     --aab app/build/.../app-release.aab --version 1.0.0 --build 2 --tag v1.0.0 \
- *     --notes docs/CHANGELOG.md --github
+ *     --notes docs/CHANGELOG.md --github [--target <commit-sha>]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { reconcileGitHubReleaseAssets } from './lib/github_release_assets.mjs';
+import { verifyReleaseSignature } from './verify_release_signature.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = (process.env.AZIN_BASE_URL || 'https://mohsenfathiai.ir').replace(/\/+$/, '');
@@ -91,6 +93,17 @@ const aabBytes = AAB ? fs.readFileSync(AAB) : null;
 const aabSha = aabBytes ? sha256(aabBytes) : '';
 console.log(`APK: ${path.relative(ROOT, APK)} — ${apkBytes.length} bytes — sha256 ${apkSha}`);
 if (aabBytes) console.log(`AAB: ${path.relative(ROOT, AAB)} — ${aabBytes.length} bytes — sha256 ${aabSha}`);
+
+// Authenticity guard: never publish debug-signed or foreign-signed artifacts,
+// even when this script is run outside .github/workflows/release.yml.
+try {
+  const signature = verifyReleaseSignature({ apk: APK, aab: AAB });
+  console.log(
+    `signature OK: APK${AAB ? '/AAB' : ''} signed by production certificate ${signature.apkSha256}`,
+  );
+} catch (error) {
+  fail(error.message);
+}
 
 const wpHeaders = { Authorization: `Bearer ${secrets.wpcc_key}`, Accept: 'application/json' };
 async function wp(pathname, { method = 'GET', json, form } = {}) {
@@ -427,22 +440,19 @@ ${manifest.apk_parts.length ? `<div class="meta">تکه‌های سایت برا
       },
       { name: 'update.json', data: Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`), type: 'application/json' },
     ];
-    const existing = new Set((release.assets || []).map((a) => a.name));
-    // Release asset uploads use the dedicated uploads host, not api.github.com.
-    const uploadBase = `https://uploads.github.com/repos/${REPO}/releases/${release.id}/assets`;
-    for (const asset of assets) {
-      if (existing.has(asset.name)) {
-        console.log(`GitHub asset already exists, skipping: ${asset.name}`);
-        continue;
-      }
-      const upRes = await fetch(`${uploadBase}?name=${encodeURIComponent(asset.name)}`, {
-        method: 'POST',
-        headers: { ...ghHeaders, 'Content-Type': asset.type, 'Content-Length': String(asset.data.length) },
-        body: asset.data,
+    // Verify every existing asset by size + SHA-256: stale same-name assets
+    // from an earlier build are deleted and re-uploaded, then the final release
+    // is re-read and checked before the publish is declared successful.
+    try {
+      await reconcileGitHubReleaseAssets({
+        release,
+        repo: REPO,
+        assets,
+        headers: ghHeaders,
+        log: (message) => console.log(message),
       });
-      if (!upRes.ok) fail(`GitHub asset upload failed (${asset.name}): ${upRes.status} ${(await upRes.text()).slice(0, 300)}`);
-      const upJson = await upRes.json();
-      console.log(`uploaded GitHub asset: ${asset.name} (${asset.data.length} bytes) -> ${upJson.browser_download_url}`);
+    } catch (error) {
+      fail(error.message);
     }
   }
 

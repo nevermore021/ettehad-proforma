@@ -1,0 +1,117 @@
+name: V3 Audit Performance
+
+# Independent audit-only workflow: fresh-install V3 test build on an Android
+# emulator + cold/warm start, memory/CPU and repeated launch stability.
+# It talks to an ephemeral local WordPress stack (never Production) and does
+# not publish, tag or deploy anything.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-performance:
+    name: Fresh-install V3 performance + stability on Android emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Start local WordPress + MySQL
+        run: docker compose -f scripts/e2e/compose.apache.yml up -d db wp
+      - name: Install WordPress and activate plugin
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=scripts/e2e/compose.apache.yml
+          wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
+          for _ in $(seq 1 80); do
+            if wpcli core is-installed >/dev/null 2>&1; then break; fi
+            if wpcli core version >/dev/null 2>&1; then
+              wpcli core install --url=http://127.0.0.1:8080 --title="Azin Audit" \
+                --admin_user=admin --admin_password='AuditAdminPass!2026' \
+                --admin_email=admin@example.test --skip-email >/dev/null 2>&1 && break
+            fi
+            sleep 3
+          done
+          wpcli option update permalink_structure '/%postname%/' >/dev/null || true
+          wpcli rewrite flush --hard >/dev/null 2>&1 || true
+          wpcli plugin activate azin-proforma-api >/dev/null 2>&1 || true
+          wpcli plugin is-active azin-proforma-api
+      - name: Decode ephemeral release signing material
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD ANDROID_KEY_ALIAS; do
+            if [ -z "${!name:-}" ]; then echo "::error::$name secret missing"; exit 1; fi
+          done
+          umask 077
+          mkdir -p "$RUNNER_TEMP/audit-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/audit-signing/keystore.jks"
+          cat > app/android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=$RUNNER_TEMP/audit-signing/keystore.jks
+          EOF
+      - name: Build signed x86_64 release test APK
+        working-directory: app
+        run: |
+          set -euo pipefail
+          flutter pub get
+          ORG_GRADLE_PROJECT_azinTestAbis=x86_64 flutter build apk --release \
+            --target-platform android-x64 \
+            --dart-define=AZIN_API_BASE=http://127.0.0.1:8080/wp-json/azin/v1
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/app-release.apk"
+      - name: Run performance + stability probe on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          AZIN_AUDIT_APK: ${{ runner.temp }}/app-release.apk
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash scripts/e2e/audit_performance.sh
+      - name: Collect local stack logs on failure
+        if: failure()
+        run: docker compose -f scripts/e2e/compose.apache.yml logs --tail=200
+      - name: Upload performance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-performance-evidence
+          path: evidence/audit-performance
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Cleanup
+        if: always()
+        run: |
+          docker compose -f scripts/e2e/compose.apache.yml down -v || true
+          rm -f app/android/key.properties
+          rm -rf "$RUNNER_TEMP/audit-signing"

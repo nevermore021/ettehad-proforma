@@ -1,0 +1,230 @@
+﻿Generated: 2026-12-28T18:51:34.7947019+03:30
+APK SHA256: f800e27ab4505f091fe233504a7b3b8f19dacb4b8ad57314805e940a0eea8a75
+AAB SHA256: 5c3dd72d6b4d6e0560b35b3dde87d8075f58130d07ccd54746ed431929496739
+APK bytes: 75730155
+AAB bytes: 60041255
+--- apksigner v3 ---
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Azin Proforma, OU=Azin New Pipe Iran, O=Azin New Pipe Iran, L=Tehran, ST=Tehran, C=IR
+Signer #1 certificate SHA-256 digest: ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6
+Signer #1 certificate SHA-1 digest: 3d41ed2cf18519a88052ae3d6f6154c006108d9c
+Signer #1 certificate MD5 digest: 80f59e0c3afb29f418225193276e80f8
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: f296eed9a3e3cf38b4ad22aeed2cfff772be842f2f70f3ad18527126ddb5f92c
+Signer #1 public key SHA-1 digest: 0ddd12881004364eecaa98abd65b15f7f3c2d82d
+Signer #1 public key MD5 digest: 39a54bc090d49eceb0fb14fb9fc0ec6e
+
+--- apksigner v1 ---
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Azin Proforma, OU=Azin New Pipe Iran, O=Azin New Pipe Iran, L=Tehran, ST=Tehran, C=IR
+Signer #1 certificate SHA-256 digest: ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6
+Signer #1 certificate SHA-1 digest: 3d41ed2cf18519a88052ae3d6f6154c006108d9c
+Signer #1 certificate MD5 digest: 80f59e0c3afb29f418225193276e80f8
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: f296eed9a3e3cf38b4ad22aeed2cfff772be842f2f70f3ad18527126ddb5f92c
+Signer #1 public key SHA-1 digest: 0ddd12881004364eecaa98abd65b15f7f3c2d82d
+Signer #1 public key MD5 digest: 39a54bc090d49eceb0fb14fb9fc0ec6e
+
+--- aapt2 badging v3 ---
+package: name='ir.mohsenfathiai.azin_proforma' versionCode='4' versionName='3.0.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'30'
+targetSdkVersion:'36'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.READ_MEDIA_IMAGES'
+uses-permission: name='android.permission.READ_MEDIA_VIDEO'
+uses-permission: name='android.permission.READ_MEDIA_AUDIO'
+uses-permission: name='ir.mohsenfathiai.azin_proforma.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'پیش‌فاکتور'
+application-label-af:'پیش‌فاکتور'
+application-label-am:'پیش‌فاکتور'
+application-label-ar:'پیش‌فاکتور'
+application-label-as:'پیش‌فاکتور'
+application-label-az:'پیش‌فاکتور'
+application-label-be:'پیش‌فاکتور'
+application-label-bg:'پیش‌فاکتور'
+application-label-bn:'پیش‌فاکتور'
+application-label-bs:'پیش‌فاکتور'
+application-label-ca:'پیش‌فاکتور'
+application-label-cs:'پیش‌فاکتور'
+application-label-da:'پیش‌فاکتور'
+application-label-de:'پیش‌فاکتور'
+application-label-el:'پیش‌فاکتور'
+application-label-en-AU:'پیش‌فاکتور'
+application-label-en-CA:'پیش‌فاکتور'
+application-label-en-GB:'پیش‌فاکتور'
+application-label-en-IN:'پیش‌فاکتور'
+application-label-en-XC:'پیش‌فاکتور'
+application-label-es:'پیش‌فاکتور'
+application-label-es-US:'پیش‌فاکتور'
+application-label-et:'پیش‌فاکتور'
+application-label-eu:'پیش‌فاکتور'
+application-label-fa:'پیش‌فاکتور'
+application-label-fi:'پیش‌فاکتور'
+application-label-fr:'پیش‌فاکتور'
+application-label-fr-CA:'پیش‌فاکتور'
+application-label-gl:'پیش‌فاکتور'
+application-label-gu:'پیش‌فاکتور'
+application-label-hi:'پیش‌فاکتور'
+application-label-hr:'پیش‌فاکتور'
+application-label-hu:'پیش‌فاکتور'
+application-label-hy:'پیش‌فاکتور'
+application-label-in:'پیش‌فاکتور'
+application-label-is:'پیش‌فاکتور'
+application-label-it:'پیش‌فاکتور'
+application-label-iw:'پیش‌فاکتور'
+application-label-ja:'پیش‌فاکتور'
+application-label-ka:'پیش‌فاکتور'
+application-label-kk:'پیش‌فاکتور'
+application-label-km:'پیش‌فاکتور'
+application-label-kn:'پیش‌فاکتور'
+application-label-ko:'پیش‌فاکتور'
+application-label-ky:'پیش‌فاکتور'
+application-label-lo:'پیش‌فاکتور'
+application-label-lt:'پیش‌فاکتور'
+application-label-lv:'پیش‌فاکتور'
+application-label-mk:'پیش‌فاکتور'
+application-label-ml:'پیش‌فاکتور'
+application-label-mn:'پیش‌فاکتور'
+application-label-mr:'پیش‌فاکتور'
+application-label-ms:'پیش‌فاکتور'
+application-label-my:'پیش‌فاکتور'
+application-label-nb:'پیش‌فاکتور'
+application-label-ne:'پیش‌فاکتور'
+application-label-nl:'پیش‌فاکتور'
+application-label-or:'پیش‌فاکتور'
+application-label-pa:'پیش‌فاکتور'
+application-label-pl:'پیش‌فاکتور'
+application-label-pt:'پیش‌فاکتور'
+application-label-pt-BR:'پیش‌فاکتور'
+application-label-pt-PT:'پیش‌فاکتور'
+application-label-ro:'پیش‌فاکتور'
+application-label-ru:'پیش‌فاکتور'
+application-label-si:'پیش‌فاکتور'
+application-label-sk:'پیش‌فاکتور'
+application-label-sl:'پیش‌فاکتور'
+application-label-sq:'پیش‌فاکتور'
+application-label-sr:'پیش‌فاکتور'
+application-label-sr-Latn:'پیش‌فاکتور'
+application-label-sv:'پیش‌فاکتور'
+application-label-sw:'پیش‌فاکتور'
+application-label-ta:'پیش‌فاکتور'
+application-label-te:'پیش‌فاکتور'
+application-label-th:'پیش‌فاکتور'
+application-label-tl:'پیش‌فاکتور'
+application-label-tr:'پیش‌فاکتور'
+application-label-uk:'پیش‌فاکتور'
+application-label-ur:'پیش‌فاکتور'
+application-label-uz:'پیش‌فاکتور'
+application-label-vi:'پیش‌فاکتور'
+application-label-zh-CN:'پیش‌فاکتور'
+application-label-zh-HK:'پیش‌فاکتور'
+application-label-zh-TW:'پیش‌فاکتور'
+application-label-zu:'پیش‌فاکتور'
+application-icon-160:'res/BW.xml'
+application-icon-240:'res/BW.xml'
+application-icon-320:'res/BW.xml'
+application-icon-480:'res/BW.xml'
+application-icon-640:'res/BW.xml'
+application-icon-65534:'res/BW.xml'
+application: label='پیش‌فاکتور' icon='res/BW.xml'
+launchable-activity: name='ir.mohsenfathiai.azin_proforma.MainActivity'  label='' icon=''
+uses-library-not-required:'androidx.window.extensions'
+uses-library-not-required:'androidx.window.sidecar'
+feature-group: label=''
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+other-activities
+other-receivers
+other-services
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de' 'el' 'en-AU' 'en-CA' 'en-GB' 'en-IN' 'en-XC' 'es' 'es-US' 'et' 'eu' 'fa' 'fi' 'fr' 'fr-CA' 'gl' 'gu' 'hi' 'hr' 'hu' 'hy' 'in' 'is' 'it' 'iw' 'ja' 'ka' 'kk' 'km' 'kn' 'ko' 'ky' 'lo' 'lt' 'lv' 'mk' 'ml' 'mn' 'mr' 'ms' 'my' 'nb' 'ne' 'nl' 'or' 'pa' 'pl' 'pt' 'pt-BR' 'pt-PT' 'ro' 'ru' 'si' 'sk' 'sl' 'sq' 'sr' 'sr-Latn' 'sv' 'sw' 'ta' 'te' 'th' 'tl' 'tr' 'uk' 'ur' 'uz' 'vi' 'zh-CN' 'zh-HK' 'zh-TW' 'zu'
+densities: '160' '240' '320' '480' '640' '65534'
+native-code: 'arm64-v8a'
+
+--- aapt2 permissions v3 ---
+package: ir.mohsenfathiai.azin_proforma
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.READ_MEDIA_IMAGES'
+uses-permission: name='android.permission.READ_MEDIA_VIDEO'
+uses-permission: name='android.permission.READ_MEDIA_AUDIO'
+permission: ir.mohsenfathiai.azin_proforma.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='ir.mohsenfathiai.azin_proforma.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+--- manifest xmltree grep ---
+
+    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=4
+    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)="3.0.0" (Raw: "3.0.0")
+    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)="16" (Raw: "16")
+    A: platformBuildVersionCode=36
+    A: platformBuildVersionName=16
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:usesCleartextTraffic(0x010104ec)=false
+
+
+
+--- APK lib entries ---
+lib/arm64-v8a/libapp.so
+lib/arm64-v8a/libdartjni.so
+lib/arm64-v8a/libdatastore_shared_counter.so
+lib/arm64-v8a/libflutter.so
+lib/arm64-v8a/libjpeg.so
+lib/arm64-v8a/libleptonica.so
+lib/arm64-v8a/libLiteRtLm.so
+lib/arm64-v8a/libpngx.so
+lib/arm64-v8a/libStreamProxy.so
+lib/arm64-v8a/libtesseract.so
+--- AAB entries root ---
+BundleConfig.pb
+base/assets.pb
+base/assets/flutter_assets/AssetManifest.bin
+base/assets/flutter_assets/FontManifest.json
+base/assets/flutter_assets/NOTICES.Z
+base/assets/flutter_assets/NativeAssetsManifest.json
+base/assets/flutter_assets/assets/brand/logo-512.png
+base/assets/flutter_assets/assets/data/brands_default.json
+base/assets/flutter_assets/assets/data/catalog.azin.json
+base/assets/flutter_assets/assets/data/catalog.iran-ettehad.json
+base/assets/flutter_assets/assets/data/catalog.newpipe.json
+base/assets/flutter_assets/assets/data/models_default.json
+base/assets/flutter_assets/assets/fonts/AUTHORS.txt
+base/assets/flutter_assets/assets/fonts/OFL.txt
+base/assets/flutter_assets/assets/fonts/Vazirmatn-Bold.ttf
+base/assets/flutter_assets/assets/fonts/Vazirmatn-ExtraBold.ttf
+base/assets/flutter_assets/assets/fonts/Vazirmatn-Medium.ttf
+base/assets/flutter_assets/assets/fonts/Vazirmatn-Regular.ttf
+base/assets/flutter_assets/assets/fonts/Vazirmatn-SemiBold.ttf
+base/assets/flutter_assets/assets/tessdata_config.json
+base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf
+base/assets/flutter_assets/packages/cupertino_icons/assets/CupertinoIcons.ttf
+base/assets/flutter_assets/packages/flutter_tesseract_ocr/images/test_1.jpg
+base/assets/flutter_assets/packages/flutter_tesseract_ocr/images/test_11.jpg
+base/assets/flutter_assets/packages/flutter_tesseract_ocr/images/test_16.jpg
+base/assets/flutter_assets/packages/material_ui/shaders/ink_sparkle.frag
+base/assets/flutter_assets/shaders/ink_sparkle.frag
+base/assets/flutter_assets/shaders/stretch_effect.frag
+base/dex/classes.dex
+base/dex/classes2.dex

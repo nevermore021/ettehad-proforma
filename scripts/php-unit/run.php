@@ -1650,6 +1650,390 @@ azin_check( 'decode_model_json tolerates markdown fences', is_array( $ai_json ) 
 $ai_bad = Azin_AI::decode_model_json( 'not json at all' );
 azin_check( 'decode_model_json rejects non-JSON', null === $ai_bad );
 
+echo "\n== Backend security regression: invoice race guards, lab invariants, custom sizes, update manifest ==\n";
+
+// Shared fixtures for endpoint-level regression tests. The harness $wpdb stub
+// records update/delete/query calls so we can verify the conditionals sent to
+// MySQL and simulate a concurrent writer changing the row between read/write.
+function azin_reg_invoice_row( $overrides = array() ) {
+	$base = array(
+		'id'             => 10,
+		'user_id'        => 5,
+		'number'         => 'AZ-20261228-0010',
+		'status'         => 'draft',
+		'currency'       => 'IRT',
+		'brand_id'       => 'iran-ettehad',
+		'brand_name'     => 'ایران اتصال',
+		'price_list_version' => 'PL1405-02',
+		'customer_name'  => 'مشتری تست',
+		'customer_phone' => '09120000000',
+		'customer_address' => 'تهران',
+		'items_json'     => '[{"description":"کالای تست","quantity":1,"unit":"عدد","unit_price":1000,"total":1000}]',
+		'subtotal'       => 1000,
+		'discount_value' => 0,
+		'discount_type'  => 'amount',
+		'discount_amount'=> 0,
+		'shipping'       => 0,
+		'tax_percent'    => 0,
+		'tax_amount'     => 0,
+		'total'          => 1000,
+		'notes'          => '',
+		'valid_until'    => null,
+		'source'         => 'manual',
+		'pdf_url'        => '',
+		'meta_json'      => '{}',
+		'revision'       => 1,
+		'root_invoice_id'=> 10,
+		'supersedes_id'  => 0,
+		'is_current'     => 1,
+		'issued_at'      => null,
+		'locked_at'      => null,
+		'created_at'     => '2026-12-28 10:00:00',
+		'updated_at'     => '2026-12-28 10:00:00',
+	);
+	return (object) array_merge( $base, $overrides );
+}
+
+function azin_reg_set_user( $id, $caps = array() ) {
+	$GLOBALS['azin_test_user_id'] = (int) $id;
+	$GLOBALS['azin_test_caps']    = is_array( $caps ) ? $caps : array();
+}
+
+$GLOBALS['azin_test_user_id'] = 5;
+$GLOBALS['azin_test_caps']    = array();
+$reg_draft  = azin_reg_invoice_row();
+$reg_issued = azin_reg_invoice_row( array( 'status' => 'issued', 'issued_at' => '2026-12-28 10:05:00', 'locked_at' => '2026-12-28 10:05:00' ) );
+
+// PATCH raced by a concurrent issue: update() must be guarded by draft +
+// current + unlocked, and the lost race must return 409 (not 200).
+$reg_calls = 0;
+$wpdb->get_row_handler = static function () use ( &$reg_calls, $reg_draft, $reg_issued ) {
+	++$reg_calls;
+	return 1 === $reg_calls ? $reg_draft : $reg_issued;
+};
+$wpdb->update_handler  = static function () { return 0; };
+$wpdb->update_calls    = array();
+$reg_patch = Azin_Invoices::rest_update(
+	new WP_REST_Request( array( 'id' => 10 ), 'PATCH', array(), array( 'notes' => 'lost race write' ) )
+);
+$reg_where = isset( $wpdb->update_calls[0]['where'] ) ? $wpdb->update_calls[0]['where'] : array();
+azin_check(
+	'invoice PATCH lost to concurrent issue returns 409 locked',
+	is_wp_error( $reg_patch ) && 'azin_invoice_locked' === $reg_patch->get_error_code() && 409 === $reg_patch->get_error_data()['status']
+);
+azin_check(
+	'invoice PATCH UPDATE is guarded by status=draft, is_current=1, locked_at IS NULL',
+	'draft' === ( $reg_where['status'] ?? null ) && 1 === ( $reg_where['is_current'] ?? null ) && array_key_exists( 'locked_at', $reg_where ) && null === $reg_where['locked_at'] && 10 === ( $reg_where['id'] ?? null )
+);
+$wpdb->get_row_handler = null;
+$wpdb->update_handler  = null;
+
+// DELETE raced by a concurrent issue: guarded delete, 409 and rollback.
+$reg_calls = 0;
+$wpdb->get_row_handler = static function () use ( &$reg_calls, $reg_draft, $reg_issued ) {
+	++$reg_calls;
+	return 1 === $reg_calls ? $reg_draft : $reg_issued;
+};
+$wpdb->delete_handler = static function () { return 0; };
+$wpdb->delete_calls   = array();
+$wpdb->query_calls    = array();
+$wpdb->query_handler  = static function () { return 0; };
+$reg_delete_race = Azin_Invoices::rest_delete( new WP_REST_Request( array( 'id' => 10 ), 'DELETE' ) );
+$reg_del_where   = isset( $wpdb->delete_calls[0]['where'] ) ? $wpdb->delete_calls[0]['where'] : array();
+azin_check(
+	'invoice DELETE lost to concurrent issue returns 409 locked',
+	is_wp_error( $reg_delete_race ) && 'azin_invoice_locked' === $reg_delete_race->get_error_code() && 409 === $reg_delete_race->get_error_data()['status']
+);
+azin_check(
+	'invoice DELETE is guarded by draft/current/unlocked and rolls back the transaction',
+	'draft' === ( $reg_del_where['status'] ?? null ) && 1 === ( $reg_del_where['is_current'] ?? null ) && array_key_exists( 'locked_at', $reg_del_where ) && null === $reg_del_where['locked_at'] && in_array( 'START TRANSACTION', $wpdb->query_calls, true ) && in_array( 'ROLLBACK', $wpdb->query_calls, true )
+);
+
+// Deleting a draft revision must restore the previous revision as current.
+$reg_revision = azin_reg_invoice_row( array( 'id' => 21, 'supersedes_id' => 20, 'root_invoice_id' => 20, 'revision' => 2 ) );
+$wpdb->get_row_handler = static function () use ( $reg_revision ) { return $reg_revision; };
+$wpdb->delete_handler  = static function () { return 1; };
+$wpdb->delete_calls    = array();
+$wpdb->update_calls    = array();
+$wpdb->query_calls     = array();
+$wpdb->query_handler   = static function ( $query ) {
+	return 0;
+};
+$wpdb->update_handler  = static function () { return 1; };
+$reg_delete_rev = Azin_Invoices::rest_delete( new WP_REST_Request( array( 'id' => 21 ), 'DELETE' ) );
+$reg_restore    = isset( $wpdb->update_calls[0] ) ? $wpdb->update_calls[0] : array();
+$reg_restore_where = isset( $reg_restore['where'] ) ? $reg_restore['where'] : array();
+azin_check(
+	'deleting a draft revision succeeds and commits',
+	$reg_delete_rev instanceof WP_REST_Response && true === $reg_delete_rev->get_data()['success'] && in_array( 'COMMIT', $wpdb->query_calls, true )
+);
+azin_check(
+	'deleting a draft revision restores its predecessor as current (same root chain)',
+	isset( $reg_restore['data']['is_current'] ) && 1 === $reg_restore['data']['is_current'] && 20 === ( $reg_restore_where['id'] ?? null ) && 20 === ( $reg_restore_where['root_invoice_id'] ?? null ) && 0 === ( $reg_restore_where['is_current'] ?? null )
+);
+azin_check(
+	'draft revision delete uses the same guarded draft/current/unlocked condition',
+	'draft' === ( $wpdb->delete_calls[0]['where']['status'] ?? null ) && 1 === ( $wpdb->delete_calls[0]['where']['is_current'] ?? null ) && array_key_exists( 'locked_at', $wpdb->delete_calls[0]['where'] ) && null === $wpdb->delete_calls[0]['where']['locked_at']
+);
+
+// If restoring the predecessor fails, the delete must be rolled back.
+$wpdb->query_calls   = array();
+$wpdb->update_calls  = array();
+$wpdb->update_handler = static function () { return 0; };
+$reg_restore_fail = Azin_Invoices::rest_delete( new WP_REST_Request( array( 'id' => 21 ), 'DELETE' ) );
+azin_check(
+	'failed predecessor restore rolls back and returns 500',
+	is_wp_error( $reg_restore_fail ) && 500 === $reg_restore_fail->get_error_data()['status'] && in_array( 'ROLLBACK', $wpdb->query_calls, true ) && ! in_array( 'COMMIT', $wpdb->query_calls, true )
+);
+$wpdb->get_row_handler = null;
+$wpdb->delete_handler  = null;
+$wpdb->update_handler  = null;
+$wpdb->query_handler   = null;
+$wpdb->delete_calls    = array();
+$wpdb->update_calls    = array();
+$wpdb->query_calls     = array();
+
+// Lab ground-truth / split invariants.
+$lab_no_gt = (object) array( 'id' => 55, 'ground_truth_json' => null, 'ground_truth_status' => 'pending', 'split' => 'unassigned', 'source_group' => '' );
+$lab_valid = (object) array( 'id' => 56, 'ground_truth_json' => '{"rows":[]}', 'ground_truth_status' => 'reviewed', 'split' => 'train', 'source_group' => '' );
+$lab_bad_split = Azin_Lab::enforce_ground_truth_invariants( $lab_no_gt, array( 'split' => 'train' ) );
+azin_check(
+	'lab rejects split=train without ground truth (409 azin_lab_ground_truth_required)',
+	is_wp_error( $lab_bad_split ) && 'azin_lab_ground_truth_required' === $lab_bad_split->get_error_code() && 409 === $lab_bad_split->get_error_data()['status']
+);
+$lab_bad_status = Azin_Lab::enforce_ground_truth_invariants( $lab_no_gt, array( 'ground_truth_status' => 'approved' ) );
+azin_check(
+	'lab rejects approved status without ground truth (409)',
+	is_wp_error( $lab_bad_status ) && 'azin_lab_ground_truth_required' === $lab_bad_status->get_error_code() && 409 === $lab_bad_status->get_error_data()['status']
+);
+$lab_clear_bad = Azin_Lab::enforce_ground_truth_invariants( $lab_valid, array( 'ground_truth_json' => null, 'ground_truth_status' => 'approved' ) );
+azin_check(
+	'lab rejects clearing ground truth while explicitly keeping approved',
+	is_wp_error( $lab_clear_bad ) && 'azin_lab_ground_truth_required' === $lab_clear_bad->get_error_code()
+);
+$lab_clear_ok = Azin_Lab::enforce_ground_truth_invariants( $lab_valid, array( 'ground_truth_json' => null ) );
+azin_check(
+	'lab auto-resets review status and split when ground truth is cleared',
+	is_array( $lab_clear_ok ) && 'pending' === ( $lab_clear_ok['ground_truth_status'] ?? '' ) && 'unassigned' === ( $lab_clear_ok['split'] ?? '' )
+);
+$lab_gt_edit = Azin_Lab::enforce_ground_truth_invariants(
+	$lab_valid,
+	array( 'ground_truth_json' => '{"rows":[{"price":1}]}' )
+);
+azin_check(
+	'lab resets review status and unassigns split when ground truth changes without explicit re-review',
+	is_array( $lab_gt_edit ) && 'pending' === ( $lab_gt_edit['ground_truth_status'] ?? '' ) && 'unassigned' === ( $lab_gt_edit['split'] ?? '' )
+);
+$lab_bad_review = Azin_Lab::enforce_ground_truth_invariants( $lab_valid, array( 'ground_truth_status' => 'pending' ) );
+azin_check(
+	'lab rejects keeping train split while downgrading review to pending',
+	is_wp_error( $lab_bad_review ) && 'azin_lab_ground_truth_review_required' === $lab_bad_review->get_error_code()
+);
+$lab_recert = Azin_Lab::enforce_ground_truth_invariants(
+	$lab_valid,
+	array( 'ground_truth_json' => '{"rows":[{"price":2}]}', 'ground_truth_status' => 'approved', 'split' => 'train' )
+);
+azin_check(
+	'lab allows ground-truth edit + explicit approval + split in one request',
+	is_array( $lab_recert ) && 'approved' === ( $lab_recert['ground_truth_status'] ?? '' ) && 'train' === ( $lab_recert['split'] ?? '' )
+);
+$lab_notes_only = Azin_Lab::enforce_ground_truth_invariants( $lab_valid, array( 'notes' => 'فقط یادداشت' ) );
+azin_check(
+	'lab unrelated metadata update passes through unchanged',
+	is_array( $lab_notes_only ) && array( 'notes' => 'فقط یادداشت' ) === $lab_notes_only
+);
+$lab_new_gt = Azin_Lab::enforce_ground_truth_invariants(
+	$lab_no_gt,
+	array( 'ground_truth_json' => '{"rows":[]}', 'ground_truth_status' => 'reviewed', 'split' => 'validation' )
+);
+azin_check(
+	'lab allows new ground truth + reviewed status + split together',
+	is_array( $lab_new_gt ) && 'reviewed' === ( $lab_new_gt['ground_truth_status'] ?? '' ) && 'validation' === ( $lab_new_gt['split'] ?? '' )
+);
+$wpdb->get_row_handler = static function () use ( $lab_no_gt ) { return $lab_no_gt; };
+$wpdb->update_calls    = array();
+$lab_handler_bad = Azin_Lab::update_sample_ground_truth( 55, array( 'split' => 'train' ), 1 );
+azin_check(
+	'lab endpoint service enforces invariants before writing',
+	is_wp_error( $lab_handler_bad ) && 409 === $lab_handler_bad->get_error_data()['status'] && array() === $wpdb->update_calls
+);
+$wpdb->get_row_handler = null;
+
+// Custom sizes: strict scalar/boolean typing, bounded candidates and quota.
+$cs_arr_orig = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => array( 'x' ), 'note' => 'x' ) );
+azin_check(
+	'custom size rejects non-scalar original_input instead of casting to "Array"',
+	is_wp_error( $cs_arr_orig ) && 400 === $cs_arr_orig->get_error_data()['status'] && 'original_input' === $cs_arr_orig->get_error_data()['field']
+);
+$cs_arr_key = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => '6"', 'note' => 'x', 'normalized_key' => array( 'k' ) ) );
+azin_check(
+	'custom size rejects non-scalar metadata fields',
+	is_wp_error( $cs_arr_key ) && 'normalized_key' === $cs_arr_key->get_error_data()['field']
+);
+$cs_bad_ambig = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => '6"', 'note' => 'x', 'ambiguous' => 'maybe' ) );
+azin_check(
+	'custom size rejects non-boolean ambiguous value',
+	is_wp_error( $cs_bad_ambig ) && 'ambiguous' === $cs_bad_ambig->get_error_data()['field']
+);
+$cs_false_ambig = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => '6"', 'note' => 'x', 'ambiguous' => 'false' ) );
+azin_check(
+	'custom size parses string "false" as not ambiguous',
+	is_array( $cs_false_ambig ) && 0 === $cs_false_ambig['ambiguous']
+);
+$cs_bad_index = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => '6"', 'note' => 'x', 'ambiguous' => true, 'selected_candidate_index' => 1.5, 'candidates' => array( array( 'value' => 6 ) ) ) );
+azin_check(
+	'custom size rejects fractional selected_candidate_index',
+	is_wp_error( $cs_bad_index ) && 'selected_candidate_index' === $cs_bad_index->get_error_data()['field']
+);
+$cs_too_many = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => '6"', 'note' => 'x', 'candidates' => array_fill( 0, 51, array( 'value' => 1 ) ) ) );
+azin_check(
+	'custom size rejects more than 50 candidates',
+	is_wp_error( $cs_too_many ) && 'candidates' === $cs_too_many->get_error_data()['field']
+);
+$cs_too_big = Azin_Custom_Sizes::validate_custom_size_input( array( 'original_input' => '6"', 'note' => 'x', 'candidates' => array( array( 'blob' => str_repeat( 'x', 70000 ) ) ) ) );
+azin_check(
+	'custom size rejects oversized candidates JSON',
+	is_wp_error( $cs_too_big ) && 'candidates' === $cs_too_big->get_error_data()['field']
+);
+
+$cs_req_body = array(
+	'original_input' => '6" custom',
+	'note'           => 'خارج از لیست رسمی',
+	'candidates'     => array( array( 'value' => 6, 'unit' => 'in' ) ),
+	'ambiguous'      => false,
+	'unit'           => 'in',
+	'value'          => 6,
+	'mm_equivalent'  => 152.4,
+	'inch_equivalent'=> 6,
+	'spec'           => 'سفارشی',
+	'source_reference' => 'E2E',
+);
+$cs_row_for_api = (object) array(
+	'id' => 77, 'user_id' => 6, 'original_input' => '6" custom', 'normalized_key' => '',
+	'parsed_kind' => '', 'candidates_json' => '[{"value":6,"unit":"in"}]', 'selected_candidate_index' => null,
+	'ambiguous' => 0, 'unit' => 'in', 'value' => 6.0, 'mm_equivalent' => 152.4, 'inch_equivalent' => 6.0,
+	'note' => 'خارج از لیست رسمی', 'spec' => 'سفارشی', 'source_reference' => 'E2E', 'status' => 'pending_review',
+	'reviewed_by' => 0, 'review_note' => '', 'admin_note' => '', 'created_at' => '2026-12-28 10:00:00',
+	'updated_at' => '2026-12-28 10:00:00', 'reviewed_at' => null,
+);
+azin_reg_set_user( 6 );
+delete_transient( 'azin_rl_custom_sizes_6' );
+$wpdb->insert_handler = static function ( $table, $data, $format ) use ( $wpdb ) {
+	$wpdb->insert_id = 77;
+	return 1;
+};
+$wpdb->get_row_handler = static function () use ( $cs_row_for_api ) { return $cs_row_for_api; };
+$wpdb->insert_calls    = array();
+$cs_invalid_res = Azin_Custom_Sizes::rest_create(
+	new WP_REST_Request( array(), 'POST', array(), array( 'original_input' => array( 'x' ), 'note' => 'x' ) )
+);
+azin_check(
+	'custom size endpoint returns 400 for array input and does not insert or consume quota',
+	is_wp_error( $cs_invalid_res ) && 400 === $cs_invalid_res->get_error_data()['status'] && array() === $wpdb->insert_calls && false === get_transient( 'azin_rl_custom_sizes_6' )
+);
+$cs_create_res = Azin_Custom_Sizes::rest_create( new WP_REST_Request( array(), 'POST', array(), $cs_req_body ) );
+$cs_last_insert = end( $wpdb->insert_calls );
+azin_check(
+	'custom size endpoint creates a pending-review row for the authenticated owner',
+	$cs_create_res instanceof WP_REST_Response && 201 === $cs_create_res->get_status() && 77 === $cs_create_res->get_data()['id'] && 'pending_review' === $cs_create_res->get_data()['status'] && 6 === ( $cs_last_insert['data']['user_id'] ?? 0 )
+);
+azin_check(
+	'custom size endpoint hides internal admin note/reviewer from the owner response',
+	$cs_create_res instanceof WP_REST_Response && ! array_key_exists( 'admin_note', $cs_create_res->get_data() ) && ! array_key_exists( 'reviewed_by', $cs_create_res->get_data() )
+);
+azin_check(
+	'custom size create increments the per-user quota transient after success',
+	is_array( get_transient( 'azin_rl_custom_sizes_6' ) ) && 1 === get_transient( 'azin_rl_custom_sizes_6' )['count']
+);
+set_transient( 'azin_rl_custom_sizes_6', array( 'count' => 20, 'reset' => time() + 600 ), 600 );
+$wpdb->insert_calls = array();
+$cs_limited_res = Azin_Custom_Sizes::rest_create( new WP_REST_Request( array(), 'POST', array(), $cs_req_body ) );
+azin_check(
+	'custom size create enforces 20/hour per-user rate limit (429, no insert)',
+	is_wp_error( $cs_limited_res ) && 'azin_rate_limited' === $cs_limited_res->get_error_code() && 429 === $cs_limited_res->get_error_data()['status'] && array() === $wpdb->insert_calls
+);
+delete_transient( 'azin_rl_custom_sizes_6' );
+$wpdb->insert_handler = null;
+$wpdb->get_row_handler = null;
+$wpdb->insert_id = 0;
+
+// Custom-size list total must reflect the full filtered count, not page length.
+$cs_query_seen = '';
+$wpdb->get_results_handler = static function () { return array(); };
+$wpdb->get_var_handler = static function ( $query ) use ( &$cs_query_seen ) {
+	$cs_query_seen = (string) $query;
+	return 23;
+};
+$cs_list_res = Azin_Custom_Sizes::rest_list(
+	new WP_REST_Request( array(), 'GET', array(), null, array(), array( 'per_page' => 1, 'offset' => 0 ) )
+);
+azin_check(
+	'custom size list total is the full filtered count (not count of current page)',
+	$cs_list_res instanceof WP_REST_Response && 23 === $cs_list_res->get_data()['total'] && array() === $cs_list_res->get_data()['items'] && false !== strpos( $cs_query_seen, 'COUNT(*)' ) && false !== strpos( $cs_query_seen, 'user_id' )
+);
+$wpdb->get_results_handler = null;
+$wpdb->get_var_handler     = null;
+$GLOBALS['azin_test_user_id'] = 0;
+$GLOBALS['azin_test_caps']    = array();
+
+// Update manifest: parts/size consistency and exact platform-token matching.
+$reg_upd_path = Azin_Update::manifest_path();
+$reg_upd_req  = static function ( $version_code, $platform = 'android' ) {
+	return Azin_Update::rest_update( new WP_REST_Request( array( 'platform' => $platform, 'version_code' => $version_code ) ) )->get_data();
+};
+$reg_mismatch = $upd_base;
+unset( $reg_mismatch['apk_download_url'] );
+$reg_mismatch['apk_size']  = 12345;
+$reg_mismatch['apk_parts'] = array(
+	array( 'url' => 'https://example.test/p1.bin', 'size' => 6000 ),
+	array( 'url' => 'https://example.test/p2.bin', 'size' => 6000 ),
+);
+file_put_contents( $reg_upd_path, json_encode( $reg_mismatch ) );
+$reg_mismatch_res = $reg_upd_req( 3 );
+azin_check(
+	'update manifest rejects parts whose sum differs from the declared apk_size (download disabled)',
+	false === $reg_mismatch_res['latest']['download_enabled'] && false === $reg_mismatch_res['update_available'] && array() === $reg_mismatch_res['latest']['apk_parts']
+);
+$reg_zero = $reg_mismatch;
+$reg_zero['apk_parts'] = array(
+	array( 'url' => 'https://example.test/p1.bin', 'size' => 12345 ),
+	array( 'url' => 'https://example.test/p2.bin', 'size' => 0 ),
+);
+file_put_contents( $reg_upd_path, json_encode( $reg_zero ) );
+$reg_zero_res = $reg_upd_req( 3 );
+azin_check(
+	'update manifest rejects a zero-size part even when top-level apk_size is positive',
+	false === $reg_zero_res['latest']['download_enabled'] && false === $reg_zero_res['update_available'] && array() === $reg_zero_res['latest']['apk_parts']
+);
+$reg_match = $reg_mismatch;
+$reg_match['apk_parts'] = array(
+	array( 'url' => 'https://example.test/p1.bin', 'size' => 6000 ),
+	array( 'url' => 'https://example.test/p2.bin', 'size' => 6345 ),
+);
+file_put_contents( $reg_upd_path, json_encode( $reg_match ) );
+$reg_match_res = $reg_upd_req( 3 );
+azin_check(
+	'update manifest keeps parts enabled when their sum equals declared apk_size',
+	true === $reg_match_res['latest']['download_enabled'] && true === $reg_match_res['update_available'] && 2 === count( $reg_match_res['latest']['apk_parts'] ) && 12345 === $reg_match_res['latest']['apk_size']
+);
+$reg_not_android = $upd_base;
+$reg_not_android['supported_platform'] = 'not-android';
+file_put_contents( $reg_upd_path, json_encode( $reg_not_android ) );
+$reg_not_android_res = $reg_upd_req( 3 );
+azin_check(
+	'update manifest platform substring "not-android" is not offered to Android',
+	false === $reg_not_android_res['update_available'] && 'none' === $reg_not_android_res['update_type']
+);
+$reg_platform_list = $upd_base;
+$reg_platform_list['supported_platform'] = 'android, ios';
+file_put_contents( $reg_upd_path, json_encode( $reg_platform_list ) );
+$reg_platform_list_res = $reg_upd_req( 3 );
+azin_check(
+	'update manifest accepts an explicit platform list containing android',
+	true === $reg_platform_list_res['update_available'] && 'optional' === $reg_platform_list_res['update_type']
+);
+@unlink( $reg_upd_path );
+
 echo "\n== Distribution hygiene: no live Telegram chat id in plugin/dist ==\n";
 
 // The admin settings field used to carry the owner's REAL Telegram chat id as its

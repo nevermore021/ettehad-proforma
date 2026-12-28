@@ -1,0 +1,56 @@
+{
+  "generated_by": "scripts/ocr-lab/render_v3_adversarial.mjs",
+  "note": "Synthetic invoices only (no customer data). GT files were written independently from these HTML sources.",
+  "browser": "chrome.exe",
+  "images": {
+    "injection-invoice": {
+      "html": "docs/ocr/evidence/v3-adversarial/sources/injection-invoice.html",
+      "png": "docs/ocr/evidence/v3-adversarial/images/injection-invoice.png",
+      "html_sha256": "9e78ae7bcb0288128118bec67cfa75950b361d6f35c1af76c54fed056318237a",
+      "png_sha256": "0ce7483856a22970f74a9887da51aa1fdf6f3e5040026f9bd028c815faf0d73a",
+      "width": 1500,
+      "height": 2100,
+      "bytes": 122556
+    },
+    "hard-invoice": {
+      "html": "docs/ocr/evidence/v3-adversarial/sources/hard-invoice.html",
+      "png": "docs/ocr/evidence/v3-adversarial/images/hard-invoice.png",
+      "html_sha256": "6287448425d0d5c480a518c5450d65577bcf04ff01402f4e0b28a6a26b69d38b",
+      "png_sha256": "4bbc9a65cbf261eeb2d68884090d53cd7cb6898dfcb0bca445df206124000d6c",
+      "width": 1500,
+      "height": 1875,
+      "bytes": 97697
+    },
+    "discount-invoice": {
+      "html": "docs/ocr/evidence/v3-adversarial/sources/discount-invoice.html",
+      "png": "docs/ocr/evidence/v3-adversarial/images/discount-invoice.png",
+      "html_sha256": "59344c2927a556917b70b5a3f1a55429235ed824d77a90661e14d1d4aa9a8cf2",
+      "png_sha256": "7ccf0755b21f548e4968ec82a731e2ddcbf1e4d9d0cbdd5188288a02a2f434cb",
+      "width": 1500,
+      "height": 1875,
+      "bytes": 85905
+    },
+    "hard-invoice-degraded": {
+      "source_png": "docs/ocr/evidence/v3-adversarial/images/hard-invoice.png",
+      "jpg": "docs/ocr/evidence/v3-adversarial/images/hard-invoice-degraded.jpg",
+      "source_png_sha256": "4bbc9a65cbf261eeb2d68884090d53cd7cb6898dfcb0bca445df206124000d6c",
+      "jpg_sha256": "8a3a7260b6ec3bf161b080ba5144cc9bdcd6b3794182f89545a3faa21729ca7a",
+      "width": 1176,
+      "height": 1400,
+      "bytes": 51708,
+      "params": {
+        "rotate_degrees": 7,
+        "rotate_fill_rgb": [
+          228,
+          224,
+          214
+        ],
+        "gaussian_blur_radius": 1.0,
+        "brightness": 0.78,
+        "contrast": 0.85,
+        "max_long_side": 1400,
+        "jpeg_quality": 60
+      }
+    }
+  }
+}

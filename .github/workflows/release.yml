@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to publish (e.g. v2.0.0). Leave empty for dry-run.'
+        description: 'Tag to publish (e.g. v3.0.0); must match app/pubspec.yaml as v<version>. Leave empty for dry-run.'
         required: false
         default: ''
       dry_run:
@@ -27,6 +27,10 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       WP_BASE_URL: ${{ secrets.WP_BASE_URL || 'https://mohsenfathiai.ir' }}
+      # Public SHA-256 fingerprint of the production release certificate (same
+      # certificate used by v1.0.0 and v3.0.0). Debug-signed or foreign-signed
+      # artifacts must never be published or offered to the updater.
+      EXPECTED_RELEASE_CERT_SHA256: ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,22 +53,13 @@ jobs:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
-      - name: Read version from pubspec
+      - name: Read version and resolve release tag
         id: version
-        run: |
-          LINE=$(grep '^version:' app/pubspec.yaml | sed 's/version: *//')
-          VERSION=${LINE%%+*}
-          BUILD=${LINE##*+}
-          TAG="${GITHUB_REF_NAME:-${{ github.event.inputs.tag }}}"
-          if [ -z "$TAG" ]; then TAG="v$VERSION"; fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            echo "dry_run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "dry_run=false" >> "$GITHUB_OUTPUT"
-          fi
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: bash scripts/resolve_release_tag.sh
       - name: Decode release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -98,6 +93,15 @@ jobs:
           set -e
           flutter build apk --release --target-platform android-arm64
           flutter build appbundle --release --target-platform android-arm64
+      - name: Verify production release signing certificate
+        working-directory: app
+        run: |
+          set -euo pipefail
+          # Refuses debug-signed / foreign-signed artifacts before anything is
+          # published. Uses the EXPECTED_RELEASE_CERT_SHA256 constant above.
+          node ../scripts/verify_release_signature.mjs \
+            build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/bundle/release/app-release.aab
       - name: Checksums and dry-run summary
         working-directory: app
         run: |
@@ -125,7 +129,7 @@ jobs:
             --apk app/build/app/outputs/flutter-apk/app-release.apk \
             --aab app/build/app/outputs/bundle/release/app-release.aab \
             --version "$VERSION" --build "$BUILD" --tag "$TAG" \
-            --notes "$NOTES" --github $SITE_ARGS
+            --notes "$NOTES" --github --target "$GITHUB_SHA" $SITE_ARGS
       - name: Dry-run notice (no publication performed)
         if: ${{ steps.version.outputs.dry_run == 'true' }}
         run: |

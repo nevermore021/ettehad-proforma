@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_version.dart';
+import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../reports/report_issue_sheet.dart';
 
@@ -173,7 +175,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 14),
             Center(
               child: Text(
-                'پیش‌فاکتور • نسخه ۲٫۰٫۰\nآذین نیو پایپ ایران',
+                'پیش‌فاکتور • نسخه ${faDigits(kAppVersion)}\nآذین نیو پایپ ایران',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.textLow,

@@ -137,7 +137,15 @@ class Azin_Config {
 		if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
 			return false;
 		}
-		return in_array( strtolower( (string) $parts['scheme'] ), array( 'http', 'https' ), true );
+		$scheme = strtolower( (string) $parts['scheme'] );
+		if ( 'https' === $scheme ) {
+			return true;
+		}
+		// The API key and invoice images must not travel in clear text. Plain
+		// HTTP is only accepted for a loopback development endpoint on the
+		// same machine; every remote provider URL must be HTTPS.
+		$host = strtolower( trim( (string) $parts['host'], '[]' ) );
+		return 'http' === $scheme && in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true );
 	}
 
 	/**
@@ -169,8 +177,11 @@ class Azin_Config {
 		if ( null === $settings ) {
 			$settings = self::get_settings();
 		}
-		$host = (string) wp_parse_url( (string) ( $settings['remote_ai_url'] ?? '' ), PHP_URL_HOST );
-		return false !== stripos( $host, 'opencode.ai' );
+		$host = strtolower( (string) wp_parse_url( (string) ( $settings['remote_ai_url'] ?? '' ), PHP_URL_HOST ) );
+		// Exact host or a real subdomain only. `strpos()`/`stripos()` would
+		// also match attacker-controlled hosts such as `opencode.ai.evil.test`
+		// or `notopencode.ai`.
+		return 'opencode.ai' === $host || '.opencode.ai' === substr( $host, -12 );
 	}
 
 	/**

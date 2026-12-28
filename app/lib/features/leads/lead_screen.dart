@@ -53,6 +53,10 @@ class _LeadScreenState extends ConsumerState<LeadScreen> {
   }
 
   Future<void> _submit() async {
+    // `_submitting` disables the button, but two taps dispatched before the
+    // rebuild still invoke this method. Ignore the second one so the sales
+    // team never receives a duplicate contact request.
+    if (_submitting) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {

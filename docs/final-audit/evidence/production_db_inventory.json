@@ -1,0 +1,114 @@
+{
+  "generated_at": "2026-12-28T15:33:56.474Z",
+  "db_version": "2.3.0",
+  "users": 4,
+  "tables": [
+    {
+      "name": "wp_azin_contact_requests",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_custom_sizes",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_idempotency",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_invoices",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_lab_runs",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_lab_samples",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_notifications",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_ocr_jobs",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_order_status_history",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_orders",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_otp_requests",
+      "rows": 8
+    },
+    {
+      "name": "wp_azin_price_versions",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_report_events",
+      "rows": 0
+    },
+    {
+      "name": "wp_azin_user_reports",
+      "rows": 0
+    }
+  ],
+  "options": [
+    {
+      "name": "azin_db_version",
+      "length": 5
+    },
+    {
+      "name": "azin_settings",
+      "length": 1056
+    }
+  ],
+  "integrity": {
+    "wp_azin_invoices": 0,
+    "wp_azin_user_reports": 0,
+    "wp_azin_report_events": 0,
+    "wp_azin_custom_sizes": 0,
+    "wp_azin_lab_samples": 0,
+    "wp_azin_lab_runs": 0,
+    "wp_azin_otp_requests": 8,
+    "wp_azin_price_versions": 0,
+    "wp_azin_orders": 0,
+    "wp_azin_contact_requests": 0,
+    "wp_azin_notifications": 0,
+    "wp_azin_ocr_jobs": 0
+  },
+  "backups": [
+    {
+      "name": "database-20261228-144842-PbGtrI.sql",
+      "size": 2757366,
+      "modified": 1798469323
+    },
+    {
+      "name": "database-20261228-122133-xaB6qk.sql",
+      "size": 2741432,
+      "modified": 1798460493
+    },
+    {
+      "name": "database-20261228-115458-vrVHaX.sql",
+      "size": 2726841,
+      "modified": 1798458899
+    },
+    {
+      "name": "database-20261228-110548-WIpUnp.sql",
+      "size": 2718336,
+      "modified": 1798455948
+    },
+    {
+      "name": "database-20261224-144027-6kgXMM.sql",
+      "size": 3302840,
+      "modified": 1798123227
+    }
+  ]
+}

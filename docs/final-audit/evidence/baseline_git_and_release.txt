@@ -1,0 +1,88 @@
+﻿Generated: 2026-12-28T19:28:28.3050278+03:30
+=== branch/status ===
+## audit/v3.0.0-final
+ M app/android/app/src/main/AndroidManifest.xml
+ M app/lib/core/services/update_service.dart
+ M app/test/v3_update_large_test.dart
+ M backend/wordpress-plugin/includes/class-azin-custom-sizes.php
+ M backend/wordpress-plugin/includes/class-azin-invoices.php
+ M backend/wordpress-plugin/includes/class-azin-lab.php
+ M backend/wordpress-plugin/includes/class-azin-update.php
+ M docs/screenshots/home_360x800.png
+ M docs/screenshots/home_393x873.png
+ M docs/screenshots/home_412x915.png
+ M docs/screenshots/home_480x960.png
+ M docs/screenshots/screen_notification_detail_360x800.png
+ M docs/screenshots/screen_notification_detail_393x873.png
+ M docs/screenshots/screen_notification_detail_412x915.png
+ M docs/screenshots/screen_notification_detail_480x960.png
+ M docs/screenshots/screen_notifications_320x568_ts125.png
+ M docs/screenshots/screen_notifications_360x800.png
+ M docs/screenshots/screen_notifications_393x873.png
+ M docs/screenshots/screen_notifications_412x915.png
+ M docs/screenshots/screen_notifications_480x960.png
+ M docs/screenshots/v3_strip_end_360x800.png
+ M docs/screenshots/v3_strip_end_393x873.png
+ M docs/screenshots/v3_strip_end_412x915.png
+ M docs/screenshots/v3_strip_end_480x960.png
+ M docs/screenshots/v3_strip_overscroll_360x800.png
+ M docs/screenshots/v3_strip_overscroll_393x873.png
+ M docs/screenshots/v3_strip_overscroll_412x915.png
+ M docs/screenshots/v3_strip_overscroll_480x960.png
+ M docs/screenshots/v3_swipe_mid_360x800.png
+ M docs/screenshots/v3_swipe_mid_393x873.png
+ M docs/screenshots/v3_swipe_mid_412x915.png
+ M docs/screenshots/v3_swipe_mid_480x960.png
+ M scripts/php-unit/bootstrap.php
+ M scripts/php-unit/run.php
+?? .github/workflows/audit-performance.yml
+?? app/test/v3_android_manifest_test.dart
+?? app/test/v3_audit_flutter_regression_test.dart
+?? app/test/v3_update_recovery_test.dart
+?? docs/final-audit/
+?? docs/ocr/evidence/v3-adversarial/
+?? scripts/e2e/audit_performance.sh
+?? scripts/ocr-lab/ai_request_builder.php
+?? scripts/ocr-lab/degrade_adversarial_image.py
+?? scripts/ocr-lab/render_v3_adversarial.mjs
+?? scripts/ocr-lab/v3_adversarial_cases.json
+?? scripts/ocr-lab/v3_adversarial_eval.mjs
+?? scripts/ocr-lab/v3_adversarial_probe.mjs
+
+=== log main (last 6) ===
+42a37ec fix(lab): stop claiming unimplemented admin upload in lab UI; align final acceptance note
+2b9b2fa docs(v3): final acceptance report, live release verification and residual limitations
+dd9616f docs(v3): record real upgrade E2E, OpenCode vision benchmark, live deployment and final test evidence
+abeed84 fix(e2e): include real bottom-nav row inside region threshold
+dbb1e24 fix(e2e): create upgrade evidence logs directory before writing initial response
+578e486 feat(v3): real in-app update E2E, RTL fixes, size import, OpenCode vision, report hardening
+=== tag v3.0.0 object ===
+object dd9616fd0e8f26c99a116a2c88ef7cab96a2bd46
+type commit
+tag v3.0.0
+tagger MohsenF <mohsen.nevermore@gmail.com> 1798466799 +0330
+
+=== peeled tag ===
+dd9616fd0e8f26c99a116a2c88ef7cab96a2bd46
+=== main head ===
+42a37ec27adfbdfd09068c58a6ccc0ab178a2b43
+=== diff 578e486..v3.0.0 app/lib app/android backend ===
+
+=== diff v3.0.0..main app/lib app/android backend ===
+ backend/dist/azin-proforma-api.zip                 | Bin 276372 -> 276563 bytes
+ .../wordpress-plugin/includes/class-azin-lab.php   |   5 +++--
+ 2 files changed, 3 insertions(+), 2 deletions(-)
+
+=== release assets (GitHub API) ===
+TAG v3.0.0 commitish=main published=2026-12-28T14:24:14Z
+  azin-proforma-3.0.0-arm64.aab size=60041255 digest=sha256:5c3dd72d6b4d6e0560b35b3dde87d8075f58130d07ccd54746ed431929496739
+  azin-proforma-3.0.0-arm64.apk size=75730155 digest=sha256:f800e27ab4505f091fe233504a7b3b8f19dacb4b8ad57314805e940a0eea8a75
+  SHA256SUMS-3.0.0.txt size=192 digest=sha256:b443c26414f86c617b5a04dddd9ae51fd5a4a856fc3a652c7744d3bb48af7425
+  update.json size=9974 digest=sha256:f118ac2407aee6b9caf3f5146768373284b2f81cb5c57e636f9ad3416f5ab556
+  v3-upgrade-e2e-evidence-52307344202.zip size=29208197 digest=sha256:430100d1db1e83ff0bb206176a95504f445599636a3e2aa1a419cfbf845af5a9
+TAG v1.0.0 commitish=main published=2026-12-24T12:09:52Z
+  azin-proforma-1.0.0-arm64.aab size=59663563 digest=sha256:b71c2b930c695b072a55ec467d1f13ef445aa0d9298f58a5cc31a1d62b4103d5
+  azin-proforma-1.0.0-arm64.apk size=75336195 digest=sha256:d1348b43f1aff863039049755d8dfdf6fcd7bd4ca95a4cc71fe5b18e4e140d1b
+  SHA256SUMS-1.0.0.txt size=192 digest=sha256:7a728c1df6d2f5674e7fdcf98a25a5d41e61514138aecbcdaddbb0d0d9ded437
+  update.json size=3790 digest=sha256:f6a5aea0fc4fc02e34d03b52893d8c4deb657d26d669d62c2eb47f880bac1d0f
+release id 500986573

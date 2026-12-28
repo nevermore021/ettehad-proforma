@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
 class Azin_Custom_Sizes {
 
 	const STATUSES = array( 'pending_review', 'approved', 'rejected' );
+	const RATE_LIMIT  = 20;
+	const RATE_WINDOW = 3600;
 
 	public static function table() {
 		return Azin_DB::custom_sizes_table();
@@ -88,6 +90,19 @@ class Azin_Custom_Sizes {
 		if ( ! is_array( $params ) ) {
 			return self::err( 'azin_invalid_input', 'ورودی نامعتبر است.', 400 );
 		}
+		foreach ( array(
+			'original_input' => 'متن اصلی سایز',
+			'note'           => 'توضیح سایز سفارشی',
+			'spec'           => 'مشخصات',
+			'source_reference' => 'مرجع منبع',
+			'unit'           => 'واحد',
+			'normalized_key' => 'کلید نرمال‌شده',
+			'parsed_kind'    => 'نوع تجزیه',
+		) as $key => $label ) {
+			if ( array_key_exists( $key, $params ) && null !== $params[ $key ] && ! is_scalar( $params[ $key ] ) ) {
+				return self::err( 'azin_invalid_input', $label . ' نامعتبر است.', 400, array( 'field' => $key ) );
+			}
+		}
 		$original = isset( $params['original_input'] ) ? trim( (string) $params['original_input'] ) : '';
 		if ( '' === $original ) {
 			return self::err( 'azin_invalid_input', 'متن اصلی سایز الزامی است.', 400, array( 'field' => 'original_input' ) );
@@ -115,23 +130,50 @@ class Azin_Custom_Sizes {
 			return self::err( 'azin_invalid_input', 'واحد بیش از حد مجاز است.', 400, array( 'field' => 'unit' ) );
 		}
 		$candidates = array();
+		$candidates_json = null;
 		if ( isset( $params['candidates'] ) && null !== $params['candidates'] ) {
 			if ( ! is_array( $params['candidates'] ) ) {
 				return self::err( 'azin_invalid_input', 'لیست کاندیدها نامعتبر است.', 400, array( 'field' => 'candidates' ) );
 			}
+			if ( count( $params['candidates'] ) > 50 ) {
+				return self::err( 'azin_invalid_input', 'تعداد کاندیدها بیش از حد مجاز است (حداکثر ۵۰).', 400, array( 'field' => 'candidates' ) );
+			}
 			$candidates = array_values( $params['candidates'] );
+			$candidates_json = wp_json_encode( $candidates );
+			if ( ! is_string( $candidates_json ) || strlen( $candidates_json ) > 65536 ) {
+				return self::err( 'azin_invalid_input', 'حجم لیست کاندیدها بیش از حد مجاز است.', 400, array( 'field' => 'candidates' ) );
+			}
 		}
 		$selected = null;
 		if ( array_key_exists( 'selected_candidate_index', $params ) && null !== $params['selected_candidate_index'] ) {
-			if ( is_bool( $params['selected_candidate_index'] ) || ! is_numeric( $params['selected_candidate_index'] ) ) {
+			if ( is_bool( $params['selected_candidate_index'] ) || ! is_scalar( $params['selected_candidate_index'] ) ) {
 				return self::err( 'azin_invalid_input', 'اندیس کاندید انتخاب‌شده نامعتبر است.', 400, array( 'field' => 'selected_candidate_index' ) );
 			}
-			$selected = (int) $params['selected_candidate_index'];
+			$selected = Azin_Util::to_nonneg_int( $params['selected_candidate_index'] );
+			if ( null === $selected ) {
+				return self::err( 'azin_invalid_input', 'اندیس کاندید انتخاب‌شده نامعتبر است.', 400, array( 'field' => 'selected_candidate_index' ) );
+			}
 			if ( $selected < 0 || ( ! empty( $candidates ) && $selected >= count( $candidates ) ) ) {
 				return self::err( 'azin_invalid_input', 'اندیس کاندید انتخاب‌شده خارج از محدوده است.', 400, array( 'field' => 'selected_candidate_index' ) );
 			}
 		}
-		$ambiguous = ! empty( $params['ambiguous'] );
+		$ambiguous = false;
+		if ( array_key_exists( 'ambiguous', $params ) && null !== $params['ambiguous'] ) {
+			$raw_ambiguous = $params['ambiguous'];
+			if ( is_bool( $raw_ambiguous ) ) {
+				$ambiguous = $raw_ambiguous;
+			} elseif ( is_int( $raw_ambiguous ) && in_array( $raw_ambiguous, array( 0, 1 ), true ) ) {
+				$ambiguous = ( 1 === $raw_ambiguous );
+			} elseif ( is_string( $raw_ambiguous ) ) {
+				$parsed_ambiguous = filter_var( $raw_ambiguous, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE );
+				if ( null === $parsed_ambiguous ) {
+					return self::err( 'azin_invalid_input', 'مقدار ابهام‌دار باید boolean باشد.', 400, array( 'field' => 'ambiguous' ) );
+				}
+				$ambiguous = (bool) $parsed_ambiguous;
+			} else {
+				return self::err( 'azin_invalid_input', 'مقدار ابهام‌دار باید boolean باشد.', 400, array( 'field' => 'ambiguous' ) );
+			}
+		}
 		if ( $ambiguous && null === $selected ) {
 			return self::err( 'azin_invalid_input', 'ورودی ابهام‌دار است؛ یک کاندید را انتخاب کنید (بدون حدس خودکار).', 400, array( 'field' => 'selected_candidate_index' ) );
 		}
@@ -145,9 +187,9 @@ class Azin_Custom_Sizes {
 		return array(
 			'user_id'                 => 0,
 			'original_input'          => Azin_Util::str_cut( $original, 2000 ),
-			'normalized_key'          => Azin_Util::str_cut( isset( $params['normalized_key'] ) ? sanitize_text_field( (string) $params['normalized_key'] ) : '', 191 ),
-			'parsed_kind'             => Azin_Util::str_cut( isset( $params['parsed_kind'] ) ? sanitize_key( (string) $params['parsed_kind'] ) : '', 40 ),
-			'candidates_json'         => empty( $candidates ) ? null : wp_json_encode( $candidates ),
+			'normalized_key'          => Azin_Util::str_cut( isset( $params['normalized_key'] ) && is_scalar( $params['normalized_key'] ) ? sanitize_text_field( (string) $params['normalized_key'] ) : '', 191 ),
+			'parsed_kind'             => Azin_Util::str_cut( isset( $params['parsed_kind'] ) && is_scalar( $params['parsed_kind'] ) ? sanitize_key( (string) $params['parsed_kind'] ) : '', 40 ),
+			'candidates_json'         => $candidates_json,
 			'selected_candidate_index'=> $selected,
 			'ambiguous'               => $ambiguous ? 1 : 0,
 			'unit'                    => Azin_Util::str_cut( $unit, 32 ),
@@ -201,9 +243,13 @@ class Azin_Custom_Sizes {
 		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", (int) $id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
-	public static function list_custom_sizes( $filters = array(), $limit = 50, $offset = 0 ) {
-		global $wpdb;
-		$table  = self::table();
+	/**
+	 * Build the shared WHERE clause + prepare args for custom-size queries.
+	 *
+	 * @param array<string, mixed> $filters Filters (`user_id`, `status`).
+	 * @return array{0:string,1:array<int,mixed>}
+	 */
+	protected static function build_where( $filters ) {
 		$where  = array( '1=1' );
 		$params = array();
 		if ( ! empty( $filters['user_id'] ) ) {
@@ -214,11 +260,35 @@ class Azin_Custom_Sizes {
 			$where[]  = 'status = %s';
 			$params[] = (string) $filters['status'];
 		}
-		$sql = "SELECT * FROM {$table} WHERE " . implode( ' AND ', $where ) . " ORDER BY id DESC LIMIT %d OFFSET %d"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return array( implode( ' AND ', $where ), $params );
+	}
+
+	public static function list_custom_sizes( $filters = array(), $limit = 50, $offset = 0 ) {
+		global $wpdb;
+		$table = self::table();
+		list( $where_sql, $params ) = self::build_where( $filters );
+		$sql = "SELECT * FROM {$table} WHERE {$where_sql} ORDER BY id DESC LIMIT %d OFFSET %d"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$params[] = max( 1, min( 200, (int) $limit ) );
 		$params[] = max( 0, (int) $offset );
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Count custom sizes matching filters (independent of list pagination).
+	 *
+	 * @param array<string, mixed> $filters Filters (`user_id`, `status`).
+	 * @return int
+	 */
+	public static function count_custom_sizes( $filters = array() ) {
+		global $wpdb;
+		$table = self::table();
+		list( $where_sql, $params ) = self::build_where( $filters );
+		$sql = "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! empty( $params ) ) {
+			return (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		}
+		return (int) $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	}
 
 	public static function can_view( $row, $viewer_id, $is_admin ) {
@@ -338,11 +408,17 @@ class Azin_Custom_Sizes {
 		if ( $user_id <= 0 ) {
 			return Azin_Rest::error( 'azin_unauthorized', 'برای ثبت سایز سفارشی باید وارد حساب کاربری خود شوید.', 401 );
 		}
+		$rl_key = 'azin_rl_custom_sizes_' . $user_id;
+		$retry  = Azin_Util::rate_limit_retry( $rl_key, self::RATE_LIMIT );
+		if ( $retry > 0 ) {
+			return Azin_Rest::rate_limited_error( $retry );
+		}
 		$params = self::request_params( $request );
 		$result = self::create_custom_size( $params, $user_id );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
+		Azin_Util::rate_limit_hit( $rl_key, self::RATE_WINDOW );
 		$row = is_object( $result ) ? $result : self::get_custom_size( (int) $result );
 		$data = self::custom_size_to_array( $row, true );
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -373,6 +449,7 @@ class Azin_Custom_Sizes {
 		$limit  = isset( $query['per_page'] ) ? absint( $query['per_page'] ) : 50;
 		$offset = isset( $query['offset'] ) ? absint( $query['offset'] ) : 0;
 		$rows   = self::list_custom_sizes( $filters, $limit, $offset );
+		$total  = self::count_custom_sizes( $filters );
 		$items  = array();
 		foreach ( $rows as $row ) {
 			$item = self::custom_size_to_array( $row, true );
@@ -384,7 +461,7 @@ class Azin_Custom_Sizes {
 		return new WP_REST_Response(
 			array(
 				'items' => $items,
-				'total' => count( $items ),
+				'total' => $total,
 			),
 			200
 		);

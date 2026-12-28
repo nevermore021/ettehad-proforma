@@ -354,11 +354,23 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
   }
 
   Future<void> _pickValidity() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final lastDate = today.add(const Duration(days: 365));
+    // A draft saved earlier can carry a validity date that is already in the
+    // past (or unusually far in the future). showDatePicker asserts that
+    // initialDate is inside [firstDate, lastDate]; clamp it instead of crashing
+    // when the user opens the calendar on an expired draft.
+    var initialDate = _validUntil == null
+        ? today.add(const Duration(days: 15))
+        : DateTime(_validUntil!.year, _validUntil!.month, _validUntil!.day);
+    if (initialDate.isBefore(today)) initialDate = today;
+    if (initialDate.isAfter(lastDate)) initialDate = lastDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _validUntil ?? DateTime.now().add(const Duration(days: 15)),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: initialDate,
+      firstDate: today,
+      lastDate: lastDate,
       locale: const Locale('fa', 'IR'),
     );
     if (picked != null && mounted) {
