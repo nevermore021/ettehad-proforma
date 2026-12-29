@@ -12,6 +12,7 @@ import 'services/scan_history_store.dart';
 import 'services/scan_service.dart';
 import 'services/update_service.dart';
 import 'services/update_manifest_store.dart';
+import 'services/update_bootstrap.dart';
 import 'state/app_controller.dart';
 import 'state/app_state.dart';
 import 'storage/token_store.dart';
@@ -105,6 +106,7 @@ final updateServiceProvider = Provider<UpdateService>((ref) {
     manifestStore: SharedPreferencesUpdateManifestStore(
       ref.watch(sharedPreferencesProvider),
     ),
+    bootstrapManifestLoader: loadBundledUpdateManifest,
   );
 });
 

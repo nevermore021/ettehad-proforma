@@ -66,6 +66,7 @@ class UpdateService {
     UpdateManifestVerifier? manifestVerifier,
     bool? allowUnsignedManifest,
     UpdateManifestStore? manifestStore,
+    Future<Map<String, dynamic>?> Function()? bootstrapManifestLoader,
   }) : _api = api,
        _http = httpClient ?? http.Client(),
        _versionProvider = versionProvider ?? _readPackageVersion,
@@ -74,7 +75,8 @@ class UpdateService {
        _manifestVerifier = manifestVerifier ?? UpdateManifestVerifier(),
        _allowUnsignedManifest =
            allowUnsignedManifest ?? !_kRequireSignedUpdateByDefault,
-       _manifestStore = manifestStore;
+       _manifestStore = manifestStore,
+       _bootstrapManifestLoader = bootstrapManifestLoader;
 
   final AzinApi _api;
   final http.Client _http;
@@ -84,6 +86,7 @@ class UpdateService {
   final UpdateManifestVerifier _manifestVerifier;
   final bool _allowUnsignedManifest;
   final UpdateManifestStore? _manifestStore;
+  final Future<Map<String, dynamic>?> Function()? _bootstrapManifestLoader;
 
   /// Monotonic cancellation epoch. Each download captures the epoch at start
   /// and stops when [cancel] advances it, so a cancellation stays effective
@@ -162,6 +165,19 @@ class UpdateService {
           // Invalid/tampered cache is ignored; surface the original network
           // error rather than silently trusting or using it.
         }
+        rethrow;
+      }
+      final bundledRaw = await _bootstrapManifestLoader?.call();
+      if (bundledRaw != null) {
+        try {
+          final bundled = await _manifestVerifier.verifyLatest(
+            bundledRaw,
+            allowUnsigned: false,
+          );
+          return _buildStatus(current, bundled, fromBootstrap: true);
+        } catch (_) {
+          // Invalid bundled policy falls through to the network error.
+        }
       }
       rethrow;
     }
@@ -171,6 +187,7 @@ class UpdateService {
     AppVersionInfo current,
     UpdateInfo? latest, {
     bool fromCache = false,
+    bool fromBootstrap = false,
   }) {
     final offer =
         latest != null &&
@@ -183,6 +200,7 @@ class UpdateService {
       available: offer,
       forced: forced,
       fromCache: fromCache,
+      fromBootstrap: fromBootstrap,
     );
   }
 

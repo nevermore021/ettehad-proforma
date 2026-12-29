@@ -68,6 +68,13 @@ for previously seen signed manifests is now implemented; the fresh-install
 offline case and the other open items remain. Evidence:
 `RELEASE_APPROVAL_V7.md`.
 
+V8 (4.4.0+9) adds a production-signed bootstrap policy bundled with the app
+for fresh-install offline startup and hides the startup-error "continue"
+action in release builds; cache/manifest/gate tests total 23. A fresh install
+can only enforce the build-time policy until it first reaches the server, and
+APK cert pre-check, backup/rollback, mandatory E2E, signing secret and WP-admin
+policy editing remain open. Evidence will be recorded in `RELEASE_APPROVAL_V8.md`.
+
 ## 0.1 V5 iteration (4.1.0+6 / plugin 2.2.0) — historical, superseded by V6
 
 This iteration adds `payment_terms`, client-side TIFF file input, live

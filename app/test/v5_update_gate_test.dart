@@ -75,11 +75,13 @@ UpdateUiState _forcedState({int currentBuild = 6, bool available = true}) =>
 Widget _app(
   _ScriptedUpdateController controller, {
   Duration periodic = Duration.zero,
+  bool allowContinue = true,
 }) => ProviderScope(
   overrides: [updateControllerProvider.overrideWith((ref) => controller)],
   child: MaterialApp(
     home: UpdateGate(
       periodicCheckInterval: periodic,
+      allowOfflineContinue: allowContinue,
       child: const Scaffold(
         key: Key('main-content'),
         body: Center(child: Text('MAIN')),
@@ -171,6 +173,22 @@ void main() {
     await tester.tap(find.byKey(const Key('update-gate-continue')));
     await tester.pump();
     expect(find.byKey(const Key('main-content')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('release-style error screen hides the continue escape hatch', (
+    tester,
+  ) async {
+    final controller = _ScriptedUpdateController((c) async {
+      c.setState(const UpdateUiState(error: 'اتصال به سرور برقرار نشد'));
+    });
+    await tester.pumpWidget(_app(controller, allowContinue: false));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('update-startup-error')), findsOneWidget);
+    expect(find.byKey(const Key('update-gate-retry')), findsOneWidget);
+    expect(find.byKey(const Key('update-gate-continue')), findsNothing);
+    expect(find.byKey(const Key('main-content')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

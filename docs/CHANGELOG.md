@@ -2,6 +2,23 @@
 
 پروژه از [Semantic Versioning](https://semver.org/lang/fa/) پیروی می‌کند.
 
+## [4.4.0] — 2026-12-29 (build 9، `versionCode=9`، Release Candidate — هنوز منتشر/مستقر نشده)
+
+ادامهٔ به‌روزرسانی اجباری/امن؛ همچنان ناتمام.
+[`RELEASE_NOTES_4.4.0.md`](RELEASE_NOTES_4.4.0.md).
+
+### افزوده شد
+- مانیفست سیاست اولیهٔ امضاشده با کلید production در
+  `assets/update/bootstrap_manifest.json`؛ fallback آفلاین: کش امضاشده →
+  مانیفست همراه برنامه → خطا.
+- fail-closed در release: حذف دکمهٔ «ادامه» در نبود هیچ سیاست امضاشدهٔ معتبر
+  (debug/tests حفظ می‌شود).
+- تست‌های جدید bootstrap (cache 6، manifest 11، gate 6).
+
+### تحقق‌نیافته
+- پیش‌بررسی گواهی APK؛ backup/rollback؛ E2E اجباری امولاتور؛ secret کلید امضا؛
+  ویرایش سیاست از پنل؛ اعمال سیاست جدید سرور در آفلاینِ هرگز-آنلاین‌نشده.
+
 ## [4.3.0] — 2026-12-29 (build 8، `versionCode=8`، Release Candidate — هنوز منتشر/مستقر نشده)
 
 ادامهٔ به‌روزرسانی اجباری/امن؛ **همچنان ناتمام**.

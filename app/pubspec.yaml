@@ -1,7 +1,7 @@
 name: azin_proforma
 description: "پیش‌فاکتور — سامانه هوشمند قیمت‌نامه، OCR و صدور پیش‌فاکتور آنلاین"
 publish_to: "none"
-version: 4.3.0+8
+version: 4.4.0+9
 
 environment:
   sdk: ^3.14.2
@@ -50,6 +50,7 @@ flutter:
   assets:
     - assets/brand/
     - assets/data/
+    - assets/update/bootstrap_manifest.json
     - assets/fonts/
     - assets/tessdata_config.json
   fonts:

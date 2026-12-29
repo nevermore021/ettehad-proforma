@@ -1906,6 +1906,7 @@ class UpdateStatus {
     this.forced = false,
     this.error,
     this.fromCache = false,
+    this.fromBootstrap = false,
   });
 
   final String currentVersion;
@@ -1919,6 +1920,9 @@ class UpdateStatus {
   /// the server could not be reached.
   final bool fromCache;
 
+  /// True when this status came from the signed policy bundled with the app.
+  final bool fromBootstrap;
+
   bool get hasUpdate => available && latest != null;
 
   Map<String, dynamic> toJson() => {
@@ -1927,6 +1931,7 @@ class UpdateStatus {
     'available': available,
     'forced': forced,
     'from_cache': fromCache,
+    'from_bootstrap': fromBootstrap,
     'latest': latest == null ? null : _updateToJson(latest!),
   };
 
@@ -1936,6 +1941,7 @@ class UpdateStatus {
     available: json['available'] == true,
     forced: json['forced'] == true,
     fromCache: json['from_cache'] == true,
+    fromBootstrap: json['from_bootstrap'] == true,
     latest: json['latest'] is Map
         ? UpdateInfo.fromJson(_map(json['latest']))
         : null,

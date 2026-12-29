@@ -1,0 +1,32 @@
+{
+  "version": "4.4.0",
+  "version_code": 9,
+  "build_number": 9,
+  "minimum_supported_version": "4.0.0",
+  "min_supported_build": 8,
+  "minimum_supported_version_code": 8,
+  "release_notes": "بستهٔ سیاست اولیهٔ امضاشده همراه برنامه (برای اجرای آفلاین)",
+  "release_date": "2026-12-29",
+  "published_at": "2026-12-29T00:00:00.000Z",
+  "update_type": "optional",
+  "supported_platform": "android",
+  "download_enabled": false,
+  "changelog": [
+    "سیاست اولیهٔ امضاشده همراه برنامه"
+  ],
+  "mandatory": false,
+  "size": 0,
+  "apk_size": 0,
+  "sha256": "",
+  "apk_url": "",
+  "apk_download_url": "",
+  "apk_parts": [],
+  "release_url": "https://mohsenfathiai.ir/",
+  "latest_version": "4.4.0",
+  "file_size": 0,
+  "platform": "android",
+  "update_channel": "stable",
+  "signature": "eUz/i7ieVNNkqFLqf5eonsAevYD0wq2OsZqZjaJjpPZlKohKJAMkyZvw8AUUprFnXEqWUAX4z6wYpoFCA+w2Bg==",
+  "signature_algorithm": "ed25519",
+  "signed_payload": "{\"apk_download_url\":\"\",\"apk_parts\":[],\"apk_size\":0,\"apk_url\":\"\",\"build_number\":9,\"changelog\":[\"سیاست اولیهٔ امضاشده همراه برنامه\"],\"download_enabled\":false,\"file_size\":0,\"latest_version\":\"4.4.0\",\"mandatory\":false,\"min_supported_build\":8,\"minimum_supported_version\":\"4.0.0\",\"minimum_supported_version_code\":8,\"platform\":\"android\",\"published_at\":\"2026-12-29T00:00:00.000Z\",\"release_date\":\"2026-12-29\",\"release_notes\":\"بستهٔ سیاست اولیهٔ امضاشده همراه برنامه (برای اجرای آفلاین)\",\"release_url\":\"https://mohsenfathiai.ir/\",\"sha256\":\"\",\"size\":0,\"supported_platform\":\"android\",\"update_channel\":\"stable\",\"update_type\":\"optional\",\"version\":\"4.4.0\",\"version_code\":9}"
+}

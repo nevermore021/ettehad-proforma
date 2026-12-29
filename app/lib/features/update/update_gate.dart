@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,10 +27,15 @@ class UpdateGate extends ConsumerStatefulWidget {
     super.key,
     required this.child,
     this.periodicCheckInterval = const Duration(minutes: 30),
+    this.allowOfflineContinue = !kReleaseMode,
   });
 
   final Widget child;
   final Duration periodicCheckInterval;
+
+  /// Release builds fail closed when no signed policy is available at all.
+  /// Debug/test builds keep a "continue" escape hatch for development.
+  final bool allowOfflineContinue;
 
   @override
   ConsumerState<UpdateGate> createState() => _UpdateGateState();
@@ -102,6 +108,7 @@ class _UpdateGateState extends ConsumerState<UpdateGate>
         key: const Key('update-startup-error'),
         message: ui.error!,
         onRetry: () => _runCheck(),
+        allowContinue: widget.allowOfflineContinue,
         onContinue: () {
           setState(() {
             _bypassStartupError = true;
@@ -140,11 +147,13 @@ class _StartupCheckFailedScreen extends StatelessWidget {
     required this.message,
     required this.onRetry,
     required this.onContinue,
+    required this.allowContinue,
   });
 
   final String message;
   final VoidCallback onRetry;
   final VoidCallback onContinue;
+  final bool allowContinue;
 
   @override
   Widget build(BuildContext context) {
@@ -185,11 +194,12 @@ class _StartupCheckFailedScreen extends StatelessWidget {
                       onPressed: onRetry,
                       child: const Text('تلاش مجدد'),
                     ),
-                    TextButton(
-                      key: const Key('update-gate-continue'),
-                      onPressed: onContinue,
-                      child: const Text('ادامه بدون بررسی به‌روزرسانی'),
-                    ),
+                    if (allowContinue)
+                      TextButton(
+                        key: const Key('update-gate-continue'),
+                        onPressed: onContinue,
+                        child: const Text('ادامه بدون بررسی به‌روزرسانی'),
+                      ),
                   ],
                 ),
               ],
@@ -261,6 +271,16 @@ class _MandatoryUpdateScreen extends ConsumerWidget {
                 Text(
                   'سرور در دسترس نیست؛ آخرین مانیفست امضاشدهٔ ذخیره‌شده روی '
                   'دستگاه اعمال می‌شود.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: AppColors.info),
+                ),
+              ],
+              if (ui.status!.fromBootstrap) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'سرور در دسترس نیست؛ مانیفست امضاشدهٔ همراه برنامه اعمال '
+                  'می‌شود.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelSmall
                       ?.copyWith(color: AppColors.info),

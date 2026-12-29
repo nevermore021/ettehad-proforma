@@ -84,20 +84,22 @@ void main() {
     client: MockClient((_) async => http.Response('unavailable', 503)),
   );
 
-  UpdateService service({required AzinApi api, bool allowUnsigned = false}) =>
-      UpdateService(
-        api: api,
-        httpClient: MockClient((_) async => http.Response('', 500)),
-        versionProvider: () async =>
-            const AppVersionInfo(version: '4.2.0', buildNumber: 4),
-        directoryProvider: () async =>
-            Directory('${tmp.path}/updates')..createSync(recursive: true),
-        manifestVerifier: UpdateManifestVerifier(
-          publicKeyBase64: publicKeyBase64,
-        ),
-        allowUnsignedManifest: allowUnsigned,
-        manifestStore: SharedPreferencesUpdateManifestStore(prefs),
-      );
+  UpdateService service({
+    required AzinApi api,
+    bool allowUnsigned = false,
+    Future<Map<String, dynamic>?> Function()? bootstrap,
+  }) => UpdateService(
+    api: api,
+    httpClient: MockClient((_) async => http.Response('', 500)),
+    versionProvider: () async =>
+        const AppVersionInfo(version: '4.2.0', buildNumber: 4),
+    directoryProvider: () async =>
+        Directory('${tmp.path}/updates')..createSync(recursive: true),
+    manifestVerifier: UpdateManifestVerifier(publicKeyBase64: publicKeyBase64),
+    allowUnsignedManifest: allowUnsigned,
+    manifestStore: SharedPreferencesUpdateManifestStore(prefs),
+    bootstrapManifestLoader: bootstrap,
+  );
 
   test(
     'verified signed mandatory manifest is persisted and enforced offline',
@@ -182,6 +184,35 @@ void main() {
       expect(cached.fromCache, isTrue);
       expect(cached.hasUpdate, isTrue);
       expect(cached.forced, isFalse);
+    },
+  );
+
+  test(
+    'fresh install offline uses the verified bundled bootstrap policy',
+    () async {
+      final bundled = await signed(manifest(mandatory: true));
+      final offline = service(
+        api: apiNetworkError(),
+        bootstrap: () async => bundled,
+      );
+      final status = await offline.check();
+      expect(status.fromBootstrap, isTrue);
+      expect(status.forced, isTrue);
+      expect(status.hasUpdate, isTrue);
+    },
+  );
+
+  test(
+    'invalid bundled bootstrap policy is rejected and network error surfaces',
+    () async {
+      final bundled = await signed(manifest(mandatory: true));
+      bundled['signed_payload'] = (bundled['signed_payload'] as String)
+          .replaceFirst('"mandatory":true', '"mandatory":false');
+      final offline = service(
+        api: apiNetworkError(),
+        bootstrap: () async => bundled,
+      );
+      await expectLater(offline.check(), throwsA(isA<ApiException>()));
     },
   );
 }

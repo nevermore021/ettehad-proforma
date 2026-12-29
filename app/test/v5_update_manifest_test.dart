@@ -250,4 +250,18 @@ void main() {
       expect(info.sha256, 'c' * 64);
     },
   );
+
+  test('bundled bootstrap policy is production-signed and valid', () async {
+    final raw = await File('assets/update/bootstrap_manifest.json')
+        .readAsString();
+    final map = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    final info = await UpdateManifestVerifier().verifyLatest(
+      map,
+      allowUnsigned: false,
+    );
+    expect(info.version, '4.4.0');
+    expect(info.effectiveVersionCode, 9);
+    expect(info.minSupportedBuild, 8);
+    expect(info.mandatory, isFalse);
+  });
 }
