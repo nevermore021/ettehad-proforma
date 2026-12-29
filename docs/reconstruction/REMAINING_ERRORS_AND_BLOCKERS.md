@@ -62,6 +62,12 @@ no cache (startup error "continue" remains), plus APK cert pre-check,
 backup/rollback, mandatory E2E, signing secret, WP-admin policy editing, and
 the AI/OCR/real-data gaps.
 
+V7 (4.3.0+8, commit `4db90aa`) CI `52532578484` (717/717), E2E `52532578617`
+(15/15, 34/34) and Release dry-run `52532583878` all succeeded. Offline cache
+for previously seen signed manifests is now implemented; the fresh-install
+offline case and the other open items remain. Evidence:
+`RELEASE_APPROVAL_V7.md`.
+
 ## 0.1 V5 iteration (4.1.0+6 / plugin 2.2.0) — historical, superseded by V6
 
 This iteration adds `payment_terms`, client-side TIFF file input, live

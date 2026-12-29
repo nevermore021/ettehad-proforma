@@ -321,3 +321,10 @@ on commit `7b5662d` (app 4.2.0+7, plugin 2.2.1): **success**.
   legacy acceptance keeps this E2E working. **This is not a mandatory-update
   E2E**: no signed forced manifest/download/install was exercised on the
   emulator. That remains open in `RELEASE_APPROVAL_V6.md`.
+
+### 8.4 V7 candidate 4.3.0+8 (offline signed-manifest cache)
+
+Run [`52532578617`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52532578617)
+on commit `4db90aa`: **success**; 15/15 assertion groups, 34/34 mock checks,
+plugin 2.2.1, PDF 588,100 bytes; artifact `18150516025`. Still debug/mocked
+upstream; not a mandatory-update E2E. See `RELEASE_APPROVAL_V7.md`.

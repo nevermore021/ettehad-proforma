@@ -211,3 +211,27 @@ GitHub Release، آپلود سایت یا استقرار production انجام �
 - ترتیب استقرار: تا نصب پلاگین 2.2.1 و مانیفست امضاشده، اپ release 4.2.0
   مانیفست بدون امضای فعلی production را رد می‌کند (صفحهٔ خطا/ادامه).
 - شکاف‌های AI/OCR/داده واقعی نسخه 4.1.0 باقی است.
+
+---
+
+# بررسی نامزد نسخه ۴٫۳٫۰ (build 8) — V7 (کش آفلاین مانیفست امضاشده)
+
+تاریخ: ۲۰۲۶-۱۲-۲۹. نامزد شاخه؛ **هیچ tag/Release/آپلود/استقرار production
+انجام نشد**. کد روی commit `4db90aa`؛ مستندات در commit بعدی.
+
+- **CI `52532578484`**: success؛ Flutter **717/717**؛ analyze 0 error (۲۶
+  warning/۱۹۴ info، جمع ۲۲۰)؛ backend lint و Android build سبز.
+- **E2E `52532578617`**: success؛ 15/15 assertion groups، 34/34 mock checks،
+  پلاگین 2.2.1، PDF **588,100 بایت**؛ artifact `18150516025`.
+- **Release dry-run `52532583878`**: success، `DRY_RUN=true TAG=`، self-test
+  امضاگر 19/19، بدون انتشار؛ artifact `18150696326`.
+- APK: 76,255,323 بایت، SHA-256
+  `7d4ac49b45b8eb6cfa1b04cc4d88333da80f234d13e55fb411889e2086ab229c`،
+  versionName 4.3.0/versionCode 8، arm64-v8a، گواهی production.
+- AAB: 60,417,604 بایت، SHA-256
+  `956e2d639ae29f9761e5f0b44257f3e829c6e952301389dc37c63fdec4f36984`.
+- تست‌های محلی: `v5_update_offline_cache_test` **4/4**؛ مجموع updater/RootGate
+  **77/77**؛ PHP 447+24+10 (بدون تغییر بک‌اند).
+- **تأییدنشده:** نصب تازه + اجرای کاملاً آفلاین بدون کش اولیه؛ پیش‌بررسی گواهی
+  APK؛ backup/rollback؛ E2E اجباری امضاشده/دستگاه فیزیکی؛ secret کلید امضا؛
+  ویرایش سیاست از پنل؛ شکاف‌های AI/OCR/دادهٔ واقعی.
