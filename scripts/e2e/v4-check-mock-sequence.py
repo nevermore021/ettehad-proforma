@@ -148,9 +148,12 @@ def main():
               entries[3].get("response_confidence") == 0.96
               and entries[3].get("response_needs_review") is False,
               f"{entries[3].get('response_confidence')}/{entries[3].get('response_needs_review')}")
-        check("primary called twice (1 failure + 1 clean), verifier called twice, fallback once",
+        expected_verifiers = 2 if args.alternate else 1
+        check(
+            "primary called twice (1 failure + 1 clean), "
+            f"verifier called {expected_verifiers}x, fallback once",
               sum(1 for e in entries if e.get("model") == args.primary) == 2
-              and sum(1 for e in entries if e.get("model") == args.verifier) == 2
+              and sum(1 for e in entries if e.get("model") == args.verifier) == expected_verifiers
               and sum(1 for e in entries if e.get("model") == args.fallback) == 1,
               str([(e.get("model"), e.get("scenario")) for e in entries]))
         check("verifier calls are identified as role_kind=verifier",
