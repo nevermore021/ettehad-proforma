@@ -1,10 +1,56 @@
-# Azin Proforma v4/v5 — remaining errors, gaps and blockers
+# Azin Proforma v4/v5/v6 — remaining errors, gaps and blockers
 
 Status: working register for the reconstruction branch. Final acceptance and
 exact evidence links are in `RELEASE_APPROVAL_V4.md`. Nothing in this file is
 waived silently; a blocker is not a pass.
 
-## 0. V5 iteration (4.1.0+6 / plugin 2.2.0) — open items, 2026-12-29
+## 0. V6 iteration (4.2.0+7 / plugin 2.2.1) — mandatory update progress, still open
+
+Implemented and unit/widget-tested on the candidate branch:
+
+- App verifies Ed25519-signed update manifests with the pinned production key;
+  release builds reject unsigned manifests by default, and only the signed
+  payload supplies version/URL/hash/policy. 10 Dart tests pass, including a
+  fixture signed by the real production private key and verified with the
+  pinned public key (`docs/update/MANDATORY_UPDATE_V6_STATUS.md`).
+- Startup `UpdateGate` before MainShell: non-dismissible full-screen mandatory
+  gate, startup check, 30-minute periodic + resume checks, speed display,
+  startup error screen, and mandatory invalid-artifact lock. 5 widget tests
+  pass; existing updater/RootGate tests remain green.
+- Backend 2.2.1 passes the signature envelope through unchanged and keeps
+  mandatory/min_supported_build policy; 10 PHP V5 update tests + 447 legacy
+  + 24 AI tests pass.
+- `publish-release.mjs` signs the manifest only after URL/parts/size are final,
+  verifies the signing key matches the pinned public key, and fails closed
+  without a key. Release workflow exposes `update_type`,
+  `minimum_supported_build`, `minimum_supported_version` inputs and runs the
+  signer self-test. Dry-run does not require the key.
+
+Still open (do not claim mandatory-update completion):
+
+1. Forced state is only in memory. Cold start offline can use the startup-error
+   "continue" path because no cached signed manifest is persisted; closing
+   this requires persisting the last verified manifest/policy and defining a
+   fail-closed offline policy.
+2. No on-device APK signing-certificate pre-check (Android installer still
+   enforces signature compatibility), no data backup/restore and no rollback.
+3. No separate APK encryption layer (security is HTTPS + signed manifest +
+   SHA-256 + APK signature).
+4. No mandatory/signed-manifest E2E on an emulator or physical device; the
+   existing E2E is debug-mode with a mocked, unsigned test manifest. Tests for
+   release signature enforcement are unit/widget tests, not a release APK run.
+5. `AZIN_MANIFEST_SIGNING_KEY` is not configured in GitHub Secrets; a real site
+   publish is intentionally fail-closed. Changing policy from the WP admin
+   panel is not implemented; policy changes require re-signing/re-publishing
+   the manifest with the release key.
+6. Rollout ordering matters: until plugin 2.2.1 and a signed manifest are live,
+   a release 4.2.0 app will reject the currently unsigned production manifest
+   and show the startup error/continue screen. Do not deploy the app ahead of
+   the signed server manifest.
+7. CI/E2E/release dry-run evidence for commit on this iteration must be
+   recorded in `RELEASE_APPROVAL_V6.md` once the pipelines complete.
+
+## 0.1 V5 iteration (4.1.0+6 / plugin 2.2.0) — historical, superseded by V6
 
 This iteration adds `payment_terms`, client-side TIFF file input, live
 model-discovery evidence, and admin-only connectivity test/model discovery +

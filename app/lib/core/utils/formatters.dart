@@ -148,6 +148,16 @@ String formatFileSize(int bytes) {
   return '${faDigits((bytes / 1024).toStringAsFixed(0))} KB';
 }
 
+/// Download speed label for the updater (KB/s or MB/s).
+String formatSpeed(int? bytesPerSecond) {
+  if (bytesPerSecond == null || bytesPerSecond <= 0) return '—';
+  final kb = bytesPerSecond / 1024;
+  if (kb < 1024) {
+    return '${faDigits(kb.toStringAsFixed(0))} کیلوبایت بر ثانیه';
+  }
+  return '${faDigits((kb / 1024).toStringAsFixed(1))} مگابایت بر ثانیه';
+}
+
 /// Converts a Gregorian date to Jalali (Solar Hijri).
 List<int> gregorianToJalali(DateTime date) {
   const gDaysInMonth = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];

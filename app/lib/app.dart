@@ -9,6 +9,7 @@ import 'core/theme/app_theme.dart';
 import 'features/auth/auth_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/update/update_gate.dart';
 
 class AzinApp extends StatelessWidget {
   const AzinApp({super.key});
@@ -88,7 +89,12 @@ class _RootGateState extends ConsumerState<RootGate> {
     } else if (state.user == null) {
       child = const AuthScreen(key: ValueKey('auth'));
     } else {
-      child = const MainShell(key: ValueKey('shell'));
+      // Mandatory/signed update checks run before the shell is built. Optional
+      // updates remain available through the in-app update sheet.
+      child = const UpdateGate(
+        key: ValueKey('update-gate'),
+        child: MainShell(key: ValueKey('shell')),
+      );
     }
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 380),

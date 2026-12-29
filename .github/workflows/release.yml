@@ -14,6 +14,18 @@ on:
         type: boolean
         required: false
         default: false
+      update_type:
+        description: 'Signed update policy for a real publish: optional or mandatory.'
+        required: false
+        default: 'optional'
+      minimum_supported_build:
+        description: 'Signed minimum supported versionCode (0 disables; use with mandatory).'
+        required: false
+        default: '2'
+      minimum_supported_version:
+        description: 'Signed human-readable minimum supported version.'
+        required: false
+        default: '1.0.0'
 
 permissions:
   contents: write
@@ -87,6 +99,17 @@ jobs:
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-fatal-infos --no-fatal-warnings
           flutter test --no-pub --reporter expanded
+      - name: Verify update manifest signer
+        env:
+          AZIN_MANIFEST_SIGNING_KEY: ${{ secrets.AZIN_MANIFEST_SIGNING_KEY }}
+        run: |
+          set -e
+          node scripts/update-manifest-sign.mjs --self-test
+          if [ -n "$AZIN_MANIFEST_SIGNING_KEY" ]; then
+            node scripts/update-manifest-sign.mjs --check-key
+          else
+            echo "::warning::AZIN_MANIFEST_SIGNING_KEY is not configured; a real site publish will fail closed."
+          fi
       - name: Build signed APK and AAB
         working-directory: app
         run: |
@@ -116,6 +139,10 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
           BUILD: ${{ steps.version.outputs.build }}
+          UPDATE_TYPE: ${{ github.event.inputs.update_type || 'optional' }}
+          MINIMUM_SUPPORTED_BUILD: ${{ github.event.inputs.minimum_supported_build || '2' }}
+          MINIMUM_SUPPORTED_VERSION: ${{ github.event.inputs.minimum_supported_version || '1.0.0' }}
+          AZIN_MANIFEST_SIGNING_KEY: ${{ secrets.AZIN_MANIFEST_SIGNING_KEY }}
         run: |
           set -e
           NOTES="docs/RELEASE_NOTES_${VERSION}.md"

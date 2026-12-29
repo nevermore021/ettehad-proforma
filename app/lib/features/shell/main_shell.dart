@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../catalog/catalog_screen.dart';
 import '../home/home_screen.dart';
 import '../invoices/invoices_screen.dart';
 import '../more/more_screen.dart';
 import '../scan/scan_sheet.dart';
-import '../update/update_sheet.dart';
 
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
@@ -30,27 +28,7 @@ class _MainShellState extends ConsumerState<MainShell> {
   /// through every tab in between.
   int? _targetIndex;
 
-  bool _autoCheckedUpdate = false;
   final PageController _pageController = PageController();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (!_autoCheckedUpdate) {
-        _autoCheckedUpdate = true;
-        ref.read(updateControllerProvider.notifier).check(silent: true).then((
-          _,
-        ) {
-          if (!mounted) return;
-          if (ref.read(updateControllerProvider).forced) {
-            showUpdateSheet(context, ref, lock: true);
-          }
-        });
-      }
-    });
-  }
 
   @override
   void dispose() {

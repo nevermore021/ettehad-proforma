@@ -2,6 +2,31 @@
 
 پروژه از [Semantic Versioning](https://semver.org/lang/fa/) پیروی می‌کند.
 
+## [4.2.0] — 2026-12-29 (build 7، `versionCode=7`، Release Candidate — هنوز منتشر/مستقر نشده)
+
+گام به‌روزرسانی اجباری/امن روی پایهٔ 4.1.0+6؛ **همچنان ناتمام** (جزئیات در
+[`update/MANDATORY_UPDATE_V6_STATUS.md`](update/MANDATORY_UPDATE_V6_STATUS.md)).
+گزارش: [`RELEASE_NOTES_4.2.0.md`](RELEASE_NOTES_4.2.0.md).
+
+### افزوده شد
+- تأیید امضای Ed25519 مانیفست با کلید pinned production در اپ؛ در release
+  مانیفست بدون امضا رد می‌شود. فقط payload امضاشده معتبر است؛ پوشش ناقص/امضای
+  غلط/دست‌کاری/الگوریتم نامعتبر رد می‌شود.
+- `UpdateGate` قبل از MainShell: گیت تمام‌صفحهٔ غیرقابل‌بستن برای آپدیت اجباری،
+  بررسی startup، دوره‌ای هر ۳۰ دقیقه و resume، صفحهٔ خطای startup با
+  retry/continue، قفل‌ماندن گیت با فایل نامعتبر.
+- نمایش سرعت دانلود (KB/s یا MB/s) در شیت و گیت.
+- انتشار: امضای مانیفست در `publish-release.mjs` با fail-closed در نبود کلید؛
+  سیاست `update_type`/`minimum_supported_build`/`minimum_supported_version`
+  داخل payload امضاشده و ورودی‌های workflow انتشار.
+- پلاگین 2.2.1: عبور بدون تغییر پوشش امضا در `/app/update`.
+- تست‌ها: `v5_update_manifest_test.dart` (10)، `v5_update_gate_test.dart` (5)،
+  `update_v5_run.php` (10)، fixture امضاشده با کلید production.
+
+### تحقق‌نیافته
+- ذخیرهٔ سیاست امضاشده برای آفلاین/بستن کامل اپ، پیش‌بررسی گواهی APK،
+  backup/rollback، E2E امولاتور سناریوی اجباری و secret کلید امضا.
+
 ## [4.1.0] — 2026-12-29 (build 6، `versionCode=6`، Release Candidate — هنوز منتشر/مستقر نشده)
 
 گام استخراج/AI روی پایهٔ 4.0.0+5؛ **به‌روزرسانی اجباری/امن کامل نشد**. گزارش:

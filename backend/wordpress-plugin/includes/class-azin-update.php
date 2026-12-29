@@ -205,6 +205,24 @@ class Azin_Update {
 
 		$mandatory = isset( $manifest['mandatory'] ) ? Azin_Util::to_bool( $manifest['mandatory'] ) : false;
 
+		// V5 signed manifest envelope: pass through byte-for-byte. The app
+		// verifies the Ed25519 signature over `signed_payload` and trusts only
+		// the values inside that payload; the normalized fields above remain
+		// for older clients. Never re-encode or trim a signed payload.
+		$signature_fields = array();
+		if (
+			isset( $manifest['signature'], $manifest['signature_algorithm'], $manifest['signed_payload'] ) &&
+			is_string( $manifest['signature'] ) && '' !== trim( $manifest['signature'] ) &&
+			is_string( $manifest['signature_algorithm'] ) && 'ed25519' === strtolower( trim( $manifest['signature_algorithm'] ) ) &&
+			is_string( $manifest['signed_payload'] ) && '' !== trim( $manifest['signed_payload'] )
+		) {
+			$signature_fields = array(
+				'signature'           => $manifest['signature'],
+				'signature_algorithm' => 'ed25519',
+				'signed_payload'      => $manifest['signed_payload'],
+			);
+		}
+
 		return array(
 			// v1 contract fields (kept for backward compatibility).
 			'version'             => isset( $manifest['version'] ) && is_scalar( $manifest['version'] ) ? (string) $manifest['version'] : '',
@@ -228,7 +246,7 @@ class Azin_Update {
 			'release_date'                    => $published_at,
 			'supported_platform'              => $platform,
 			'download_enabled'                => (bool) $download_enabled,
-		);
+		) + $signature_fields;
 	}
 
 	/**

@@ -313,6 +313,7 @@ class _UpdateSheetState extends ConsumerState<_UpdateSheet> {
                               child: Text(
                                 ui.total > 0
                                     ? '${formatBytes(ui.received)} از ${formatBytes(ui.total)} • ${faDigits((ui.received / (1024 * 1024)).toStringAsFixed(1))} مگابایت دریافت شد'
+                                          '${ui.bytesPerSecond > 0 ? ' • ${formatSpeed(ui.bytesPerSecond)}' : ''}'
                                     : 'در حال اتصال به سرور دانلود…',
                                 style: Theme.of(context).textTheme.labelSmall
                                     ?.copyWith(

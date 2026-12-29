@@ -23,6 +23,12 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { reconcileGitHubReleaseAssets } from './lib/github_release_assets.mjs';
 import { verifyReleaseSignature } from './verify_release_signature.mjs';
+import {
+  MANIFEST_PUBLIC_KEY,
+  derivePublicKeyBase64,
+  loadSigningKey,
+  signManifest,
+} from './update-manifest-sign.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = (process.env.AZIN_BASE_URL || 'https://mohsenfathiai.ir').replace(/\/+$/, '');
@@ -55,6 +61,33 @@ const AAB = opts.aab ? path.resolve(opts.aab) : '';
 const NOTES = opts.notes ? path.resolve(opts.notes) : path.join(ROOT, 'docs', 'CHANGELOG.md');
 const SKIP_SITE = !!opts['skip-site'];
 const DO_GITHUB = !!opts.github || process.env.PUBLISH_GITHUB === '1';
+// Server-side mandatory-update policy. These values are put INSIDE the signed
+// manifest, so they can only be changed by someone holding the release signing
+// key; the app derives force/mandatory from the verified payload.
+const UPDATE_TYPE = String(
+  opts['update-type'] || process.env.UPDATE_TYPE || 'optional',
+).toLowerCase();
+if (!['optional', 'mandatory'].includes(UPDATE_TYPE)) {
+  fail(`UPDATE_TYPE must be "optional" or "mandatory"; got "${UPDATE_TYPE}"`);
+}
+const UPDATE_MANDATORY =
+  UPDATE_TYPE === 'mandatory' ||
+  ['1', 'true', 'yes'].includes(
+    String(process.env.UPDATE_MANDATORY || '').toLowerCase(),
+  );
+const MIN_SUPPORTED_BUILD = Number(
+  opts['min-supported-build'] || process.env.MINIMUM_SUPPORTED_BUILD || 2,
+);
+const MIN_SUPPORTED_VERSION =
+  opts['minimum-supported-version'] ||
+  process.env.MINIMUM_SUPPORTED_VERSION ||
+  '1.0.0';
+if (!Number.isInteger(MIN_SUPPORTED_BUILD) || MIN_SUPPORTED_BUILD < 0) {
+  fail(`MINIMUM_SUPPORTED_BUILD must be a non-negative integer; got "${MIN_SUPPORTED_BUILD}"`);
+}
+if (!/^\d+\.\d+\.\d+([-.+][0-9A-Za-z.-]+)?$/.test(MIN_SUPPORTED_VERSION)) {
+  fail(`MINIMUM_SUPPORTED_VERSION must look like a semantic version; got "${MIN_SUPPORTED_VERSION}"`);
+}
 
 function fail(message) {
   console.error(`ERROR: ${message}`);
@@ -83,6 +116,22 @@ function loadSecrets() {
 const secrets = loadSecrets();
 if (!SKIP_SITE && !secrets.wpcc_key) fail('WPCC_KEY is required (env or secrets file).');
 if (DO_GITHUB && !secrets.github_token) fail('GITHUB_TOKEN is required for --github.');
+// Refuse to upload anything before validating that the Ed25519 signing key
+// exists and matches the public key pinned in the app. The private key is
+// external (env/secret or local external path) and never enters the repo.
+if (!SKIP_SITE) {
+  try {
+    const key = loadSigningKey({ env: process.env });
+    const derived = derivePublicKeyBase64(key);
+    if (derived !== MANIFEST_PUBLIC_KEY) {
+      fail('manifest signing key does not match the public key pinned in the app');
+    }
+  } catch (error) {
+    fail(
+      `signed update manifest requires AZIN_MANIFEST_SIGNING_KEY: ${error.message}`,
+    );
+  }
+}
 if (!fs.existsSync(APK)) fail(`APK not found: ${APK}`);
 if (AAB && !fs.existsSync(AAB)) fail(`AAB not found: ${AAB}`);
 
@@ -251,16 +300,16 @@ async function main() {
     // legacy v1 aliases below for older clients).
     version_code: BUILD,
     build_number: BUILD,
-    minimum_supported_version: '1.0.0',
-    min_supported_build: 2,
+    minimum_supported_version: MIN_SUPPORTED_VERSION,
+    min_supported_build: MIN_SUPPORTED_BUILD,
     release_notes: changelog.join('\n'),
     release_date: publishedAt.slice(0, 10),
-    update_type: 'optional',
+    update_type: UPDATE_MANDATORY ? 'mandatory' : UPDATE_TYPE,
     supported_platform: 'android',
     download_enabled: true,
     published_at: publishedAt,
     changelog,
-    mandatory: false,
+    mandatory: UPDATE_MANDATORY,
     size: apkBytes.length,
     apk_size: apkBytes.length,
     sha256: apkSha,
@@ -268,6 +317,12 @@ async function main() {
     apk_download_url: '',
     apk_parts: [],
     release_url: `https://github.com/${REPO}/releases/tag/${TAG}`,
+    // Additive contract aliases (also covered by the signature).
+    latest_version: VERSION,
+    file_size: apkBytes.length,
+    platform: 'android',
+    update_channel: 'stable',
+    minimum_supported_version_code: MIN_SUPPORTED_BUILD,
   };
   let downloadPageUrl = '';
   let sitePartUrls = [];
@@ -295,6 +350,19 @@ async function main() {
       manifest.apk_url = '';
     }
 
+    // Sign only after every URL/size/part is final. The app trusts only the
+    // signed payload; if this step is skipped the publish must fail (never
+    // upload an unsigned production manifest).
+    const signedManifest = signManifest(manifest, { env: process.env });
+    Object.assign(manifest, signedManifest);
+    if (
+      signedManifest.signature_algorithm !== 'ed25519' ||
+      !signedManifest.signed_payload ||
+      !signedManifest.signature
+    ) {
+      fail('signing the update manifest did not produce a complete envelope');
+    }
+
     // WPCC's file/save only edits existing files; upload works for new files.
     const updateUpload = await writeTextFile(
       'wp-content/uploads/azin-proforma',
@@ -311,6 +379,13 @@ async function main() {
     const curJson = await curRes.json();
     if (oldJson?.latest?.build_number !== BUILD || oldJson.update_available !== true) {
       fail(`Live update endpoint did not offer build ${BUILD}: ${JSON.stringify(oldJson).slice(0, 300)}`);
+    }
+    if (
+      oldJson?.latest?.signature_algorithm !== 'ed25519' ||
+      !oldJson?.latest?.signed_payload ||
+      !oldJson?.latest?.signature
+    ) {
+      fail('Live update endpoint did not expose the signed manifest envelope');
     }
     if (curJson?.update_available === true) {
       fail(`Current build ${BUILD} is unexpectedly offered an update: ${JSON.stringify(curJson).slice(0, 300)}`);

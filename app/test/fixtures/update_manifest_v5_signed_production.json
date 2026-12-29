@@ -1,0 +1,32 @@
+{
+  "version": "4.2.0",
+  "version_code": 7,
+  "build_number": 7,
+  "minimum_supported_version": "1.0.0",
+  "min_supported_build": 2,
+  "minimum_supported_version_code": 2,
+  "release_notes": "signed fixture for production key verification",
+  "release_date": "2026-12-29",
+  "update_type": "optional",
+  "supported_platform": "android",
+  "download_enabled": true,
+  "published_at": "2026-12-29T12:00:00.000Z",
+  "changelog": [
+    "signed fixture"
+  ],
+  "mandatory": false,
+  "size": 24500000,
+  "apk_size": 24500000,
+  "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "apk_url": "https://example.test/azin-proforma-4.2.0.apk",
+  "apk_download_url": "https://example.test/azin-proforma-4.2.0.apk",
+  "apk_parts": [],
+  "release_url": "https://example.test/release",
+  "latest_version": "4.2.0",
+  "file_size": 24500000,
+  "platform": "android",
+  "update_channel": "stable",
+  "signature": "2ADaiglnUtnmXTs1GsUwlKwkDmM5ijFfBwggfpFl0PRkJzaVrtHZigJwTyJ1KqYOtt3jaA3MiaeW2sQFUHClAg==",
+  "signature_algorithm": "ed25519",
+  "signed_payload": "{\"apk_download_url\":\"https://example.test/azin-proforma-4.2.0.apk\",\"apk_parts\":[],\"apk_size\":24500000,\"apk_url\":\"https://example.test/azin-proforma-4.2.0.apk\",\"build_number\":7,\"changelog\":[\"signed fixture\"],\"download_enabled\":true,\"file_size\":24500000,\"latest_version\":\"4.2.0\",\"mandatory\":false,\"min_supported_build\":2,\"minimum_supported_version\":\"1.0.0\",\"minimum_supported_version_code\":2,\"platform\":\"android\",\"published_at\":\"2026-12-29T12:00:00.000Z\",\"release_date\":\"2026-12-29\",\"release_notes\":\"signed fixture for production key verification\",\"release_url\":\"https://example.test/release\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"size\":24500000,\"supported_platform\":\"android\",\"update_channel\":\"stable\",\"update_type\":\"optional\",\"version\":\"4.2.0\",\"version_code\":7}"
+}

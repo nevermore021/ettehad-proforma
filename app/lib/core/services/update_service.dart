@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
@@ -11,13 +12,18 @@ import 'package:path_provider/path_provider.dart';
 
 import '../api/api_client.dart';
 import '../models/models.dart';
+import 'update_exception.dart';
+import 'update_manifest_verifier.dart';
 
-class UpdateException implements Exception {
-  UpdateException(this.message);
-  final String message;
-  @override
-  String toString() => message;
-}
+export 'update_exception.dart';
+
+/// Signatures are mandatory in release builds. Debug builds (and tests) may
+/// still consume legacy unsigned manifests unless overridden. Builds can force
+/// the secure path with `--dart-define=AZIN_UPDATE_REQUIRE_SIGNATURE=true`.
+const bool _kRequireSignedUpdateByDefault = bool.fromEnvironment(
+  'AZIN_UPDATE_REQUIRE_SIGNATURE',
+  defaultValue: kReleaseMode,
+);
 
 class AppVersionInfo {
   const AppVersionInfo({required this.version, required this.buildNumber});
@@ -56,17 +62,24 @@ class UpdateService {
     Future<AppVersionInfo> Function()? versionProvider,
     Future<Directory> Function()? directoryProvider,
     Future<OpenResult> Function(String path)? opener,
+    UpdateManifestVerifier? manifestVerifier,
+    bool? allowUnsignedManifest,
   }) : _api = api,
        _http = httpClient ?? http.Client(),
        _versionProvider = versionProvider ?? _readPackageVersion,
        _directoryProvider = directoryProvider ?? _defaultDirectory,
-       _opener = opener ?? ((path) => OpenFilex.open(path));
+       _opener = opener ?? ((path) => OpenFilex.open(path)),
+       _manifestVerifier = manifestVerifier ?? UpdateManifestVerifier(),
+       _allowUnsignedManifest =
+           allowUnsignedManifest ?? !_kRequireSignedUpdateByDefault;
 
   final AzinApi _api;
   final http.Client _http;
   final Future<AppVersionInfo> Function() _versionProvider;
   final Future<Directory> Function() _directoryProvider;
   final Future<OpenResult> Function(String path) _opener;
+  final UpdateManifestVerifier _manifestVerifier;
+  final bool _allowUnsignedManifest;
 
   /// Monotonic cancellation epoch. Each download captures the epoch at start
   /// and stops when [cancel] advances it, so a cancellation stays effective
@@ -102,9 +115,18 @@ class UpdateService {
       },
     );
     final latestRaw = json['latest'];
-    final UpdateInfo? latest = latestRaw is Map
-        ? UpdateInfo.fromJson(Map<String, dynamic>.from(latestRaw))
-        : null;
+    final UpdateInfo? latest;
+    if (latestRaw is Map) {
+      // Signed manifests: only the signed payload is trusted. In debug/test
+      // builds unsigned legacy manifests are still accepted by default; in
+      // release builds a missing/invalid signature throws UpdateException.
+      latest = await _manifestVerifier.verifyLatest(
+        Map<String, dynamic>.from(latestRaw),
+        allowUnsigned: _allowUnsignedManifest,
+      );
+    } else {
+      latest = null;
+    }
     final offer =
         latest != null &&
         UpdateLogic.canOffer(latest, current.buildNumber, 'android');
@@ -397,6 +419,7 @@ class UpdateUiState {
     this.installing = false,
     this.received = 0,
     this.total = 0,
+    this.bytesPerSecond = 0,
     this.readyPath,
     this.error,
     this.dismissed = false,
@@ -409,6 +432,9 @@ class UpdateUiState {
   final bool installing;
   final int received;
   final int total;
+
+  /// Smoothed download speed estimate from the current download attempt.
+  final int bytesPerSecond;
   final String? readyPath;
   final String? error;
   final bool dismissed;
@@ -430,6 +456,7 @@ class UpdateUiState {
     bool? installing,
     int? received,
     int? total,
+    int? bytesPerSecond,
     String? readyPath,
     bool clearReadyPath = false,
     String? error,
@@ -443,6 +470,7 @@ class UpdateUiState {
     installing: installing ?? this.installing,
     received: received ?? this.received,
     total: total ?? this.total,
+    bytesPerSecond: bytesPerSecond ?? this.bytesPerSecond,
     readyPath: clearReadyPath ? null : (readyPath ?? this.readyPath),
     error: clearError ? null : (error ?? this.error),
     dismissed: dismissed ?? this.dismissed,
@@ -545,9 +573,11 @@ class UpdateController extends StateNotifier<UpdateUiState> {
       verifying: false,
       received: 0,
       total: info.size,
+      bytesPerSecond: 0,
       clearError: true,
       clearReadyPath: true,
     );
+    final watch = Stopwatch()..start();
     try {
       final file = await service.downloadUpdate(
         info,
@@ -558,6 +588,7 @@ class UpdateController extends StateNotifier<UpdateUiState> {
             verifying: false,
             received: received,
             total: total,
+            bytesPerSecond: _estimateSpeed(received, watch),
           );
         },
         onVerifying: () {
@@ -572,27 +603,39 @@ class UpdateController extends StateNotifier<UpdateUiState> {
         readyPath: file.path,
         received: file.lengthSync(),
         total: info.size > 0 ? info.size : file.lengthSync(),
+        bytesPerSecond: 0,
       );
       await _install();
     } on UpdateException catch (error) {
       state = state.copyWith(
         downloading: false,
         verifying: false,
+        bytesPerSecond: 0,
         error: error.message,
       );
     } on ApiException catch (error) {
       state = state.copyWith(
         downloading: false,
         verifying: false,
+        bytesPerSecond: 0,
         error: error.message,
       );
     } catch (_) {
       state = state.copyWith(
         downloading: false,
         verifying: false,
+        bytesPerSecond: 0,
         error: 'دانلود به‌روزرسانی انجام نشد؛ لطفاً دوباره تلاش کنید.',
       );
+    } finally {
+      watch.stop();
     }
+  }
+
+  static int _estimateSpeed(int received, Stopwatch watch) {
+    final elapsedMs = watch.elapsedMilliseconds;
+    if (received <= 0 || elapsedMs < 250) return 0;
+    return (received * 1000 / elapsedMs).round();
   }
 
   Future<void> _install() async {
@@ -625,6 +668,7 @@ class UpdateController extends StateNotifier<UpdateUiState> {
     state = state.copyWith(
       downloading: false,
       verifying: false,
+      bytesPerSecond: 0,
       error:
           'دانلود به‌روزرسانی لغو شد؛ بخش دانلودشده برای ادامه نگه داشته شد.',
     );
