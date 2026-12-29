@@ -806,7 +806,12 @@ void main() {
       kScanE2eCustomerName,
       reason: 'scan customer name should be prefilled in the editor',
     );
-    expect(_fieldText(tester, 'editor-customer-phone'), kScanE2eCustomerPhone);
+    // The editor displays the phone with Persian digits (faDigits); normalize
+    // before comparing with the canonical Latin E.164-style fixture value.
+    expect(
+      normalizeDigits(_fieldText(tester, 'editor-customer-phone')),
+      kScanE2eCustomerPhone,
+    );
     expect(
       _fieldText(tester, 'editor-number'),
       kScanE2eInvoiceNumber,
