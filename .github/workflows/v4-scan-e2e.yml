@@ -17,12 +17,26 @@ name: V4 Scan E2E
 # pointed at the loopback mock with a dummy bearer key), and no release is
 # built/published.
 #
-# Trigger (workflow_dispatch only; the workflow file must exist on the ref):
+# Trigger (push on the feature branch for relevant paths, or manual dispatch):
+# GitHub only allows manual dispatch of a workflow that also exists on the
+# default branch, so the scoped feature-branch push trigger is the bootstrap.
+# The workflow remains limited to the feature branch and never runs on main.
 #   gh workflow run "V4 Scan E2E" --ref feature/v4-scan-reconstruction
 #   gh workflow run "V4 Scan E2E" --ref feature/v4-scan-reconstruction -f include_alternate_model=false
 # or Actions -> "V4 Scan E2E" -> Run workflow -> select the branch.
 
 on:
+  push:
+    branches: [feature/v4-scan-reconstruction]
+    paths:
+      - 'app/lib/**'
+      - 'app/integration_test/**'
+      - 'app/test/v4_*'
+      - 'backend/wordpress-plugin/**'
+      - 'scripts/e2e/android_scan_e2e.sh'
+      - 'scripts/e2e/azin-e2e-mock-ai.php'
+      - 'scripts/e2e/v4-*'
+      - '.github/workflows/v4-scan-e2e.yml'
   workflow_dispatch:
     inputs:
       include_alternate_model:
@@ -70,9 +84,10 @@ jobs:
                   data = yaml.safe_load(handle)
               assert isinstance(data, dict) and "jobs" in data and "scan-e2e" in data["jobs"]
               triggers = data.get("on", data.get(True))
-              assert isinstance(triggers, dict) and list(triggers.keys()) == ["workflow_dispatch"], triggers
-              assert "push" not in triggers and "pull_request" not in triggers
-              print("workflow YAML parsed; dispatch-only; jobs:", ", ".join(data["jobs"]))
+              assert isinstance(triggers, dict) and set(triggers.keys()) == {"workflow_dispatch", "push"}, triggers
+              assert "pull_request" not in triggers and "schedule" not in triggers
+              assert triggers["push"]["branches"] == ["feature/v4-scan-reconstruction"], triggers
+              print("workflow YAML parsed; feature-branch push + dispatch only; jobs:", ", ".join(data["jobs"]))
           PY
 
       - uses: actions/setup-java@v4

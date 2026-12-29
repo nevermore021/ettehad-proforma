@@ -46,7 +46,7 @@ release is built, published or deployed.
 
 | File | Purpose |
 |---|---|
-| `.github/workflows/v4-scan-e2e.yml` | Dispatch-only workflow: validates syntax, boots local WP/MySQL, installs the real plugin + CI-only OTP mu-plugin + mock, configures `azin_settings` for the loopback mock, runs the emulator E2E via `reactivecircus/android-emulator-runner@v2`, collects mock/WP logs, uploads evidence. |
+| `.github/workflows/v4-scan-e2e.yml` | Feature-branch push + manual-dispatch workflow: validates syntax, boots local WP/MySQL, installs the real plugin + CI-only OTP mu-plugin + mock, configures `azin_settings` for the loopback mock, runs the emulator E2E via `reactivecircus/android-emulator-runner@v2`, collects mock/WP logs, uploads evidence. |
 | `scripts/e2e/android_scan_e2e.sh` | Runs inside the emulator-runner: `adb reverse`, preflight health checks, background `adb screencap` evidence loop, `flutter pub get`, `flutter test integration_test/scan_e2e_test.dart -d emulator-5554` with dart-defines, logcat/package/mock-log collection, and the mock-sequence assertion. |
 | `scripts/e2e/azin-e2e-mock-ai.php` | Deterministic mock OpenAI-compatible upstream (PHP built-in-server router). Scripts primary 500 → fallback → verifier-agreed, clean primary (no verifier), and alternate-model (verifier) paths. Writes `/tmp/azin-e2e-mock-requests.log` (JSONL) and state. |
 | `scripts/e2e/v4-check-mock-sequence.py` | Host-side assertion of the real gateway's upstream call sequence from the mock JSONL log (models/statuses/roles, image forwarded, no OCR text, no OpenCode headers, token budget, content hashes). |
@@ -156,10 +156,13 @@ the primary it checks.
     * oldest entry: still shows fallback model `glm-5.4`,
       `استفاده از مدل جایگزین` and verification agreed.
 
-## 5. Trigger (dispatch-only)
+## 5. Trigger (feature-branch push or dispatch)
 
-The workflow is `workflow_dispatch` only (no `push`/`pull_request` trigger).
-The workflow file must exist on the ref being dispatched.
+GitHub only allows `workflow_dispatch` for a workflow that also exists on the
+default branch. This workflow is intentionally not on `main`, so it has a
+**scoped push trigger** limited to `feature/v4-scan-reconstruction` and the
+relevant app/backend/e2e/workflow paths; it also has `workflow_dispatch` for
+manual runs once it exists on the default branch in a future approved PR.
 
 ```bash
 gh workflow run "V4 Scan E2E" --ref feature/v4-scan-reconstruction
@@ -193,7 +196,7 @@ static/unit-level checks only.
 
 | Check | Command | Result |
 |---|---|---|
-| Workflow YAML | `python -c "import yaml; ..."` on `.github/workflows/v4-scan-e2e.yml` | Parsed; single job `scan-e2e`; only trigger `workflow_dispatch`; input `include_alternate_model` |
+| Workflow YAML | `python -c "import yaml; ..."` on `.github/workflows/v4-scan-e2e.yml` | Parsed; single job `scan-e2e`; triggers: scoped feature-branch push + `workflow_dispatch`; input `include_alternate_model` |
 | Shell syntax | `bash -n scripts/e2e/android_scan_e2e.sh` (Git Bash) | exit 0 |
 | Python syntax | `python -m py_compile scripts/e2e/v4-check-mock-sequence.py` | exit 0 |
 | PHP lint | `php.exe -l scripts/e2e/azin-e2e-mock-ai.php` and the five gateway/auth/invoice/config PHP files | all `No syntax errors detected` |
@@ -278,5 +281,5 @@ Dart types/imports have **not** been verified by the analyzer locally; the
 first compile check will be the CI job. The test uses only public app APIs and
 UI keys that were cross-checked against the landed sources (see §6), and the
 fixture/string checks passed, so remaining risk is compile/type-level only.
-If CI reports an analyzer/compile error, fix the test and re-dispatch — the
-workflow remains dispatch-only.
+If CI reports an analyzer/compile error, fix the test and push the fix — the
+scoped feature-branch push reruns the workflow.
