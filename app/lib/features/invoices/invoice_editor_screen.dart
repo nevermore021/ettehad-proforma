@@ -13,14 +13,25 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../reports/report_issue_sheet.dart';
+import '../scan/scan_ui_utils.dart';
 import 'catalog_picker.dart';
 import 'invoice_preview_screen.dart';
 
 class InvoiceEditorScreen extends ConsumerStatefulWidget {
-  const InvoiceEditorScreen({super.key, this.initialDraft, this.extraction});
+  const InvoiceEditorScreen({
+    super.key,
+    this.initialDraft,
+    this.extraction,
+    this.historyEntryId,
+  });
 
   final InvoiceDraft? initialDraft;
   final ExtractionResult? extraction;
+
+  /// When this editor was opened from a scan attempt, every saved draft/issued
+  /// invoice is appended as a user-edit snapshot on that history entry. The
+  /// stored model output is never overwritten; only an edit snapshot is added.
+  final String? historyEntryId;
 
   @override
   ConsumerState<InvoiceEditorScreen> createState() =>
@@ -201,10 +212,166 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
     return true;
   }
 
+  /// List of verifier-mismatch field labels, if the extraction carries a
+  /// verification status that requires review.
+  bool _verificationNeedsAttention() {
+    final status = (widget.extraction?.verification?['status'] ?? '')
+        .toString()
+        .trim();
+    return const {'disagreed', 'unavailable', 'agreed_empty'}.contains(status);
+  }
+
+  /// Explicit confirmation gate before final issuance.
+  ///
+  /// Saving a draft is always allowed so the user can come back later, but an
+  /// issued invoice may only be created after the user explicitly confirms
+  /// that unverified rows / verifier mismatches were reviewed. Cancelling the
+  /// dialog ("بازگشت و اصلاح") leaves the editor untouched.
+  Future<bool> _confirmUnverifiedIssuance() async {
+    final reviewItems = _draft.items
+        .where((item) => item.needsReview)
+        .toList(growable: false);
+    final verificationMismatch = _verificationNeedsAttention();
+    if (reviewItems.isEmpty && !verificationMismatch) return true;
+    final extraction = widget.extraction;
+    final status = (extraction?.verification?['status'] ?? '')
+        .toString()
+        .trim();
+    final mismatchFields = (extraction?.verificationMismatches ?? const [])
+        .map((m) => scanMismatchFieldLabel((m['field'] ?? '').toString()))
+        .where((label) => label.trim().isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const Key('editor-issue-gate-dialog'),
+        title: const Text('برخی اطلاعات هنوز تأیید نشده‌اند'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (reviewItems.isNotEmpty) ...[
+                Text(
+                  '${faDigits(reviewItems.length)} قلم هنوز علامت «نیازمند بازبینی» دارند و ممکن است شرح، تعداد یا قیمت آن‌ها نادرست باشد:',
+                  style: Theme.of(
+                    dialogContext,
+                  ).textTheme.bodyMedium?.copyWith(height: 1.8),
+                ),
+                const SizedBox(height: 6),
+                for (final item in reviewItems.take(5))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      '• ${item.description.trim().isEmpty ? 'کالای بدون شرح' : item.description.trim()}'
+                      ' — ${faDigits(item.quantity)} ${item.unit} × ${formatNumber(item.unitPrice)} تومان',
+                      style: Theme.of(dialogContext).textTheme.bodySmall
+                          ?.copyWith(
+                            color: AppColors.warning,
+                            fontSize: 11,
+                            height: 1.7,
+                          ),
+                    ),
+                  ),
+                if (reviewItems.length > 5)
+                  Text(
+                    'و ${faDigits(reviewItems.length - 5)} قلم دیگر…',
+                    style: Theme.of(dialogContext).textTheme.labelSmall
+                        ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
+                  ),
+                const SizedBox(height: 8),
+              ],
+              if (verificationMismatch) ...[
+                Text(
+                  status == 'disagreed'
+                      ? 'نتیجه با مدل بازبین اختلاف دارد (خروجی مدل اصلی حفظ شده و به‌صورت خودکار جایگزین نشده است).'
+                      : status == 'unavailable'
+                      ? 'مدل بازبین در دسترس نبود؛ خروجی مدل اصلی تأیید مستقل نشده است.'
+                      : 'مدل بازبین روی خروجی خالی توافق کرده است؛ اطلاعات باید دستی بررسی شوند.',
+                  style: Theme.of(
+                    dialogContext,
+                  ).textTheme.bodyMedium?.copyWith(height: 1.8),
+                ),
+                if (mismatchFields.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'فیلدهای اختلافی: ${mismatchFields.join('، ')}',
+                    style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
+                      color: AppColors.warning,
+                      fontSize: 11,
+                      height: 1.7,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+              ],
+              Text(
+                'صدور نهایی با اطلاعات تأییدنشده ممکن است پیش‌فاکتور نادرستی ایجاد کند. پیشنهاد می‌شود «بازگشت و اصلاح» را انتخاب کنید و اقلام را در ویرایشگر بررسی کنید. ادامه فقط با انتخاب صریح «تأیید و صدور» انجام می‌شود.',
+                style: Theme.of(
+                  dialogContext,
+                ).textTheme.bodySmall?.copyWith(height: 1.8),
+              ),
+            ],
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        actions: [
+          TextButton(
+            key: const Key('editor-issue-gate-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(
+              'بازگشت و اصلاح',
+              style: TextStyle(color: AppColors.textMid),
+            ),
+          ),
+          FilledButton(
+            key: const Key('editor-issue-gate-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(92, 44),
+              backgroundColor: AppColors.warning,
+              foregroundColor: const Color(0xFF1A1305),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: const Text('تأیید و صدور'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// Appends the saved draft as a user-edit snapshot on the originating scan
+  /// history entry, when this editor was opened from a scan. Failures here
+  /// never turn a successful invoice save into an error.
+  Future<void> _recordUserEdit(InvoiceDraft draft, {int? invoiceId}) async {
+    final entryId = widget.historyEntryId;
+    if (entryId == null || entryId.trim().isEmpty) return;
+    try {
+      await ref
+          .read(scanHistoryStoreProvider)
+          .appendUserEdit(
+            entryId,
+            draft: draft.toPayload(),
+            invoiceId: invoiceId,
+          );
+    } catch (_) {
+      // History snapshots are best-effort; the invoice save already succeeded.
+    }
+  }
+
   Future<void> _save({required bool issue}) async {
     FocusScope.of(context).unfocus();
     if (_busy) return;
     if (!_validate()) return;
+    if (issue) {
+      final confirmed = await _confirmUnverifiedIssuance();
+      if (!confirmed || !mounted) return;
+    }
+    final draft = _currentDraft(issue ? 'issued' : 'draft');
     setState(() {
       if (issue) {
         _issuing = true;
@@ -214,9 +381,8 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
     });
     final controller = ref.read(appControllerProvider.notifier);
     try {
-      final saved = await controller.saveInvoice(
-        _currentDraft(issue ? 'issued' : 'draft'),
-      );
+      final saved = await controller.saveInvoice(draft);
+      await _recordUserEdit(draft, invoiceId: saved.id);
       if (!mounted) return;
       setState(() {
         _draft = InvoiceDraft.fromInvoice(saved);
@@ -279,6 +445,8 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
       );
     } on InvoiceQueuedOffline catch (queued) {
       // Saved on the device; it will be sent automatically on reconnect.
+      if (!mounted) return;
+      await _recordUserEdit(draft);
       if (!mounted) return;
       setState(() {
         _savingDraft = false;
@@ -1390,6 +1558,7 @@ class _ItemEditorSheet extends StatefulWidget {
 
 class _ItemEditorSheetState extends State<_ItemEditorSheet> {
   late final TextEditingController _descCtrl;
+  late final TextEditingController _codeCtrl;
   late final TextEditingController _sizeCtrl;
   late final TextEditingController _specCtrl;
   late final TextEditingController _qtyCtrl;
@@ -1397,12 +1566,15 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
   late final TextEditingController _priceCtrl;
   late final TextEditingController _noteCtrl;
   String? _error;
+  String _initialDescTrimmed = '';
 
   @override
   void initState() {
     super.initState();
     final item = widget.initial;
     _descCtrl = TextEditingController(text: item?.description ?? '');
+    _initialDescTrimmed = (item?.description ?? '').trim();
+    _codeCtrl = TextEditingController(text: item?.productCode ?? '');
     _sizeCtrl = TextEditingController(text: item?.size ?? '');
     _specCtrl = TextEditingController(text: item?.spec ?? '');
     _qtyCtrl = TextEditingController(
@@ -1420,6 +1592,7 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
   @override
   void dispose() {
     _descCtrl.dispose();
+    _codeCtrl.dispose();
     _sizeCtrl.dispose();
     _specCtrl.dispose();
     _qtyCtrl.dispose();
@@ -1449,23 +1622,35 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
       return;
     }
     final initial = widget.initial;
+    // Preserve every existing field of the item (rawName, confidence, page,
+    // row, bbox, row-level discount/tax, catalog/brand identity, …) through
+    // copyWith. Manually constructing an InvoiceItem here used to silently
+    // drop fields that the editor did not know about.
+    final base =
+        initial ??
+        const InvoiceItem(description: '', unitPrice: 0, unit: 'عدد');
+    // The review flag is cleared only by an explicit correction of the
+    // description or unit price (the fields the warning is about). Editing
+    // size/spec/note/code/unit alone keeps the original flag; an unpriced row
+    // always stays flagged for review.
+    final correctedDescription =
+        initial != null && description != _initialDescTrimmed;
+    final correctedPrice = initial != null && price != initial.unitPrice;
     final review =
         price <= 0 ||
         ((initial?.needsReview ?? false) &&
-            initial?.unitPrice == price &&
-            initial?.description == description);
+            !correctedDescription &&
+            !correctedPrice);
     Navigator.of(context).pop(
-      InvoiceItem(
+      base.copyWith(
         description: description,
+        productCode: _codeCtrl.text.trim(),
         size: _sizeCtrl.text.trim(),
         spec: _specCtrl.text.trim(),
         quantity: qty,
         unit: _unitCtrl.text.trim().isEmpty ? 'عدد' : _unitCtrl.text.trim(),
         unitPrice: price,
-        catalogId: initial?.catalogId ?? '',
         note: _noteCtrl.text.trim(),
-        brandId: initial?.brandId ?? '',
-        brandName: initial?.brandName ?? '',
         needsReview: review,
       ),
     );
@@ -1514,6 +1699,17 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                   color: AppColors.info,
                 ),
               ),
+            if ((widget.initial?.rawName ?? '').trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InfoBanner(
+                  key: const Key('item-raw-name'),
+                  message:
+                      'متن خام مدل: ${widget.initial!.rawName.trim()} — برای مقایسه نمایش داده می‌شود؛ با ذخیره، شرح انتخابی شما ثبت می‌شود.',
+                  icon: Icons.text_snippet_outlined,
+                  color: AppColors.info,
+                ),
+              ),
             TextField(
               key: const Key('item-description'),
               controller: _descCtrl,
@@ -1522,6 +1718,21 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
                 hintText: 'مثلاً زانویی ۹۰ درجه',
               ),
               onChanged: (_) => setState(() => _error = null),
+            ),
+            const SizedBox(height: 9),
+            TextField(
+              key: const Key('item-code'),
+              controller: _codeCtrl,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.right,
+              decoration: const InputDecoration(
+                labelText: 'کد کالا',
+                hintText: 'NZ-EL-906',
+                prefixIcon: Icon(
+                  Icons.qr_code_2_rounded,
+                  color: AppColors.textMid,
+                ),
+              ),
             ),
             const SizedBox(height: 9),
             Row(

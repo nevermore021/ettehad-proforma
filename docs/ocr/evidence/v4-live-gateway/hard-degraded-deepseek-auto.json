@@ -1,0 +1,216 @@
+{
+    "schema": "v4-production-gateway-live-probe/1",
+    "generated_at": "2026-12-28T19:00:27+00:00",
+    "dry_run": false,
+    "probe": {
+        "label": "hard-degraded-deepseek-auto",
+        "image": "hard-invoice-degraded.jpg",
+        "image_sha256": "8a3a7260b6ec3bf161b080ba5144cc9bdcd6b3794182f89545a3faa21729ca7a",
+        "image_bytes": 51708,
+        "ocr_text_supplied": false,
+        "ocr_text_chars": 0,
+        "page": 1,
+        "total_pages": 1,
+        "requested_model": null,
+        "verify_setting": "auto",
+        "budget_seconds": 120
+    },
+    "gateway_config": {
+        "base_host": "opencode.ai",
+        "base_scheme": "https",
+        "primary_model": "deepseek-v4.1-flash",
+        "fallback_models": [
+            "glm-5.4",
+            "gemini-4-argon"
+        ],
+        "verifier_model": "gemini-4-argon",
+        "max_attempts": 4,
+        "verify_threshold": 0.85,
+        "note": "External credentials loaded at runtime; not present in this file."
+    },
+    "elapsed_ms": 22366,
+    "response": {
+        "ok": true,
+        "http_status": 200,
+        "payload": {
+            "engine": "remote",
+            "provider": "opencode_go",
+            "model": "deepseek-v4.1-flash",
+            "requested_model": "deepseek-v4.1-flash",
+            "latency_ms": 22366,
+            "usage": {
+                "prompt_tokens": 2281,
+                "completion_tokens": 717,
+                "total_tokens": 2998
+            },
+            "raw_output": "{\"seller_name\":\"بازرگانی نمونه اتصالات\",\"seller_phone\":null,\"seller_address\":null,\"customer_name\":\"شرکت تأسیسات آفتاب\",\"customer_phone\":\"۰۲۱۴۴۴۳۳۳۲۲\",\"customer_address\":\"کرج، بلوار گلشهر، پلاک ۲۱\",\"brand\":null,\"invoice_number\":\"AUD-8823\",\"date\":\"۱۴۰۵/۰۹/۱۸\",\"currency\":\"IRT\",\"items\":[{\"raw_name\":\"زانویی ۹۰ درجه ۶ اینچ\",\"description\":\"زانویی ۹۰ درجه ۶ اینچ\",\"product_code\":\"EL-906\",\"brand\":null,\"size\":\"۶ اینچ\",\"spec\":\"۹۰ درجه\",\"quantity\":4,\"unit\":\"عدد\",\"unit_price\":2650000,\"total\":10600000,\"discount\":null,\"tax\":null,\"confidence\":0.98,\"needs_review\":false,\"bbox\":{\"x\":0.08,\"y\":0.34,\"w\":0.82,\"h\":0.06}},{\"raw_name\":\"تبدیل ۶ اینچ به ۴ اینچ\",\"description\":\"تبدیل ۶ اینچ به ۴ اینچ\",\"product_code\":\"RD-604\",\"brand\":null,\"size\":\"۶ اینچ به ۴ اینچ\",\"spec\":null,\"quantity\":2,\"unit\":\"عدد\",\"unit_price\":1950000,\"total\":3900000,\"discount\":null,\"tax\":null,\"confidence\":0.98,\"needs_review\":false,\"bbox\":{\"x\":0.08,\"y\":0.39,\"w\":0.82,\"h\":0.06}},{\"raw_name\":\"کپ ۴ اینچ\",\"description\":\"کپ ۴ اینچ\",\"product_code\":\"CP-404\",\"brand\":null,\"size\":\"۴ اینچ\",\"spec\":null,\"quantity\":6,\"unit\":\"عدد\",\"unit_price\":620000,\"total\":3720000,\"discount\":null,\"tax\":null,\"confidence\":0.98,\"needs_review\":false,\"bbox\":{\"x\":0.08,\"y\":0.44,\"w\":0.82,\"h\":0.06}},{\"raw_name\":\"کپ ۴ اینچ\",\"description\":\"کپ ۴ اینچ\",\"product_code\":\"CP-404\",\"brand\":null,\"size\":\"۴ اینچ\",\"spec\":null,\"quantity\":6,\"unit\":\"عدد\",\"unit_price\":620000,\"total\":3720000,\"discount\":null,\"tax\":null,\"confidence\":0.98,\"needs_review\":false,\"bbox\":{\"x\":0.08,\"y\":0.49,\"w\":0.82,\"h\":0.06}}],\"subtotal\":21940000,\"discount\":null,\"discount_type\":null,\"shipping\":null,\"tax_percent\":10,\"total\":24134000,\"payable\":24134000,\"valid_until\":null,\"notes\":\"فروش به صورت نقدی می‌باشد. ردیف‌های ۳ و ۴ عمداً یکسان چاپ شده‌اند تا رفتار «ردیف تکراری» سنجیده شود.\",\"warnings\":[\"ردیف‌های ۳ و ۴ عمداً یکسان چاپ شده‌اند و هر دو طبق سند ثبت شدند.\"],\"confidence\":0.97}",
+            "raw_output_truncated": false,
+            "gateway": {
+                "requested_model": "deepseek-v4.1-flash",
+                "used_model": "deepseek-v4.1-flash",
+                "fallback_used": false,
+                "attempts": [
+                    {
+                        "model": "deepseek-v4.1-flash",
+                        "status": "ok",
+                        "http_status": 200,
+                        "latency_ms": 9989,
+                        "error": null,
+                        "length_retry": false
+                    }
+                ],
+                "verification": {
+                    "status": "disagreed",
+                    "model": "gemini-4-argon",
+                    "latency_ms": 12366,
+                    "mismatches": [
+                        {
+                            "field": "customer_phone",
+                            "primary": "02144433322",
+                            "verifier": "02144443333"
+                        }
+                    ]
+                }
+            },
+            "result": {
+                "seller_name": "بازرگانی نمونه اتصالات",
+                "seller_phone": null,
+                "seller_address": null,
+                "customer_name": "شرکت تأسیسات آفتاب",
+                "customer_phone": "02144433322",
+                "customer_address": "کرج، بلوار گلشهر، پلاک ۲۱",
+                "brand": null,
+                "invoice_number": "AUD-8823",
+                "date": "1405/09/18",
+                "currency": "IRT",
+                "page": 1,
+                "total_pages": 1,
+                "items": [
+                    {
+                        "raw_name": "زانویی ۹۰ درجه ۶ اینچ",
+                        "description": "زانویی ۹۰ درجه ۶ اینچ",
+                        "product_code": "EL-906",
+                        "brand": null,
+                        "size": "6 اینچ",
+                        "spec": "۹۰ درجه",
+                        "quantity": 4,
+                        "unit": "عدد",
+                        "unit_price": 2650000,
+                        "total": 10600000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.98,
+                        "needs_review": true,
+                        "page": 1,
+                        "row": 1,
+                        "bbox": {
+                            "x": 0.08,
+                            "y": 0.34,
+                            "w": 0.82,
+                            "h": 0.06
+                        }
+                    },
+                    {
+                        "raw_name": "تبدیل ۶ اینچ به ۴ اینچ",
+                        "description": "تبدیل ۶ اینچ به ۴ اینچ",
+                        "product_code": "RD-604",
+                        "brand": null,
+                        "size": "6 اینچ به 4 اینچ",
+                        "spec": null,
+                        "quantity": 2,
+                        "unit": "عدد",
+                        "unit_price": 1950000,
+                        "total": 3900000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.98,
+                        "needs_review": true,
+                        "page": 1,
+                        "row": 2,
+                        "bbox": {
+                            "x": 0.08,
+                            "y": 0.39,
+                            "w": 0.82,
+                            "h": 0.06
+                        }
+                    },
+                    {
+                        "raw_name": "کپ ۴ اینچ",
+                        "description": "کپ ۴ اینچ",
+                        "product_code": "CP-404",
+                        "brand": null,
+                        "size": "4 اینچ",
+                        "spec": null,
+                        "quantity": 6,
+                        "unit": "عدد",
+                        "unit_price": 620000,
+                        "total": 3720000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.98,
+                        "needs_review": true,
+                        "page": 1,
+                        "row": 3,
+                        "bbox": {
+                            "x": 0.08,
+                            "y": 0.44,
+                            "w": 0.82,
+                            "h": 0.06
+                        }
+                    },
+                    {
+                        "raw_name": "کپ ۴ اینچ",
+                        "description": "کپ ۴ اینچ",
+                        "product_code": "CP-404",
+                        "brand": null,
+                        "size": "4 اینچ",
+                        "spec": null,
+                        "quantity": 6,
+                        "unit": "عدد",
+                        "unit_price": 620000,
+                        "total": 3720000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.98,
+                        "needs_review": true,
+                        "page": 1,
+                        "row": 4,
+                        "bbox": {
+                            "x": 0.08,
+                            "y": 0.49,
+                            "w": 0.82,
+                            "h": 0.06
+                        }
+                    }
+                ],
+                "subtotal": 21940000,
+                "discount": null,
+                "discount_type": null,
+                "shipping": null,
+                "tax_percent": 10,
+                "total": 24134000,
+                "payable": 24134000,
+                "valid_until": null,
+                "notes": "فروش به صورت نقدی می‌باشد. ردیف‌های ۳ و ۴ عمداً یکسان چاپ شده‌اند تا رفتار «ردیف تکراری» سنجیده شود.",
+                "warnings": [
+                    "ردیف‌های ۳ و ۴ عمداً یکسان چاپ شده‌اند و هر دو طبق سند ثبت شدند.",
+                    "ردیف‌های 3، 4 کاملاً یکسان هستند؛ اگر هر دو ردیف واقعی‌اند تأیید کنید.",
+                    "بازبینی مدل دوم در فیلدهای customer_phone اختلاف نشان داد؛ مقادیر اصلی بدون تغییر حفظ شد و همه اقلام نیازمند بازبینی دستی هستند."
+                ],
+                "confidence": 0.97,
+                "needs_review": true,
+                "verification": {
+                    "status": "disagreed",
+                    "model": "gemini-4-argon",
+                    "mismatches": [
+                        {
+                            "field": "customer_phone",
+                            "primary": "02144433322",
+                            "verifier": "02144443333"
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

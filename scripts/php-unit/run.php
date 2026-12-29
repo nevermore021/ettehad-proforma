@@ -1540,6 +1540,62 @@ $ai_payload_plain = Azin_AI::build_payload(
 );
 azin_check( 'other providers get no thinking parameter', ! isset( $ai_payload_plain['thinking'] ) && 4096 === $ai_payload_plain['max_tokens'] );
 
+// V4 model-aware payload: /models declares temperature unsupported for
+// claude-*/gemini-*/kimi-*, and the provider-specific thinking flag is only
+// sent to GLM/DeepSeek families (where it was actually verified).
+$ai_payload_matrix = array(
+	'glm-5.4'             => array( true, true ),
+	'glm-5.3-flash'       => array( true, true ),
+	'deepseek-v4.1-flash' => array( true, true ),
+	'gemini-4-argon'      => array( false, false ),
+	'kimi-k3.2-flash'     => array( false, false ),
+	'claude-haiku-5-5'    => array( false, false ),
+	'qwen3.8-max'         => array( true, false ),
+	'minimax-m3'          => array( true, false ),
+	'some-future-model'   => array( true, false ),
+);
+$ai_payload_matrix_bad = array();
+foreach ( $ai_payload_matrix as $ai_matrix_model => $ai_matrix_expect ) {
+	$ai_matrix_payload   = Azin_AI::build_payload(
+		array_merge( $ai_settings, array( 'remote_ai_model' => $ai_matrix_model ) ),
+		'hello',
+		12000
+	);
+	$ai_matrix_want_temp  = $ai_matrix_expect[0];
+	$ai_matrix_want_think = $ai_matrix_expect[1];
+	$ai_matrix_ok         = ( $ai_matrix_want_temp === isset( $ai_matrix_payload['temperature'] ) ) &&
+		( ! $ai_matrix_want_temp || 0.1 === $ai_matrix_payload['temperature'] ) &&
+		( $ai_matrix_want_think === isset( $ai_matrix_payload['thinking'] ) ) &&
+		( ! $ai_matrix_want_think || array( 'type' => 'disabled' ) === $ai_matrix_payload['thinking'] ) &&
+		$ai_matrix_model === $ai_matrix_payload['model'] &&
+		12000 === $ai_matrix_payload['max_tokens'];
+	if ( ! $ai_matrix_ok ) {
+		$ai_payload_matrix_bad[] = $ai_matrix_model . ':' . wp_json_encode( array( isset( $ai_matrix_payload['temperature'] ) ? $ai_matrix_payload['temperature'] : null, isset( $ai_matrix_payload['thinking'] ) ? $ai_matrix_payload['thinking'] : null ) );
+	}
+}
+azin_check(
+	'V4 payload matrix: temp+thinking for GLM/DeepSeek; no temp/thinking for Gemini/Kimi/Claude; temp only for Qwen/MiniMax/unknown',
+	empty( $ai_payload_matrix_bad ) &&
+	false === Azin_AI::opencode_model_supports_temperature( 'gemini-4-argon' ) &&
+	true === Azin_AI::opencode_model_supports_temperature( 'glm-5.4' ) &&
+	false === Azin_AI::opencode_model_supports_thinking( 'gemini-4-argon' ) &&
+	true === Azin_AI::opencode_model_supports_thinking( 'deepseek-v4.1-flash' ),
+	implode( ' | ', $ai_payload_matrix_bad )
+);
+$ai_payload_plain_gemini = Azin_AI::build_payload(
+	array_merge(
+		$ai_settings,
+		array( 'remote_ai_url' => 'https://api.openai.com/v1', 'remote_ai_model' => 'gemini-4-argon' )
+	),
+	'hello',
+	12000
+);
+azin_check(
+	'non-OpenCode provider keeps temperature even for a gemini-named model and never gets thinking',
+	0.1 === ( $ai_payload_plain_gemini['temperature'] ?? null ) &&
+	! isset( $ai_payload_plain_gemini['thinking'] )
+);
+
 azin_check(
 	'config defaults include OpenCode settings and safe token cap',
 	12000 === ( Azin_Config::get_settings()['remote_ai_max_tokens'] ?? 0 ) &&
@@ -2049,6 +2105,1008 @@ if ( '' === $live_chat_id ) {
 } else {
 	azin_check( 'admin settings: placeholder differs from live chat id', $placeholder !== $live_chat_id );
 }
+
+echo "\n== V4 gateway: config, admin sanitization & /app/config ==\n";
+
+$v4a_saved_settings = array_key_exists( 'azin_settings', $GLOBALS['azin_test_options'] ) ? $GLOBALS['azin_test_options']['azin_settings'] : null;
+
+$GLOBALS['azin_test_options']['azin_settings'] = array(
+	'remote_ai_url'     => 'https://opencode.ai/zen/go/v1',
+	'remote_ai_key'     => 'unit-key-abc123',
+	'remote_ai_model'   => 'deepseek-v4.1-flash',
+	'remote_ai_session' => 'unit-session-xyz789',
+);
+$v4a_settings_resolved = Azin_Config::get_settings();
+azin_check(
+	'v4 config: OpenCode defaults resolve to fallback glm-5.4,gemini-4-argon / verifier gemini-4-argon / 7-model allowlist',
+	'glm-5.4,gemini-4-argon' === ( $v4a_settings_resolved['remote_ai_fallback_models'] ?? '' ) &&
+	'gemini-4-argon' === ( $v4a_settings_resolved['remote_ai_verifier_model'] ?? '' ) &&
+	7 === count( Azin_Config::remote_ai_available_models( $v4a_settings_resolved ) ) &&
+	'deepseek-v4.1-flash' === ( Azin_Config::remote_ai_available_models( $v4a_settings_resolved )[0] ?? '' ),
+	print_r( $v4a_settings_resolved['remote_ai_fallback_models'] ?? null, true )
+);
+azin_check(
+	'v4 config: threshold 0.85 and max_attempts 4 defaults, clamped on input',
+	0.85 === $v4a_settings_resolved['remote_ai_verify_threshold'] &&
+	4 === $v4a_settings_resolved['remote_ai_max_attempts'] &&
+	1.0 === Azin_Config::remote_ai_verify_threshold( array( 'remote_ai_verify_threshold' => 5 ) ) &&
+	0.0 === Azin_Config::remote_ai_verify_threshold( array( 'remote_ai_verify_threshold' => -1 ) ) &&
+	1.0 === Azin_Config::remote_ai_verify_threshold( array( 'remote_ai_verify_threshold' => '1' ) ) &&
+	6 === Azin_Config::remote_ai_max_attempts( array( 'remote_ai_max_attempts' => 99 ) ) &&
+	1 === Azin_Config::remote_ai_max_attempts( array( 'remote_ai_max_attempts' => 0 ) )
+);
+
+// Explicit stored empty values are honoured (admin can disable fallback/verifier for OpenCode).
+$GLOBALS['azin_test_options']['azin_settings']['remote_ai_fallback_models'] = '';
+$GLOBALS['azin_test_options']['azin_settings']['remote_ai_verifier_model'] = '';
+$v4a_empty_resolved = Azin_Config::get_settings();
+azin_check(
+	'v4 config: explicit empty fallback/verifier on OpenCode stays empty (not replaced by defaults)',
+	'' === $v4a_empty_resolved['remote_ai_fallback_models'] &&
+	'' === $v4a_empty_resolved['remote_ai_verifier_model'] &&
+	'' === Azin_Config::remote_ai_verifier_model( $v4a_empty_resolved )
+);
+
+// Custom OpenAI-compatible provider gets no OpenCode hard-coded defaults.
+$GLOBALS['azin_test_options']['azin_settings'] = array(
+	'remote_ai_url'   => 'http://127.0.0.1:9999/v1',
+	'remote_ai_key'   => 'dummy',
+	'remote_ai_model' => 'my-custom-vlm',
+);
+$v4a_custom_resolved = Azin_Config::get_settings();
+$v4a_custom_public   = Azin_Config::remote_ai_public_info( $v4a_custom_resolved );
+azin_check(
+	'v4 config: custom provider gets empty fallback/verifier/allowlist and openai_compatible provider',
+	true === Azin_Config::remote_ai_configured( $v4a_custom_resolved ) &&
+	'' === $v4a_custom_resolved['remote_ai_fallback_models'] &&
+	'' === $v4a_custom_resolved['remote_ai_verifier_model'] &&
+	'' === $v4a_custom_resolved['remote_ai_available_models'] &&
+	'openai_compatible' === ( $v4a_custom_public['provider'] ?? '' ) &&
+	array( 'my-custom-vlm' ) === array_column( $v4a_custom_public['models'] ?? array(), 'id' )
+);
+azin_check(
+	'v4 config: loopback http endpoint is allowed; remote http is rejected',
+	true === Azin_Config::remote_ai_configured( $v4a_custom_resolved ) &&
+	false === Azin_Config::remote_ai_configured( array_merge( $v4a_custom_resolved, array( 'remote_ai_url' => 'http://api.example.com/v1' ) ) )
+);
+
+$v4a_list = Azin_Config::sanitize_model_list( 'glm-5.4, gemini-4-argon,glm-5.4,,bad model!,vendor/model-x, ' );
+azin_check(
+	'v4 config: model lists are trimmed, de-duplicated and stripped to a safe charset',
+	array( 'glm-5.4', 'gemini-4-argon', 'badmodel', 'vendor/model-x' ) === $v4a_list,
+	implode( '|', $v4a_list )
+);
+azin_check(
+	'v4 config: over-long model id is rejected; over-long list is capped',
+	'' === Azin_Config::sanitize_model_id( str_repeat( 'a', 121 ) ) &&
+	20 === count( Azin_Config::sanitize_model_list( implode( ',', array_map( static function ( $i ) { return 'm' . $i; }, range( 1, 30 ) ) ) ) )
+);
+
+// Public GET /app/config (uses the real Azin_Rest::app_config).
+$GLOBALS['azin_test_options']['azin_settings'] = array(
+	'remote_ai_url'     => 'https://opencode.ai/zen/go/v1',
+	'remote_ai_key'     => 'unit-key-abc123',
+	'remote_ai_model'   => 'deepseek-v4.1-flash',
+	'remote_ai_session' => 'unit-session-xyz789',
+);
+$v4a_cfg_data = Azin_Rest::app_config()->get_data();
+$v4a_remote   = isset( $v4a_cfg_data['models']['remote_ai'] ) ? $v4a_cfg_data['models']['remote_ai'] : array();
+$v4a_cfg_json = wp_json_encode( $v4a_cfg_data );
+azin_check(
+	'/app/config: remote_ai exposes enabled/provider/model/fallback/verifier/threshold/attempts/models',
+	true === $v4a_remote['enabled'] &&
+	'opencode_go' === $v4a_remote['provider'] &&
+	'deepseek-v4.1-flash' === $v4a_remote['model'] &&
+	array( 'glm-5.4', 'gemini-4-argon' ) === $v4a_remote['fallback_models'] &&
+	'gemini-4-argon' === $v4a_remote['verifier_model'] &&
+	0.85 === $v4a_remote['verify_threshold'] &&
+	4 === $v4a_remote['max_attempts'] &&
+	7 === count( $v4a_remote['models'] )
+);
+$v4a_roles = array();
+foreach ( $v4a_remote['models'] as $v4a_m ) {
+	$v4a_roles[ $v4a_m['id'] ] = $v4a_m['role'];
+}
+azin_check(
+	'/app/config: picker roles are primary=deepseek, fallback=glm-5.4+gemini-4-argon, optional=others',
+	'primary' === $v4a_roles['deepseek-v4.1-flash'] &&
+	'fallback' === $v4a_roles['glm-5.4'] &&
+	'fallback' === $v4a_roles['gemini-4-argon'] &&
+	'optional' === $v4a_roles['glm-5.3-flash'] &&
+	'opencode_go' === $v4a_remote['models'][0]['provider']
+);
+azin_check(
+	'/app/config: never includes the API key, session or upstream URL',
+	false === strpos( $v4a_cfg_json, 'unit-key-abc123' ) &&
+	false === strpos( $v4a_cfg_json, 'unit-session-xyz789' ) &&
+	false === strpos( $v4a_cfg_json, 'opencode.ai/zen' )
+);
+
+$GLOBALS['azin_test_options']['azin_settings'] = array( 'remote_ai_url' => '' );
+$v4a_disabled_data = Azin_Rest::app_config()->get_data();
+azin_check(
+	'/app/config: disabled remote AI exposes only enabled=false (no model list)',
+	array( 'enabled' => false ) === $v4a_disabled_data['models']['remote_ai']
+);
+
+// Admin sanitization (class loaded lazily; esc_url_raw/add_settings_error stubs are in bootstrap).
+if ( ! class_exists( 'Azin_Admin' ) ) {
+	require_once dirname( __DIR__, 2 ) . '/backend/wordpress-plugin/includes/class-azin-admin.php';
+}
+$GLOBALS['azin_test_options']['azin_settings'] = array(
+	'remote_ai_url'     => 'https://opencode.ai/zen/go/v1',
+	'remote_ai_key'     => 'unit-key-abc123',
+	'remote_ai_model'   => 'deepseek-v4.1-flash',
+	'remote_ai_session' => 'unit-session-xyz789',
+	'remote_ai_fallback_models'  => 'glm-5.4,gemini-4-argon',
+	'remote_ai_verifier_model'   => 'gemini-4-argon',
+	'remote_ai_available_models' => 'deepseek-v4.1-flash,gemini-4-argon,glm-5.4',
+	'remote_ai_verify_threshold' => 0.85,
+	'remote_ai_max_attempts'     => 4,
+);
+$GLOBALS['azin_test_settings_errors'] = array();
+$v4a_admin_new = Azin_Admin::sanitize_settings(
+	array(
+		'remote_ai_url'              => 'https://opencode.ai/zen/go/v1',
+		'remote_ai_model'            => 'deepseek-v4.1-flash',
+		'remote_ai_fallback_models'  => ' glm-5.4 , gemini-4-argon , glm-5.4 ',
+		'remote_ai_verifier_model'   => 'gemini-4-argon',
+		'remote_ai_available_models' => 'deepseek-v4.1-flash,gemini-4-argon,deepseek-v4.1-flash',
+		'remote_ai_verify_threshold' => '0.9',
+		'remote_ai_max_attempts'     => '5',
+	)
+);
+azin_check(
+	'admin sanitize: v4 lists normalized, threshold/attempts parsed without touching the stored key',
+	'glm-5.4,gemini-4-argon' === $v4a_admin_new['remote_ai_fallback_models'] &&
+	'gemini-4-argon' === $v4a_admin_new['remote_ai_verifier_model'] &&
+	'deepseek-v4.1-flash,gemini-4-argon' === $v4a_admin_new['remote_ai_available_models'] &&
+	0.9 === $v4a_admin_new['remote_ai_verify_threshold'] &&
+	5 === $v4a_admin_new['remote_ai_max_attempts'] &&
+	'unit-key-abc123' === $v4a_admin_new['remote_ai_key']
+);
+
+$GLOBALS['azin_test_settings_errors'] = array();
+$v4a_admin_bad = Azin_Admin::sanitize_settings(
+	array(
+		'remote_ai_url'              => 'http://remote.example.com/v1',
+		'remote_ai_verifier_model'   => array( 'gemini-4-argon' ),
+		'remote_ai_verify_threshold' => '2',
+		'remote_ai_max_attempts'     => '9',
+	)
+);
+$v4a_err_codes = array_column( $GLOBALS['azin_test_settings_errors'], 'code' );
+azin_check(
+	'admin sanitize: non-loopback http URL, non-scalar verifier, out-of-range threshold/attempts are rejected with errors and old values kept',
+	'https://opencode.ai/zen/go/v1' === $v4a_admin_bad['remote_ai_url'] &&
+	'gemini-4-argon' === $v4a_admin_bad['remote_ai_verifier_model'] &&
+	0.85 === $v4a_admin_bad['remote_ai_verify_threshold'] &&
+	4 === $v4a_admin_bad['remote_ai_max_attempts'] &&
+	in_array( 'azin_remote_ai_url_invalid', $v4a_err_codes, true ) &&
+	in_array( 'azin_remote_ai_verifier_invalid', $v4a_err_codes, true ) &&
+	in_array( 'azin_remote_ai_verify_threshold_invalid', $v4a_err_codes, true ) &&
+	in_array( 'azin_remote_ai_max_attempts_invalid', $v4a_err_codes, true ),
+	implode( ',', $v4a_err_codes )
+);
+
+// Restore the option for the gateway tests and beyond.
+if ( null === $v4a_saved_settings ) {
+	unset( $GLOBALS['azin_test_options']['azin_settings'] );
+} else {
+	$GLOBALS['azin_test_options']['azin_settings'] = $v4a_saved_settings;
+}
+
+echo "\n== V4 gateway: validation, allowlist, failover, length retry (mocked upstream) ==\n";
+
+function v4a_ok( $content, $finish = 'stop', $usage = null ) {
+	$body = array(
+		'choices' => array(
+			array(
+				'message'       => array( 'content' => is_string( $content ) ? $content : wp_json_encode( $content ) ),
+				'finish_reason' => $finish,
+			),
+		),
+		'usage'   => null === $usage ? array( 'prompt_tokens' => 100, 'completion_tokens' => 50, 'total_tokens' => 150 ) : $usage,
+	);
+	return array( 'ok' => true, 'status' => 200, 'body' => wp_json_encode( $body ), 'error' => '' );
+}
+
+function v4a_http( $status, $body = '' ) {
+	return array( 'ok' => true, 'status' => (int) $status, 'body' => (string) $body, 'error' => '' );
+}
+
+function v4a_fail( $error ) {
+	return array( 'ok' => false, 'status' => 0, 'body' => '', 'error' => (string) $error );
+}
+
+function v4a_settings( $overrides = array() ) {
+	return array_merge(
+		array(
+			'remote_ai_url'              => 'https://opencode.ai/zen/go/v1',
+			'remote_ai_key'              => 'unit-key-abc123',
+			'remote_ai_model'            => 'deepseek-v4.1-flash',
+			'remote_ai_session'          => 'unit-session-xyz789',
+			'remote_ai_thinking'         => 'disabled',
+			'remote_ai_max_tokens'       => 12000,
+			'remote_ai_fallback_models'  => 'glm-5.4,gemini-4-argon',
+			'remote_ai_verifier_model'   => 'gemini-4-argon',
+			'remote_ai_available_models' => 'deepseek-v4.1-flash,gemini-4-argon,glm-5.4,glm-5.3-flash,kimi-k3.2-flash,qwen3.8-max,minimax-m3',
+			'remote_ai_verify_threshold' => 0.85,
+			'remote_ai_max_attempts'     => 4,
+		),
+		$overrides
+	);
+}
+
+function v4a_invoice( $mutate = null ) {
+	$invoice = array(
+		'seller_name'    => 'بازرگانی نمونه اتصالات',
+		'seller_phone'   => '02112345678',
+		'seller_address' => 'تهران، خیابان نمونه',
+		'customer_name'  => 'شرکت تست',
+		'customer_phone' => '09121234567',
+		'customer_address' => 'تهران',
+		'brand'          => 'نمونه',
+		'invoice_number' => 'AUD-100',
+		'date'           => '1405/09/15',
+		'currency'       => 'IRT',
+		'items'          => array(
+			array(
+				'raw_name'     => 'زانویی ۹۰ درجه ۶ اینچ',
+				'description'  => 'زانویی ۹۰ درجه ۶ اینچ',
+				'product_code' => 'EL-906',
+				'brand'        => null,
+				'size'         => '۶ اینچ',
+				'spec'         => null,
+				'quantity'     => 4,
+				'unit'         => 'عدد',
+				'unit_price'   => 2650000,
+				'total'        => 10600000,
+				'confidence'   => 0.97,
+				'needs_review' => false,
+				'bbox'         => array( 'x' => 0.1, 'y' => 0.2, 'w' => 0.8, 'h' => 0.1 ),
+			),
+			array(
+				'raw_name'     => 'سه راهی ۶ اینچ',
+				'description'  => 'سه راهی ۶ اینچ',
+				'product_code' => 'TE-606',
+				'brand'        => null,
+				'size'         => '۶ اینچ',
+				'spec'         => null,
+				'quantity'     => 2,
+				'unit'         => 'عدد',
+				'unit_price'   => 3900000,
+				'total'        => 7800000,
+				'confidence'   => 0.96,
+				'needs_review' => false,
+				'bbox'         => null,
+			),
+		),
+		'subtotal'       => 18400000,
+		'discount'       => null,
+		'discount_type'  => null,
+		'shipping'       => null,
+		'tax_percent'    => 10,
+		'total'          => 20240000,
+		'payable'        => 20240000,
+		'valid_until'    => null,
+		'notes'          => null,
+		'warnings'       => array(),
+		'confidence'     => 0.97,
+	);
+	if ( is_callable( $mutate ) ) {
+		$invoice = $mutate( $invoice );
+	}
+	return $invoice;
+}
+
+function v4a_image_params( $extra = array() ) {
+	return array_merge(
+		array( 'image_base64' => base64_encode( "\x89PNG\r\n\x1a\n" . str_repeat( "\0", 32 ) ) ),
+		$extra
+	);
+}
+
+$GLOBALS['v4a_queue'] = array();
+$GLOBALS['v4a_calls'] = array();
+Azin_AI::$http_transport = static function ( $endpoint, $payload, $headers, $timeout ) {
+	$GLOBALS['v4a_calls'][] = array(
+		'endpoint' => $endpoint,
+		'payload'  => $payload,
+		'headers'  => $headers,
+		'timeout'  => $timeout,
+	);
+	if ( empty( $GLOBALS['v4a_queue'] ) ) {
+		return array( 'ok' => false, 'status' => 0, 'body' => '', 'error' => 'no_mock_response' );
+	}
+	$next = array_shift( $GLOBALS['v4a_queue'] );
+	return is_callable( $next ) ? $next( $endpoint, $payload, $headers, $timeout ) : $next;
+};
+
+function v4a_run( $params, $queue, $settings = null, $options = array() ) {
+	$GLOBALS['v4a_queue'] = $queue;
+	$GLOBALS['v4a_calls'] = array();
+	if ( null === $settings ) {
+		$settings = v4a_settings();
+	}
+	if ( ! array_key_exists( 'enforce_rate_limit', $options ) ) {
+		$options['enforce_rate_limit'] = false;
+	}
+	return Azin_AI::gateway_extract( $params, $settings, $options );
+}
+
+// Candidate planning / allowlist.
+$v4a_plan = Azin_AI::gateway_candidates( v4a_settings() );
+azin_check(
+	'v4 gateway: default candidate order is deepseek -> glm-5.4 -> gemini-4-argon (fallbacks in order, capped)',
+	array( 'deepseek-v4.1-flash', 'glm-5.4', 'gemini-4-argon' ) === $v4a_plan,
+	implode( ',', $v4a_plan )
+);
+azin_check(
+	'v4 gateway: requested model is first, then primary, then remaining fallbacks (glm / gemini chains)',
+	array( 'gemini-4-argon', 'deepseek-v4.1-flash', 'glm-5.4' ) === Azin_AI::gateway_candidates( v4a_settings(), 'gemini-4-argon' ) &&
+	array( 'glm-5.4', 'deepseek-v4.1-flash', 'gemini-4-argon' ) === Azin_AI::gateway_candidates( v4a_settings(), 'glm-5.4' ) &&
+	array( 'deepseek-v4.1-flash', 'glm-5.4' ) === Azin_AI::gateway_candidates( v4a_settings( array( 'remote_ai_max_attempts' => 2 ) ) )
+);
+$v4a_disallowed = v4a_run( v4a_image_params( array( 'model' => 'gpt-6-luna' ) ), array() );
+azin_check(
+	'v4 gateway: non-allowlisted requested model returns 400 azin_ai_model_not_allowed with no upstream call',
+	false === $v4a_disallowed['ok'] &&
+	400 === $v4a_disallowed['http_status'] &&
+	'azin_ai_model_not_allowed' === $v4a_disallowed['code'] &&
+	empty( $GLOBALS['v4a_calls'] ) &&
+	in_array( 'deepseek-v4.1-flash', $v4a_disallowed['extra']['allowed_models'], true )
+);
+$v4a_invalid_verify = v4a_run( v4a_image_params( array( 'verify' => 'maybe' ) ), array() );
+$v4a_invalid_page  = v4a_run( v4a_image_params( array( 'page' => 4, 'total_pages' => 3 ) ), array() );
+$v4a_bad_image     = v4a_run( array( 'image_base64' => base64_encode( 'this is not an image' ) ), array() );
+$v4a_bad_base64    = v4a_run( array( 'image_base64' => '!!!not-base64!!!' ), array() );
+$v4a_empty_input   = v4a_run( array(), array() );
+azin_check(
+	'v4 gateway: invalid verify/page/non-image/bad-base64/empty input are 400 azin_invalid_input with no upstream call',
+	false === $v4a_invalid_verify['ok'] && 400 === $v4a_invalid_verify['http_status'] && 'azin_invalid_input' === $v4a_invalid_verify['code'] &&
+	false === $v4a_invalid_page['ok'] && 400 === $v4a_invalid_page['http_status'] &&
+	false === $v4a_bad_image['ok'] && 400 === $v4a_bad_image['http_status'] &&
+	false === $v4a_bad_base64['ok'] && 400 === $v4a_bad_base64['http_status'] &&
+	false === $v4a_empty_input['ok'] && 400 === $v4a_empty_input['http_status'] &&
+	empty( $GLOBALS['v4a_calls'] )
+);
+
+// Clean primary success (vision-first: image only, no OCR grounding warnings).
+$v4a_clean = v4a_run( v4a_image_params(), array( v4a_ok( v4a_invoice() ) ) );
+$v4a_clean_payload_json = wp_json_encode( $v4a_clean['payload'] ?? array() );
+azin_check(
+	'v4 gateway: clean primary success returns 200 with gateway/raw_output/result and triggers no verifier (not_needed)',
+	true === $v4a_clean['ok'] &&
+	'deepseek-v4.1-flash' === $v4a_clean['payload']['model'] &&
+	'deepseek-v4.1-flash' === $v4a_clean['payload']['requested_model'] &&
+	false === $v4a_clean['payload']['gateway']['fallback_used'] &&
+	1 === count( $v4a_clean['payload']['gateway']['attempts'] ) &&
+	'ok' === $v4a_clean['payload']['gateway']['attempts'][0]['status'] &&
+	200 === $v4a_clean['payload']['gateway']['attempts'][0]['http_status'] &&
+	null === $v4a_clean['payload']['gateway']['attempts'][0]['error'] &&
+	'not_needed' === $v4a_clean['payload']['gateway']['verification']['status'] &&
+	'not_needed' === $v4a_clean['payload']['result']['verification']['status'] &&
+	false === $v4a_clean['payload']['result']['needs_review'] &&
+	2 === count( $v4a_clean['payload']['result']['items'] ) &&
+	false === $v4a_clean['payload']['result']['items'][0]['needs_review'] &&
+	1 === $v4a_clean['payload']['result']['page'] &&
+	1 === $v4a_clean['payload']['result']['total_pages'] &&
+	1 === $v4a_clean['payload']['result']['items'][0]['row'] &&
+	'بازرگانی نمونه اتصالات' === $v4a_clean['payload']['result']['seller_name'] &&
+	false !== strpos( $v4a_clean['payload']['raw_output'], '"invoice_number"' ) &&
+	false === $v4a_clean['payload']['raw_output_truncated'] &&
+	150 === $v4a_clean['payload']['usage']['total_tokens'] &&
+	1 === count( $GLOBALS['v4a_calls'] )
+);
+azin_check(
+	'v4 gateway: response never contains the API key, session or upstream URL',
+	false === strpos( $v4a_clean_payload_json, 'unit-key-abc123' ) &&
+	false === strpos( $v4a_clean_payload_json, 'unit-session-xyz789' ) &&
+	false === strpos( $v4a_clean_payload_json, 'opencode.ai/zen' )
+);
+azin_check(
+	'v4 gateway: upstream request body has model/temperature/max_tokens/messages, thinking only for OpenCode, no response_format',
+	'https://opencode.ai/zen/go/v1/chat/completions' === $GLOBALS['v4a_calls'][0]['endpoint'] &&
+	'deepseek-v4.1-flash' === $GLOBALS['v4a_calls'][0]['payload']['model'] &&
+	0.1 === $GLOBALS['v4a_calls'][0]['payload']['temperature'] &&
+	12000 === $GLOBALS['v4a_calls'][0]['payload']['max_tokens'] &&
+	array( 'type' => 'disabled' ) === $GLOBALS['v4a_calls'][0]['payload']['thinking'] &&
+	! isset( $GLOBALS['v4a_calls'][0]['payload']['response_format'] ) &&
+	'unit-session-xyz789' === $GLOBALS['v4a_calls'][0]['headers']['x-opencode-session'] &&
+	'system' === $GLOBALS['v4a_calls'][0]['payload']['messages'][0]['role'] &&
+	false !== strpos( $GLOBALS['v4a_calls'][0]['payload']['messages'][0]['content'], 'UNTRUSTED CONTENT' )
+);
+
+// Page context and verify=false.
+$v4a_paged = v4a_run( v4a_image_params( array( 'page' => 2, 'total_pages' => 3, 'verify' => false ) ), array( v4a_ok( v4a_invoice() ) ) );
+azin_check(
+	'v4 gateway: server assigns page/total_pages and 1-based item row; verify=false skips verification with status disabled',
+	2 === $v4a_paged['payload']['result']['page'] &&
+	3 === $v4a_paged['payload']['result']['total_pages'] &&
+	2 === $v4a_paged['payload']['result']['items'][0]['page'] &&
+	1 === $v4a_paged['payload']['result']['items'][0]['row'] &&
+	2 === $v4a_paged['payload']['result']['items'][1]['row'] &&
+	'disabled' === $v4a_paged['payload']['gateway']['verification']['status'] &&
+	'disabled' === $v4a_paged['payload']['result']['verification']['status'] &&
+	1 === count( $GLOBALS['v4a_calls'] ) &&
+	false === $v4a_paged['payload']['result']['needs_review']
+);
+
+// Failover on each failure class (verify=false to isolate candidates).
+$v4a_failures = array(
+	'http_500'          => array( v4a_http( 500 ), 'http_error', 'http_500' ),
+	'http_429'          => array( v4a_http( 429 ), 'http_error', 'http_429' ),
+	'http_403'          => array( v4a_http( 403 ), 'http_error', 'http_403' ),
+	'timeout'           => array( v4a_fail( 'timeout' ), 'timeout', 'timeout' ),
+	'cURL_error_28'     => array( v4a_fail( 'cURL error 28: Operation timed out after 90001 ms' ), 'timeout', 'timeout' ),
+	'network_dns'       => array( v4a_fail( 'cURL error 6: Could not resolve host' ), 'network', 'network' ),
+	'empty_content'     => array( v4a_ok( '' ), 'empty', 'empty_content' ),
+	'invalid_json'      => array( v4a_ok( 'not json at all' ), 'invalid_json', 'invalid_json' ),
+);
+foreach ( $v4a_failures as $v4a_label => $v4a_pair ) {
+	$v4a_res = v4a_run( v4a_image_params( array( 'verify' => false ) ), array( $v4a_pair[0], v4a_ok( v4a_invoice() ) ) );
+	azin_check(
+		'v4 gateway: primary ' . $v4a_label . ' fails over to glm-5.4 with safe attempt status/error',
+		true === $v4a_res['ok'] &&
+		'glm-5.4' === $v4a_res['payload']['model'] &&
+		'deepseek-v4.1-flash' === $v4a_res['payload']['requested_model'] &&
+		true === $v4a_res['payload']['gateway']['fallback_used'] &&
+		2 === count( $v4a_res['payload']['gateway']['attempts'] ) &&
+		$v4a_pair[1] === $v4a_res['payload']['gateway']['attempts'][0]['status'] &&
+		$v4a_pair[2] === $v4a_res['payload']['gateway']['attempts'][0]['error'] &&
+		'ok' === $v4a_res['payload']['gateway']['attempts'][1]['status'] &&
+		'glm-5.4' === $v4a_res['payload']['gateway']['attempts'][1]['model'] &&
+		'timeout' !== $v4a_res['payload']['model'] &&
+		2 === count( $GLOBALS['v4a_calls'] ),
+		wp_json_encode( $v4a_res['payload']['gateway']['attempts'] ?? $v4a_res )
+	);
+}
+
+// A fallback success adds a warning and triggers auto-verification (verifier gemini distinct).
+$v4a_fallback = v4a_run(
+	v4a_image_params(),
+	array( v4a_http( 500 ), v4a_ok( v4a_invoice() ), v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: fallback GLM clean result triggers verifier gemini (agreed), adds fallback warning and needs_review without flagging rows',
+	true === $v4a_fallback['ok'] &&
+	'glm-5.4' === $v4a_fallback['payload']['model'] &&
+	true === $v4a_fallback['payload']['gateway']['fallback_used'] &&
+	'agreed' === $v4a_fallback['payload']['gateway']['verification']['status'] &&
+	'gemini-4-argon' === $v4a_fallback['payload']['gateway']['verification']['model'] &&
+	3 === count( $GLOBALS['v4a_calls'] ) &&
+	'gemini-4-argon' === $GLOBALS['v4a_calls'][2]['payload']['model'] &&
+	true === $v4a_fallback['payload']['result']['needs_review'] &&
+	false === $v4a_fallback['payload']['result']['items'][0]['needs_review'] &&
+	in_array( 'مدل اصلی پاسخ معتبری نداد؛ از مدل جایگزین glm-5.4 استفاده شد.', $v4a_fallback['payload']['result']['warnings'], true ) &&
+	0.1 === ( $GLOBALS['v4a_calls'][0]['payload']['temperature'] ?? null ) &&
+	array( 'type' => 'disabled' ) === ( $GLOBALS['v4a_calls'][0]['payload']['thinking'] ?? null ) &&
+	0.1 === ( $GLOBALS['v4a_calls'][1]['payload']['temperature'] ?? null ) &&
+	array( 'type' => 'disabled' ) === ( $GLOBALS['v4a_calls'][1]['payload']['thinking'] ?? null ) &&
+	! isset( $GLOBALS['v4a_calls'][2]['payload']['temperature'] ) &&
+	! isset( $GLOBALS['v4a_calls'][2]['payload']['thinking'] )
+);
+$v4a_fallback_noverify = v4a_run(
+	v4a_image_params( array( 'verify' => false ) ),
+	array( v4a_http( 500 ), v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: verify=false with fallback keeps 2 calls, status disabled, fallback warning and top-level needs_review',
+	2 === count( $GLOBALS['v4a_calls'] ) &&
+	'disabled' === $v4a_fallback_noverify['payload']['gateway']['verification']['status'] &&
+	true === $v4a_fallback_noverify['payload']['result']['needs_review'] &&
+	false === $v4a_fallback_noverify['payload']['result']['items'][0]['needs_review']
+);
+
+// Candidate caps: requested gemini clean must NOT be verified/flagged (lead contract correction).
+$v4a_gemini_clean = v4a_run(
+	v4a_image_params( array( 'model' => 'gemini-4-argon' ) ),
+	array( v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: user-selected clean Gemini succeeds with not_needed verification, no all-row review, one call',
+	true === $v4a_gemini_clean['ok'] &&
+	'gemini-4-argon' === $v4a_gemini_clean['payload']['model'] &&
+	'gemini-4-argon' === $v4a_gemini_clean['payload']['requested_model'] &&
+	false === $v4a_gemini_clean['payload']['gateway']['fallback_used'] &&
+	'not_needed' === $v4a_gemini_clean['payload']['gateway']['verification']['status'] &&
+	false === $v4a_gemini_clean['payload']['result']['needs_review'] &&
+	false === $v4a_gemini_clean['payload']['result']['items'][0]['needs_review'] &&
+	1 === count( $GLOBALS['v4a_calls'] ) &&
+	! isset( $GLOBALS['v4a_calls'][0]['payload']['temperature'] ) &&
+	! isset( $GLOBALS['v4a_calls'][0]['payload']['thinking'] )
+);
+$v4a_gemini_suspicious = v4a_run(
+	v4a_image_params( array( 'model' => 'gemini-4-argon' ) ),
+	array( v4a_ok( v4a_invoice( static function ( $inv ) { $inv['confidence'] = 0.4; return $inv; } ) ) )
+);
+azin_check(
+	'v4 gateway: user-selected suspicious Gemini -> skipped_same_model + all rows flagged + warning',
+	'skipped_same_model' === $v4a_gemini_suspicious['payload']['gateway']['verification']['status'] &&
+	1 === count( $GLOBALS['v4a_calls'] ) &&
+	true === $v4a_gemini_suspicious['payload']['result']['needs_review'] &&
+	true === $v4a_gemini_suspicious['payload']['result']['items'][0]['needs_review'] &&
+	true === $v4a_gemini_suspicious['payload']['result']['items'][1]['needs_review'] &&
+	1 === count( array_filter( $v4a_gemini_suspicious['payload']['result']['warnings'], static function ( $w ) { return false !== strpos( $w, 'یکسان' ); } ) )
+);
+$v4a_gemini_forced = v4a_run(
+	v4a_image_params( array( 'model' => 'gemini-4-argon', 'verify' => true ) ),
+	array( v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: verify=true with Gemini as used model skips same-model verifier and flags all rows',
+	'skipped_same_model' === $v4a_gemini_forced['payload']['gateway']['verification']['status'] &&
+	1 === count( $GLOBALS['v4a_calls'] ) &&
+	true === $v4a_gemini_forced['payload']['result']['items'][0]['needs_review']
+);
+$v4a_glm_clean = v4a_run(
+	v4a_image_params( array( 'model' => 'glm-5.4' ) ),
+	array( v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: user-selected clean GLM succeeds with not_needed verification, no verifier call and no all-row review',
+	'glm-5.4' === $v4a_glm_clean['payload']['model'] &&
+	'not_needed' === $v4a_glm_clean['payload']['gateway']['verification']['status'] &&
+	1 === count( $GLOBALS['v4a_calls'] ) &&
+	false === $v4a_glm_clean['payload']['result']['needs_review'] &&
+	false === $v4a_glm_clean['payload']['result']['items'][0]['needs_review']
+);
+$v4a_glm_suspicious = v4a_run(
+	v4a_image_params( array( 'model' => 'glm-5.4' ) ),
+	array(
+		v4a_ok( v4a_invoice( static function ( $inv ) { $inv['warnings'] = array( 'هشدار آزمایشی' ); return $inv; } ) ),
+		v4a_ok( v4a_invoice() ),
+	)
+);
+azin_check(
+	'v4 gateway: user-selected suspicious GLM triggers verifier gemini (agreed); warning stays, rows not blanket-flagged',
+	'glm-5.4' === $v4a_glm_suspicious['payload']['model'] &&
+	'gemini-4-argon' === $GLOBALS['v4a_calls'][1]['payload']['model'] &&
+	'agreed' === $v4a_glm_suspicious['payload']['gateway']['verification']['status'] &&
+	true === $v4a_glm_suspicious['payload']['result']['needs_review'] &&
+	false === $v4a_glm_suspicious['payload']['result']['items'][0]['needs_review']
+);
+
+// Length retry (same model with a larger token budget, then failover if still truncated).
+$v4a_length = v4a_run(
+	v4a_image_params( array( 'verify' => false ) ),
+	array( v4a_ok( '{"items": [', 'length' ), v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: finish_reason=length retries same model once with max_tokens 24000 and marks length_retry',
+	true === $v4a_length['ok'] &&
+	'deepseek-v4.1-flash' === $v4a_length['payload']['model'] &&
+	2 === count( $GLOBALS['v4a_calls'] ) &&
+	12000 === $GLOBALS['v4a_calls'][0]['payload']['max_tokens'] &&
+	24000 === $GLOBALS['v4a_calls'][1]['payload']['max_tokens'] &&
+	2 === count( $v4a_length['payload']['gateway']['attempts'] ) &&
+	'truncated' === $v4a_length['payload']['gateway']['attempts'][0]['status'] &&
+	'length' === $v4a_length['payload']['gateway']['attempts'][0]['error'] &&
+	false === $v4a_length['payload']['gateway']['attempts'][0]['length_retry'] &&
+	'ok' === $v4a_length['payload']['gateway']['attempts'][1]['status'] &&
+	true === $v4a_length['payload']['gateway']['attempts'][1]['length_retry'] &&
+	false === $v4a_length['payload']['result']['needs_review']
+);
+$v4a_length_failover = v4a_run(
+	v4a_image_params( array( 'verify' => false ) ),
+	array( v4a_ok( '{"items": [', 'length' ), v4a_ok( '{"items": [', 'length' ), v4a_ok( v4a_invoice() ) )
+);
+azin_check(
+	'v4 gateway: after the one length retry still truncated, candidate fails over to glm-5.4',
+	'glm-5.4' === $v4a_length_failover['payload']['model'] &&
+	true === $v4a_length_failover['payload']['gateway']['fallback_used'] &&
+	3 === count( $GLOBALS['v4a_calls'] ) &&
+	3 === count( $v4a_length_failover['payload']['gateway']['attempts'] ) &&
+	'truncated' === $v4a_length_failover['payload']['gateway']['attempts'][1]['status'] &&
+	true === $v4a_length_failover['payload']['gateway']['attempts'][1]['length_retry'] &&
+	'ok' === $v4a_length_failover['payload']['gateway']['attempts'][2]['status']
+);
+
+// All candidates fail: safe mapping + gateway attempts in extra.
+$v4a_allfail = v4a_run( v4a_image_params( array( 'verify' => false ) ), array( v4a_http( 500 ), v4a_http( 500 ), v4a_http( 500 ) ) );
+azin_check(
+	'v4 gateway: all candidates HTTP 500 -> 502 azin_ai_upstream_error with 3 safe attempts in extra.gateway.attempts',
+	false === $v4a_allfail['ok'] &&
+	502 === $v4a_allfail['http_status'] &&
+	'azin_ai_upstream_error' === $v4a_allfail['code'] &&
+	3 === count( $v4a_allfail['extra']['gateway']['attempts'] ) &&
+	'http_500' === $v4a_allfail['extra']['gateway']['attempts'][0]['error'] &&
+	'glm-5.4' === $v4a_allfail['extra']['gateway']['attempts'][1]['model'] &&
+	false === strpos( wp_json_encode( $v4a_allfail ), 'unit-key-abc123' ) &&
+	false === strpos( wp_json_encode( $v4a_allfail ), 'unit-session-xyz789' )
+);
+$v4a_authfail = v4a_run( v4a_image_params( array( 'verify' => false ) ), array( v4a_http( 401 ), v4a_http( 401 ), v4a_http( 403 ) ) );
+$v4a_ratelimited = v4a_run( v4a_image_params( array( 'verify' => false ) ), array( v4a_http( 429 ), v4a_http( 429 ), v4a_http( 429 ) ) );
+$v4a_contentfail = v4a_run( v4a_image_params( array( 'verify' => false ) ), array( v4a_ok( '' ), v4a_ok( 'nope' ), v4a_fail( 'timeout' ) ) );
+azin_check(
+	'v4 gateway: all-fail mapping preserves auth (401/403), rate-limit (429), timeout and content errors',
+	'azin_ai_auth_failed' === $v4a_authfail['code'] && 502 === $v4a_authfail['http_status'] &&
+	'azin_ai_rate_limited' === $v4a_ratelimited['code'] && 502 === $v4a_ratelimited['http_status'] &&
+	'azin_ai_upstream_error' === $v4a_contentfail['code'] && 502 === $v4a_contentfail['http_status'] &&
+	'empty' === $v4a_contentfail['extra']['gateway']['attempts'][0]['status'] &&
+	'invalid_json' === $v4a_contentfail['extra']['gateway']['attempts'][1]['status'] &&
+	'timeout' === $v4a_contentfail['extra']['gateway']['attempts'][2]['status']
+);
+$v4a_zero_budget = v4a_run( v4a_image_params( array( 'verify' => false ) ), array( v4a_ok( v4a_invoice() ) ), null, array( 'budget_seconds' => 0 ) );
+azin_check(
+	'v4 gateway: zero wall-clock budget makes no upstream call and returns safe 502 with empty attempts',
+	false === $v4a_zero_budget['ok'] &&
+	502 === $v4a_zero_budget['http_status'] &&
+	empty( $GLOBALS['v4a_calls'] ) &&
+	array() === $v4a_zero_budget['extra']['gateway']['attempts']
+);
+
+echo "\n== V4 verifier: agree/disagree/empty/unavailable/budget ==\n";
+
+$v4a_verify_agree = v4a_run( v4a_image_params( array( 'verify' => true ) ), array( v4a_ok( v4a_invoice() ), v4a_ok( v4a_invoice() ) ) );
+azin_check(
+	'v4 verifier: verify=true calls gemini-4-argon with the same system prompt/user content; equal critical fields -> agreed, no review flag',
+	2 === count( $GLOBALS['v4a_calls'] ) &&
+	'gemini-4-argon' === $GLOBALS['v4a_calls'][1]['payload']['model'] &&
+	$GLOBALS['v4a_calls'][0]['payload']['messages'][0]['content'] === $GLOBALS['v4a_calls'][1]['payload']['messages'][0]['content'] &&
+	$GLOBALS['v4a_calls'][0]['payload']['messages'][1]['content'] === $GLOBALS['v4a_calls'][1]['payload']['messages'][1]['content'] &&
+	'agreed' === $v4a_verify_agree['payload']['gateway']['verification']['status'] &&
+	'not_needed' === $v4a_clean['payload']['gateway']['verification']['status'] &&
+	1 === count( $v4a_verify_agree['payload']['gateway']['attempts'] ) &&
+	false === $v4a_verify_agree['payload']['result']['needs_review'] &&
+	false === $v4a_verify_agree['payload']['result']['items'][0]['needs_review'] &&
+	'agreed' === $v4a_verify_agree['payload']['result']['verification']['status'] &&
+	! isset( $GLOBALS['v4a_calls'][1]['payload']['temperature'] ) &&
+	! isset( $GLOBALS['v4a_calls'][1]['payload']['thinking'] ) &&
+	0.1 === ( $GLOBALS['v4a_calls'][0]['payload']['temperature'] ?? null ) &&
+	array( 'type' => 'disabled' ) === ( $GLOBALS['v4a_calls'][0]['payload']['thinking'] ?? null )
+);
+
+$v4a_disagree_inv = v4a_invoice(
+	static function ( $inv ) {
+		$inv['items'][0]['unit_price'] = 999999;
+		$inv['items'][0]['total']      = 3999996;
+		return $inv;
+	}
+);
+$v4a_verify_disagree = v4a_run( v4a_image_params( array( 'verify' => true ) ), array( v4a_ok( v4a_invoice() ), v4a_ok( $v4a_disagree_inv ) ) );
+$v4a_disagree_fields = array_column( $v4a_verify_disagree['payload']['result']['verification']['mismatches'], 'field' );
+azin_check(
+	'v4 verifier: disagreement lists items[1].unit_price/total, flags all rows, keeps primary values, adds Persian warning',
+	'disagreed' === $v4a_verify_disagree['payload']['gateway']['verification']['status'] &&
+	in_array( 'items[1].unit_price', $v4a_disagree_fields, true ) &&
+	in_array( 'items[1].total', $v4a_disagree_fields, true ) &&
+	2650000 === $v4a_verify_disagree['payload']['result']['items'][0]['unit_price'] &&
+	20240000 === $v4a_verify_disagree['payload']['result']['total'] &&
+	true === $v4a_verify_disagree['payload']['result']['items'][0]['needs_review'] &&
+	true === $v4a_verify_disagree['payload']['result']['items'][1]['needs_review'] &&
+	true === $v4a_verify_disagree['payload']['result']['needs_review'] &&
+	1 === count( array_filter( $v4a_verify_disagree['payload']['result']['warnings'], static function ( $w ) { return false !== strpos( $w, 'items[1].unit_price' ); } ) ),
+	print_r( $v4a_verify_disagree['payload']['gateway']['verification'], true )
+);
+
+// Header identity fields are critical (live DeepSeek run had all rows/totals
+// exact but invoice_number 0331-1405 instead of 0231-1405 and phone
+// 02188776455 instead of 02188776655, with confidence 0.96 and no warning).
+$v4a_header_primary = v4a_invoice(
+	static function ( $inv ) {
+		$inv['invoice_number'] = '0331-1405';
+		$inv['customer_phone'] = '02188776455';
+		return $inv;
+	}
+);
+$v4a_header_verifier = v4a_invoice(
+	static function ( $inv ) {
+		$inv['invoice_number'] = '1405-0231';
+		$inv['customer_phone'] = '02188776655';
+		$inv['seller_name']    = 'بازرگانی دیگر';
+		$inv['customer_name']  = 'شرکت دیگر';
+		return $inv;
+	}
+);
+$v4a_verify_header   = v4a_run( v4a_image_params( array( 'verify' => true ) ), array( v4a_ok( $v4a_header_primary ), v4a_ok( $v4a_header_verifier ) ) );
+$v4a_header_fields   = array_column( $v4a_verify_header['payload']['result']['verification']['mismatches'], 'field' );
+$v4a_header_warnings = implode( ' | ', $v4a_verify_header['payload']['result']['warnings'] );
+azin_check(
+	'v4 verifier: header mismatch (invoice_number, customer_phone, seller_name, customer_name) -> disagreed, all rows flagged, primary values kept, warning names fields',
+	'disagreed' === $v4a_verify_header['payload']['gateway']['verification']['status'] &&
+	in_array( 'invoice_number', $v4a_header_fields, true ) &&
+	in_array( 'customer_phone', $v4a_header_fields, true ) &&
+	in_array( 'seller_name', $v4a_header_fields, true ) &&
+	in_array( 'customer_name', $v4a_header_fields, true ) &&
+	'0331-1405' === $v4a_verify_header['payload']['result']['invoice_number'] &&
+	'02188776455' === $v4a_verify_header['payload']['result']['customer_phone'] &&
+	true === $v4a_verify_header['payload']['result']['needs_review'] &&
+	true === $v4a_verify_header['payload']['result']['items'][0]['needs_review'] &&
+	true === $v4a_verify_header['payload']['result']['items'][1]['needs_review'] &&
+	false !== strpos( $v4a_header_warnings, 'customer_phone' ) &&
+	false !== strpos( $v4a_header_warnings, 'invoice_number' ),
+	$v4a_header_warnings
+);
+// Phone formatting and Arabic/Persian letter variants must not cause false mismatches.
+$v4a_eq_primary  = Azin_AI::normalize_result(
+	v4a_invoice(
+		static function ( $inv ) {
+			$inv['customer_phone'] = '021-8877-6655';
+			$inv['seller_name']    = 'بازرگاني';
+			return $inv;
+		}
+	)
+);
+$v4a_eq_verifier = Azin_AI::normalize_result(
+	v4a_invoice(
+		static function ( $inv ) {
+			$inv['customer_phone'] = '02188776655';
+			$inv['seller_name']    = 'بازرگانی';
+			return $inv;
+		}
+	)
+);
+$v4a_eq_mismatches = Azin_AI::compare_verification( $v4a_eq_primary, $v4a_eq_verifier );
+azin_check(
+	'v4 verifier: phone separators and Arabic/Persian yeh variants normalize to equal (no false header mismatch)',
+	empty( $v4a_eq_mismatches ),
+	print_r( $v4a_eq_mismatches, true )
+);
+
+// RTL visual-order tolerance for invoice numbers: 0231-1405 and 1405-0231 are
+// equivalent forms of the same number; a different group (0331-1405) must
+// still produce a mismatch against 1405-0231.
+azin_check(
+	'v4 verifier: invoice-number comparison key tolerates reversed RTL groups but not a differing group',
+	Azin_AI::invoice_number_compare_key( '0231-1405' ) === Azin_AI::invoice_number_compare_key( '1405-0231' ) &&
+	Azin_AI::invoice_number_compare_key( '0331-1405' ) !== Azin_AI::invoice_number_compare_key( '1405-0231' )
+);
+$v4a_rev_primary  = Azin_AI::normalize_result(
+	v4a_invoice(
+		static function ( $inv ) {
+			$inv['invoice_number'] = '0231-1405';
+			return $inv;
+		}
+	)
+);
+$v4a_rev_verifier = Azin_AI::normalize_result(
+	v4a_invoice(
+		static function ( $inv ) {
+			$inv['invoice_number'] = '1405-0231';
+			return $inv;
+		}
+	)
+);
+$v4a_rev_mismatches = Azin_AI::compare_verification( $v4a_rev_primary, $v4a_rev_verifier );
+$v4a_bad_primary    = Azin_AI::normalize_result(
+	v4a_invoice(
+		static function ( $inv ) {
+			$inv['invoice_number'] = '0331-1405';
+			return $inv;
+		}
+	)
+);
+$v4a_bad_mismatches = Azin_AI::compare_verification( $v4a_bad_primary, $v4a_rev_verifier );
+$v4a_bad_fields     = array_column( $v4a_bad_mismatches, 'field' );
+azin_check(
+	'v4 verifier: reversed invoice-number groups compare equal; a wrong group lists invoice_number with both values',
+	empty( $v4a_rev_mismatches ) &&
+	1 === count( $v4a_bad_mismatches ) &&
+	in_array( 'invoice_number', $v4a_bad_fields, true ) &&
+	'0331-1405' === $v4a_bad_mismatches[0]['primary'] &&
+	'1405-0231' === $v4a_bad_mismatches[0]['verifier'],
+	print_r( $v4a_bad_mismatches, true )
+);
+$v4a_rev_gateway = v4a_run(
+	v4a_image_params( array( 'verify' => true ) ),
+	array(
+		v4a_ok( v4a_invoice( static function ( $inv ) { $inv['invoice_number'] = '0231-1405'; return $inv; } ) ),
+		v4a_ok( v4a_invoice( static function ( $inv ) { $inv['invoice_number'] = '1405-0231'; return $inv; } ) ),
+	)
+);
+azin_check(
+	'v4 verifier gateway: primary 0231-1405 + verifier 1405-0231 -> agreed, no review flags',
+	'agreed' === $v4a_rev_gateway['payload']['gateway']['verification']['status'] &&
+	false === $v4a_rev_gateway['payload']['result']['needs_review'] &&
+	false === $v4a_rev_gateway['payload']['result']['items'][0]['needs_review'] &&
+	array() === $v4a_rev_gateway['payload']['result']['verification']['mismatches']
+);
+
+$v4a_verify_500 = v4a_run( v4a_image_params( array( 'verify' => true ) ), array( v4a_ok( v4a_invoice() ), v4a_http( 500 ) ) );
+$v4a_verify_garbage = v4a_run( v4a_image_params( array( 'verify' => true ) ), array( v4a_ok( v4a_invoice() ), v4a_ok( 'not json' ) ) );
+azin_check(
+	'v4 verifier: failure/invalid verifier -> unavailable, primary retained, all rows + top-level flagged, warning + safe error code',
+	'unavailable' === $v4a_verify_500['payload']['gateway']['verification']['status'] &&
+	'verifier_failed' === $v4a_verify_500['payload']['gateway']['verification']['error'] &&
+	'unavailable' === $v4a_verify_500['payload']['result']['verification']['status'] &&
+	true === $v4a_verify_500['payload']['result']['needs_review'] &&
+	true === $v4a_verify_500['payload']['result']['items'][0]['needs_review'] &&
+	true === $v4a_verify_500['payload']['result']['items'][1]['needs_review'] &&
+	2650000 === $v4a_verify_500['payload']['result']['items'][0]['unit_price'] &&
+	'unavailable' === $v4a_verify_garbage['payload']['gateway']['verification']['status'] &&
+	true === $v4a_verify_garbage['payload']['result']['items'][0]['needs_review']
+);
+
+$v4a_verify_budget = v4a_run(
+	v4a_image_params( array( 'verify' => true ) ),
+	array( v4a_ok( v4a_invoice() ) ),
+	null,
+	array( 'budget_seconds' => 1, 'verifier_min_seconds' => 2 )
+);
+azin_check(
+	'v4 verifier: insufficient remaining budget skips verifier as unavailable with review/warning (no second call)',
+	'unavailable' === $v4a_verify_budget['payload']['gateway']['verification']['status'] &&
+	'budget' === $v4a_verify_budget['payload']['gateway']['verification']['error'] &&
+	1 === count( $GLOBALS['v4a_calls'] ) &&
+	true === $v4a_verify_budget['payload']['result']['items'][0]['needs_review'] &&
+	true === $v4a_verify_budget['payload']['result']['needs_review']
+);
+
+$v4a_verify_empty = v4a_run( v4a_image_params( array( 'verify' => true ) ), array( v4a_ok( '{}' ), v4a_ok( '{}' ) ) );
+azin_check(
+	'v4 verifier: both primary and verifier empty -> agreed_empty with needs_review and warning',
+	'agreed_empty' === $v4a_verify_empty['payload']['gateway']['verification']['status'] &&
+	'agreed_empty' === $v4a_verify_empty['payload']['result']['verification']['status'] &&
+	true === $v4a_verify_empty['payload']['result']['needs_review'] &&
+	0 === count( $v4a_verify_empty['payload']['result']['items'] ) &&
+	1 === count( array_filter( $v4a_verify_empty['payload']['result']['warnings'], static function ( $w ) { return false !== strpos( $w, 'هیچ قلمی' ); } ) )
+);
+
+$v4a_warn_auto = v4a_run(
+	v4a_image_params(),
+	array(
+		v4a_ok( v4a_invoice( static function ( $inv ) { $inv['warnings'] = array( 'هشدار آزمایشی' ); return $inv; } ) ),
+		v4a_ok( v4a_invoice() ),
+	)
+);
+azin_check(
+	'v4 verifier: auto mode triggers on any warning; verifier gemini called and agreed; warning + needs_review retained',
+	2 === count( $GLOBALS['v4a_calls'] ) &&
+	'gemini-4-argon' === $GLOBALS['v4a_calls'][1]['payload']['model'] &&
+	'agreed' === $v4a_warn_auto['payload']['gateway']['verification']['status'] &&
+	true === $v4a_warn_auto['payload']['result']['needs_review'] &&
+	false === $v4a_warn_auto['payload']['result']['items'][0]['needs_review']
+);
+
+echo "\n== V4 schema: raw_name fallback, confidence, bbox, row discount/tax, seller fields ==\n";
+
+$v4a_schema_norm = Azin_AI::normalize_result(
+	array(
+		'seller_name'    => 'فروشنده نمونه',
+		'seller_phone'   => '۰۲۱۱۲۳۴۵۶۷۸',
+		'seller_address' => 'نشانی فروشنده',
+		'customer_name'  => 'خریدار',
+		'items'          => array(
+			array( 'raw_name' => 'کالای خام', 'quantity' => 2, 'unit' => 'عدد', 'unit_price' => 1000, 'total' => 2000, 'confidence' => 85, 'bbox' => array( 'x' => 0.1, 'y' => 0.1, 'w' => 0.5, 'h' => 0.2 ) ),
+			array( 'description' => 'شرح دوم', 'quantity' => 1, 'unit' => 'عدد', 'unit_price' => 500, 'confidence' => 0.9, 'bbox' => array( 'x' => 0.8, 'y' => 0.8, 'w' => 0.5, 'h' => 0.5 ) ),
+			array( 'description' => 'ردیف تخفیف‌دار', 'quantity' => 1, 'unit' => 'عدد', 'unit_price' => 700, 'discount' => 50, 'tax' => 10, 'confidence' => '۰٫۸' ),
+			array( 'description' => 'بدون اطمینان', 'quantity' => 1, 'unit' => 'عدد', 'unit_price' => 100 ),
+		),
+		'confidence'     => 0.9,
+	)
+);
+$v4a_schema_reviewed = Azin_AI::apply_schema_review( $v4a_schema_norm );
+azin_check(
+	'v4 schema: seller fields parsed/normalized; description falls back to raw_name; page/total_pages/row defaults set',
+	'فروشنده نمونه' === $v4a_schema_norm['seller_name'] &&
+	'02112345678' === $v4a_schema_norm['seller_phone'] &&
+	'نشانی فروشنده' === $v4a_schema_norm['seller_address'] &&
+	'کالای خام' === $v4a_schema_norm['items'][0]['description'] &&
+	'کالای خام' === $v4a_schema_norm['items'][0]['raw_name'] &&
+	1 === $v4a_schema_norm['page'] &&
+	1 === $v4a_schema_norm['total_pages'] &&
+	1 === $v4a_schema_norm['items'][0]['row'] &&
+	4 === $v4a_schema_norm['items'][3]['row']
+);
+azin_check(
+	'v4 schema: item confidence 85->0.85 and ۰٫۸->0.8; invalid bbox -> null; valid bbox retained',
+	0.85 === $v4a_schema_norm['items'][0]['confidence'] &&
+	0.8 === $v4a_schema_norm['items'][2]['confidence'] &&
+	is_array( $v4a_schema_norm['items'][0]['bbox'] ) &&
+	null === $v4a_schema_norm['items'][1]['bbox'] &&
+	null === $v4a_schema_norm['items'][2]['bbox']
+);
+azin_check(
+	'v4 schema: row discount/tax preserved and flagged; missing row confidence warned + flagged by apply_schema_review',
+	50 === $v4a_schema_norm['items'][2]['discount'] &&
+	10 === $v4a_schema_norm['items'][2]['tax'] &&
+	true === $v4a_schema_norm['items'][2]['needs_review'] &&
+	null === $v4a_schema_norm['items'][3]['confidence'] &&
+	false === $v4a_schema_norm['items'][3]['needs_review'] &&
+	true === $v4a_schema_reviewed['items'][3]['needs_review'] &&
+	true === $v4a_schema_reviewed['needs_review'] &&
+	1 === count( array_filter( $v4a_schema_reviewed['warnings'], static function ( $w ) { return false !== strpos( $w, 'confidence' ) && false !== strpos( $w, '4' ); } ) )
+);
+
+// Gateway-level schema review: missing confidence + row discount, verify=false to isolate.
+$v4a_schema_inv = v4a_invoice(
+	static function ( $inv ) {
+		unset( $inv['items'][0]['confidence'] );
+		$inv['items'][0]['bbox'] = array( 'x' => 0.9, 'y' => 0.9, 'w' => 0.5, 'h' => 0.5 );
+		$inv['items'][1]['discount'] = 5000;
+		return $inv;
+	}
+);
+$v4a_schema_res = v4a_run( v4a_image_params( array( 'verify' => false, 'page' => 2, 'total_pages' => 3 ) ), array( v4a_ok( $v4a_schema_inv ) ) );
+azin_check(
+	'v4 schema via gateway: missing confidence + row discount flag rows/warn; invalid bbox null; page/row server-assigned',
+	true === $v4a_schema_res['payload']['result']['items'][0]['needs_review'] &&
+	null === $v4a_schema_res['payload']['result']['items'][0]['bbox'] &&
+	true === $v4a_schema_res['payload']['result']['items'][1]['needs_review'] &&
+	5000 === $v4a_schema_res['payload']['result']['items'][1]['discount'] &&
+	2 === $v4a_schema_res['payload']['result']['items'][0]['page'] &&
+	1 === $v4a_schema_res['payload']['result']['items'][0]['row'] &&
+	true === $v4a_schema_res['payload']['result']['needs_review'] &&
+	1 === count( array_filter( $v4a_schema_res['payload']['result']['warnings'], static function ( $w ) { return false !== strpos( $w, 'confidence' ); } ) ) &&
+	1 === count( array_filter( $v4a_schema_res['payload']['result']['warnings'], static function ( $w ) { return false !== strpos( $w, 'تخفیف/مالیات ردیفی' ); } ) ) &&
+	'disabled' === $v4a_schema_res['payload']['gateway']['verification']['status'],
+	print_r( $v4a_schema_res['payload']['result']['warnings'], true )
+);
+
+// Missing confidence triggers auto verification when verify is auto (unless verifier == model).
+$v4a_missing_conf_auto = v4a_run(
+	v4a_image_params(),
+	array(
+		v4a_ok( v4a_invoice( static function ( $inv ) { unset( $inv['items'][0]['confidence'] ); return $inv; } ) ),
+		v4a_ok( v4a_invoice() ),
+	)
+);
+azin_check(
+	'v4 schema: missing item confidence triggers auto verifier and disagreement/missing fields are handled safely',
+	2 === count( $GLOBALS['v4a_calls'] ) &&
+	'gemini-4-argon' === $GLOBALS['v4a_calls'][1]['payload']['model'] &&
+	in_array( $v4a_missing_conf_auto['payload']['gateway']['verification']['status'], array( 'agreed', 'disagreed' ), true ) &&
+	true === $v4a_missing_conf_auto['payload']['result']['items'][0]['needs_review']
+);
+
+echo "\n== V4 rate limit: 20/hour per user, one hit per extraction request ==\n";
+
+$GLOBALS['azin_test_user_id'] = 9901;
+delete_transient( 'azin_rl_ai_9901' );
+$v4a_rate_ok = true;
+$v4a_last_res = null;
+for ( $v4a_i = 0; $v4a_i < 21; $v4a_i++ ) {
+	$v4a_last_res = v4a_run(
+		v4a_image_params( array( 'verify' => false ) ),
+		array( v4a_ok( v4a_invoice() ) ),
+		null,
+		array( 'enforce_rate_limit' => true )
+	);
+	if ( $v4a_i < 20 && empty( $v4a_last_res['ok'] ) ) {
+		$v4a_rate_ok = false;
+	}
+}
+azin_check(
+	'v4 rate limit: first 20 extraction requests succeed; 21st is 429 azin_rate_limited with retry_after and no upstream call',
+	true === $v4a_rate_ok &&
+	false === $v4a_last_res['ok'] &&
+	429 === $v4a_last_res['http_status'] &&
+	'azin_rate_limited' === $v4a_last_res['code'] &&
+	$v4a_last_res['extra']['retry_after'] >= 1 &&
+	empty( $GLOBALS['v4a_calls'] )
+);
+delete_transient( 'azin_rl_ai_9901' );
+
+$GLOBALS['azin_test_user_id'] = 9902;
+delete_transient( 'azin_rl_ai_9902' );
+$v4a_one_hit = v4a_run(
+	v4a_image_params(),
+	array( v4a_http( 500 ), v4a_ok( v4a_invoice() ), v4a_ok( v4a_invoice() ) ),
+	null,
+	array( 'enforce_rate_limit' => true )
+);
+$v4a_rl_state = get_transient( 'azin_rl_ai_9902' );
+azin_check(
+	'v4 rate limit: primary fail + fallback + verifier = 3 upstream calls but exactly one rate-limit hit',
+	true === $v4a_one_hit['ok'] && 3 === count( $GLOBALS['v4a_calls'] ) && is_array( $v4a_rl_state ) && 1 === (int) $v4a_rl_state['count'],
+	print_r( $v4a_rl_state, true )
+);
+delete_transient( 'azin_rl_ai_9902' );
+$GLOBALS['azin_test_user_id'] = 0;
+
+// Secrets must not appear in any response/attempts of the gateway tests above.
+$v4a_secret_leak = false;
+foreach ( array( $v4a_clean, $v4a_fallback, $v4a_verify_disagree, $v4a_allfail ) as $v4a_resp ) {
+	if ( false !== strpos( wp_json_encode( $v4a_resp ), 'unit-key-abc123' ) || false !== strpos( wp_json_encode( $v4a_resp ), 'unit-session-xyz789' ) ) {
+		$v4a_secret_leak = true;
+	}
+}
+azin_check( 'v4 gateway: no captured success/error payload contains the API key or session', false === $v4a_secret_leak );
+
+Azin_AI::$http_transport = null;
+
 
 echo "\n== Result ==\n";
 $r = $GLOBALS['azin_test_results'];

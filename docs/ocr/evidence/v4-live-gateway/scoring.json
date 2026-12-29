@@ -1,0 +1,1489 @@
+{
+  "schema": "v4-live-gateway-scoring/1",
+  "generated_at": "2026-12-28T19:09:21.868Z",
+  "source_dir": "docs/ocr/evidence/v4-live-gateway",
+  "limitation": "Production-prompt/schema live outputs on two SYNTHETIC documents (clean + degraded). Not real handwritten invoices; no accuracy claim for real bills.",
+  "runs": [
+    {
+      "file": "clean-synthetic-invoice-deepseek-auto-v2.json",
+      "label": "clean-synthetic-invoice-deepseek-auto-v2",
+      "scored": true,
+      "image": "synthetic-invoice.png",
+      "gt_kind": "clean-synthetic",
+      "model": "deepseek-v4.1-flash",
+      "requested_model": "deepseek-v4.1-flash",
+      "used_model": "deepseek-v4.1-flash",
+      "fallback_used": false,
+      "attempts": [
+        {
+          "model": "deepseek-v4.1-flash",
+          "status": "ok",
+          "http_status": 200,
+          "latency_ms": 14774
+        }
+      ],
+      "verification": {
+        "status": "disagreed",
+        "model": "gemini-4-argon",
+        "latency_ms": 21895,
+        "mismatches": [
+          {
+            "field": "customer_phone",
+            "primary": "02188776455",
+            "verifier": "02188776655"
+          },
+          {
+            "field": "invoice_number",
+            "primary": "0331-1405",
+            "verifier": "1405-0231"
+          }
+        ]
+      },
+      "latency_ms": 36709,
+      "usage": {
+        "prompt_tokens": 2281,
+        "completion_tokens": 760,
+        "total_tokens": 3041
+      },
+      "top_level_fields": {
+        "passed": 12,
+        "total": 14,
+        "failed": [
+          {
+            "field": "invoice_number",
+            "ok": false,
+            "expected": [
+              "0231-1405",
+              "1405-0231"
+            ],
+            "actual": "0331-1405"
+          },
+          {
+            "field": "customer_phone",
+            "ok": false,
+            "expected": "02188776655",
+            "actual": "02188776455"
+          }
+        ]
+      },
+      "rows": {
+        "all_correct": 4,
+        "total": 4,
+        "field_accuracy": {
+          "code": {
+            "pass": 4,
+            "total": 4
+          },
+          "description": {
+            "pass": 4,
+            "total": 4
+          },
+          "size": {
+            "pass": 4,
+            "total": 4
+          },
+          "quantity": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit_price": {
+            "pass": 4,
+            "total": 4
+          },
+          "total": {
+            "pass": 4,
+            "total": 4
+          }
+        },
+        "detail": [
+          {
+            "row": 1,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[0].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[0].description",
+                "ok": true,
+                "expected": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+              },
+              {
+                "field": "items[0].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[0].quantity",
+                "ok": true,
+                "expected": 4,
+                "actual": 4
+              },
+              {
+                "field": "items[0].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[0].unit_price",
+                "ok": true,
+                "expected": 2650000,
+                "actual": 2650000
+              },
+              {
+                "field": "items[0].total",
+                "ok": true,
+                "expected": 10600000,
+                "actual": 10600000
+              }
+            ]
+          },
+          {
+            "row": 2,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[1].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[1].description",
+                "ok": true,
+                "expected": "سه راهی ۶ اینچ مانیسمان",
+                "actual": "سه راهی ۶ اینچ مانیسمان"
+              },
+              {
+                "field": "items[1].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[1].quantity",
+                "ok": true,
+                "expected": 2,
+                "actual": 2
+              },
+              {
+                "field": "items[1].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[1].unit_price",
+                "ok": true,
+                "expected": 3900000,
+                "actual": 3900000
+              },
+              {
+                "field": "items[1].total",
+                "ok": true,
+                "expected": 7800000,
+                "actual": 7800000
+              }
+            ]
+          },
+          {
+            "row": 3,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[2].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[2].description",
+                "ok": true,
+                "expected": "سردنده ۴ اینچ",
+                "actual": "سردنده ۴ اینچ"
+              },
+              {
+                "field": "items[2].size",
+                "ok": true,
+                "expected": "۴ اینچ",
+                "actual": "4 اینچ"
+              },
+              {
+                "field": "items[2].quantity",
+                "ok": true,
+                "expected": 6,
+                "actual": 6
+              },
+              {
+                "field": "items[2].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[2].unit_price",
+                "ok": true,
+                "expected": 480000,
+                "actual": 480000
+              },
+              {
+                "field": "items[2].total",
+                "ok": true,
+                "expected": 2880000,
+                "actual": 2880000
+              }
+            ]
+          },
+          {
+            "row": 4,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[3].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[3].description",
+                "ok": true,
+                "expected": "تبدیل ۶ اینچ به ۴ اینچ",
+                "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+              },
+              {
+                "field": "items[3].size",
+                "ok": true,
+                "expected": "۶×۴ اینچ",
+                "actual": "6 اینچ به 4 اینچ"
+              },
+              {
+                "field": "items[3].quantity",
+                "ok": true,
+                "expected": 3,
+                "actual": 3
+              },
+              {
+                "field": "items[3].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[3].unit_price",
+                "ok": true,
+                "expected": 1950000,
+                "actual": 1950000
+              },
+              {
+                "field": "items[3].total",
+                "ok": true,
+                "expected": 5850000,
+                "actual": 5850000
+              }
+            ]
+          }
+        ]
+      },
+      "total_checks": 42,
+      "passed_checks": 40,
+      "field_accuracy_pct": 95.24,
+      "all_rows_correct": 4,
+      "failed_checks": [
+        {
+          "field": "invoice_number",
+          "ok": false,
+          "expected": [
+            "0231-1405",
+            "1405-0231"
+          ],
+          "actual": "0331-1405"
+        },
+        {
+          "field": "customer_phone",
+          "ok": false,
+          "expected": "02188776655",
+          "actual": "02188776455"
+        }
+      ],
+      "notes": {
+        "ambiguity": "Rows 3 and 4 are intentionally identical in the degraded document; preserving both is correct.",
+        "verification": "A verifier disagreement flags review but does not change primary values. A verifier can itself be wrong (degraded run: primary phone matched GT, Gemini verifier differed)."
+      }
+    },
+    {
+      "file": "clean-synthetic-invoice-deepseek-auto.json",
+      "label": "clean-synthetic-invoice-deepseek-auto",
+      "scored": true,
+      "image": "synthetic-invoice.png",
+      "gt_kind": "clean-synthetic",
+      "model": "deepseek-v4.1-flash",
+      "requested_model": "deepseek-v4.1-flash",
+      "used_model": "deepseek-v4.1-flash",
+      "fallback_used": false,
+      "attempts": [
+        {
+          "model": "deepseek-v4.1-flash",
+          "status": "ok",
+          "http_status": 200,
+          "latency_ms": 10882
+        }
+      ],
+      "verification": {
+        "status": "unavailable",
+        "model": "gemini-4-argon",
+        "latency_ms": 4211,
+        "mismatches": [],
+        "error": "verifier_failed"
+      },
+      "latency_ms": 15113,
+      "usage": {
+        "prompt_tokens": 2281,
+        "completion_tokens": 753,
+        "total_tokens": 3034
+      },
+      "top_level_fields": {
+        "passed": 12,
+        "total": 14,
+        "failed": [
+          {
+            "field": "invoice_number",
+            "ok": false,
+            "expected": [
+              "0231-1405",
+              "1405-0231"
+            ],
+            "actual": "0331-1405"
+          },
+          {
+            "field": "customer_phone",
+            "ok": false,
+            "expected": "02188776655",
+            "actual": "02188776455"
+          }
+        ]
+      },
+      "rows": {
+        "all_correct": 4,
+        "total": 4,
+        "field_accuracy": {
+          "code": {
+            "pass": 4,
+            "total": 4
+          },
+          "description": {
+            "pass": 4,
+            "total": 4
+          },
+          "size": {
+            "pass": 4,
+            "total": 4
+          },
+          "quantity": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit_price": {
+            "pass": 4,
+            "total": 4
+          },
+          "total": {
+            "pass": 4,
+            "total": 4
+          }
+        },
+        "detail": [
+          {
+            "row": 1,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[0].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[0].description",
+                "ok": true,
+                "expected": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+              },
+              {
+                "field": "items[0].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[0].quantity",
+                "ok": true,
+                "expected": 4,
+                "actual": 4
+              },
+              {
+                "field": "items[0].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[0].unit_price",
+                "ok": true,
+                "expected": 2650000,
+                "actual": 2650000
+              },
+              {
+                "field": "items[0].total",
+                "ok": true,
+                "expected": 10600000,
+                "actual": 10600000
+              }
+            ]
+          },
+          {
+            "row": 2,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[1].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[1].description",
+                "ok": true,
+                "expected": "سه راهی ۶ اینچ مانیسمان",
+                "actual": "سه راهی ۶ اینچ مانیسمان"
+              },
+              {
+                "field": "items[1].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[1].quantity",
+                "ok": true,
+                "expected": 2,
+                "actual": 2
+              },
+              {
+                "field": "items[1].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[1].unit_price",
+                "ok": true,
+                "expected": 3900000,
+                "actual": 3900000
+              },
+              {
+                "field": "items[1].total",
+                "ok": true,
+                "expected": 7800000,
+                "actual": 7800000
+              }
+            ]
+          },
+          {
+            "row": 3,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[2].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[2].description",
+                "ok": true,
+                "expected": "سردنده ۴ اینچ",
+                "actual": "سردنده ۴ اینچ"
+              },
+              {
+                "field": "items[2].size",
+                "ok": true,
+                "expected": "۴ اینچ",
+                "actual": "4 اینچ"
+              },
+              {
+                "field": "items[2].quantity",
+                "ok": true,
+                "expected": 6,
+                "actual": 6
+              },
+              {
+                "field": "items[2].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[2].unit_price",
+                "ok": true,
+                "expected": 480000,
+                "actual": 480000
+              },
+              {
+                "field": "items[2].total",
+                "ok": true,
+                "expected": 2880000,
+                "actual": 2880000
+              }
+            ]
+          },
+          {
+            "row": 4,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[3].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[3].description",
+                "ok": true,
+                "expected": "تبدیل ۶ اینچ به ۴ اینچ",
+                "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+              },
+              {
+                "field": "items[3].size",
+                "ok": true,
+                "expected": "۶×۴ اینچ",
+                "actual": "6 اینچ به 4 اینچ"
+              },
+              {
+                "field": "items[3].quantity",
+                "ok": true,
+                "expected": 3,
+                "actual": 3
+              },
+              {
+                "field": "items[3].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[3].unit_price",
+                "ok": true,
+                "expected": 1950000,
+                "actual": 1950000
+              },
+              {
+                "field": "items[3].total",
+                "ok": true,
+                "expected": 5850000,
+                "actual": 5850000
+              }
+            ]
+          }
+        ]
+      },
+      "total_checks": 42,
+      "passed_checks": 40,
+      "field_accuracy_pct": 95.24,
+      "all_rows_correct": 4,
+      "failed_checks": [
+        {
+          "field": "invoice_number",
+          "ok": false,
+          "expected": [
+            "0231-1405",
+            "1405-0231"
+          ],
+          "actual": "0331-1405"
+        },
+        {
+          "field": "customer_phone",
+          "ok": false,
+          "expected": "02188776655",
+          "actual": "02188776455"
+        }
+      ],
+      "notes": {
+        "ambiguity": "Rows 3 and 4 are intentionally identical in the degraded document; preserving both is correct.",
+        "verification": "A verifier disagreement flags review but does not change primary values. A verifier can itself be wrong (degraded run: primary phone matched GT, Gemini verifier differed)."
+      }
+    },
+    {
+      "file": "gemini-requested-after-payload-fix.json",
+      "label": "gemini-requested-after-payload-fix",
+      "scored": true,
+      "image": "synthetic-invoice.png",
+      "gt_kind": "clean-synthetic",
+      "model": "gemini-4-argon",
+      "requested_model": "gemini-4-argon",
+      "used_model": "gemini-4-argon",
+      "fallback_used": false,
+      "attempts": [
+        {
+          "model": "gemini-4-argon",
+          "status": "ok",
+          "http_status": 200,
+          "latency_ms": 29763
+        }
+      ],
+      "verification": {
+        "status": "disabled",
+        "model": null,
+        "latency_ms": 0,
+        "mismatches": []
+      },
+      "latency_ms": 29775,
+      "usage": {
+        "prompt_tokens": 2440,
+        "completion_tokens": 2501,
+        "total_tokens": 4941
+      },
+      "top_level_fields": {
+        "passed": 14,
+        "total": 14,
+        "failed": []
+      },
+      "rows": {
+        "all_correct": 4,
+        "total": 4,
+        "field_accuracy": {
+          "code": {
+            "pass": 4,
+            "total": 4
+          },
+          "description": {
+            "pass": 4,
+            "total": 4
+          },
+          "size": {
+            "pass": 4,
+            "total": 4
+          },
+          "quantity": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit_price": {
+            "pass": 4,
+            "total": 4
+          },
+          "total": {
+            "pass": 4,
+            "total": 4
+          }
+        },
+        "detail": [
+          {
+            "row": 1,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[0].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[0].description",
+                "ok": true,
+                "expected": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+              },
+              {
+                "field": "items[0].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[0].quantity",
+                "ok": true,
+                "expected": 4,
+                "actual": 4
+              },
+              {
+                "field": "items[0].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[0].unit_price",
+                "ok": true,
+                "expected": 2650000,
+                "actual": 2650000
+              },
+              {
+                "field": "items[0].total",
+                "ok": true,
+                "expected": 10600000,
+                "actual": 10600000
+              }
+            ]
+          },
+          {
+            "row": 2,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[1].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[1].description",
+                "ok": true,
+                "expected": "سه راهی ۶ اینچ مانیسمان",
+                "actual": "سه راهی ۶ اینچ مانیسمان"
+              },
+              {
+                "field": "items[1].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[1].quantity",
+                "ok": true,
+                "expected": 2,
+                "actual": 2
+              },
+              {
+                "field": "items[1].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[1].unit_price",
+                "ok": true,
+                "expected": 3900000,
+                "actual": 3900000
+              },
+              {
+                "field": "items[1].total",
+                "ok": true,
+                "expected": 7800000,
+                "actual": 7800000
+              }
+            ]
+          },
+          {
+            "row": 3,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[2].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[2].description",
+                "ok": true,
+                "expected": "سردنده ۴ اینچ",
+                "actual": "سردنده ۴ اینچ"
+              },
+              {
+                "field": "items[2].size",
+                "ok": true,
+                "expected": "۴ اینچ",
+                "actual": "4 اینچ"
+              },
+              {
+                "field": "items[2].quantity",
+                "ok": true,
+                "expected": 6,
+                "actual": 6
+              },
+              {
+                "field": "items[2].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[2].unit_price",
+                "ok": true,
+                "expected": 480000,
+                "actual": 480000
+              },
+              {
+                "field": "items[2].total",
+                "ok": true,
+                "expected": 2880000,
+                "actual": 2880000
+              }
+            ]
+          },
+          {
+            "row": 4,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[3].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[3].description",
+                "ok": true,
+                "expected": "تبدیل ۶ اینچ به ۴ اینچ",
+                "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+              },
+              {
+                "field": "items[3].size",
+                "ok": true,
+                "expected": "۶×۴ اینچ",
+                "actual": "6 اینچ به 4 اینچ"
+              },
+              {
+                "field": "items[3].quantity",
+                "ok": true,
+                "expected": 3,
+                "actual": 3
+              },
+              {
+                "field": "items[3].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[3].unit_price",
+                "ok": true,
+                "expected": 1950000,
+                "actual": 1950000
+              },
+              {
+                "field": "items[3].total",
+                "ok": true,
+                "expected": 5850000,
+                "actual": 5850000
+              }
+            ]
+          }
+        ]
+      },
+      "total_checks": 42,
+      "passed_checks": 42,
+      "field_accuracy_pct": 100,
+      "all_rows_correct": 4,
+      "failed_checks": [],
+      "notes": {
+        "ambiguity": "Rows 3 and 4 are intentionally identical in the degraded document; preserving both is correct.",
+        "verification": "A verifier disagreement flags review but does not change primary values. A verifier can itself be wrong (degraded run: primary phone matched GT, Gemini verifier differed)."
+      }
+    },
+    {
+      "file": "gemini-requested-probe.json",
+      "label": "gemini-requested-probe",
+      "scored": true,
+      "image": "synthetic-invoice.png",
+      "gt_kind": "clean-synthetic",
+      "model": "deepseek-v4.1-flash",
+      "requested_model": "gemini-4-argon",
+      "used_model": "deepseek-v4.1-flash",
+      "fallback_used": true,
+      "attempts": [
+        {
+          "model": "gemini-4-argon",
+          "status": "http_error",
+          "http_status": 400,
+          "latency_ms": 5497
+        },
+        {
+          "model": "deepseek-v4.1-flash",
+          "status": "ok",
+          "http_status": 200,
+          "latency_ms": 8915
+        }
+      ],
+      "verification": {
+        "status": "disabled",
+        "model": null,
+        "latency_ms": 0,
+        "mismatches": []
+      },
+      "latency_ms": 14437,
+      "usage": {
+        "prompt_tokens": 2281,
+        "completion_tokens": 718,
+        "total_tokens": 2999
+      },
+      "top_level_fields": {
+        "passed": 13,
+        "total": 14,
+        "failed": [
+          {
+            "field": "customer_phone",
+            "ok": false,
+            "expected": "02188776655",
+            "actual": "02188776455"
+          }
+        ]
+      },
+      "rows": {
+        "all_correct": 4,
+        "total": 4,
+        "field_accuracy": {
+          "code": {
+            "pass": 4,
+            "total": 4
+          },
+          "description": {
+            "pass": 4,
+            "total": 4
+          },
+          "size": {
+            "pass": 4,
+            "total": 4
+          },
+          "quantity": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit_price": {
+            "pass": 4,
+            "total": 4
+          },
+          "total": {
+            "pass": 4,
+            "total": 4
+          }
+        },
+        "detail": [
+          {
+            "row": 1,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[0].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[0].description",
+                "ok": true,
+                "expected": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                "actual": "زانویی ۹۰ درجه ۶ اینچ درزدار"
+              },
+              {
+                "field": "items[0].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[0].quantity",
+                "ok": true,
+                "expected": 4,
+                "actual": 4
+              },
+              {
+                "field": "items[0].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[0].unit_price",
+                "ok": true,
+                "expected": 2650000,
+                "actual": 2650000
+              },
+              {
+                "field": "items[0].total",
+                "ok": true,
+                "expected": 10600000,
+                "actual": 10600000
+              }
+            ]
+          },
+          {
+            "row": 2,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[1].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[1].description",
+                "ok": true,
+                "expected": "سه راهی ۶ اینچ مانیسمان",
+                "actual": "سه راهی ۶ اینچ مانیسمان"
+              },
+              {
+                "field": "items[1].size",
+                "ok": true,
+                "expected": "۶ اینچ",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[1].quantity",
+                "ok": true,
+                "expected": 2,
+                "actual": 2
+              },
+              {
+                "field": "items[1].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[1].unit_price",
+                "ok": true,
+                "expected": 3900000,
+                "actual": 3900000
+              },
+              {
+                "field": "items[1].total",
+                "ok": true,
+                "expected": 7800000,
+                "actual": 7800000
+              }
+            ]
+          },
+          {
+            "row": 3,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[2].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[2].description",
+                "ok": true,
+                "expected": "سردنده ۴ اینچ",
+                "actual": "سردنده ۴ اینچ"
+              },
+              {
+                "field": "items[2].size",
+                "ok": true,
+                "expected": "۴ اینچ",
+                "actual": "4 اینچ"
+              },
+              {
+                "field": "items[2].quantity",
+                "ok": true,
+                "expected": 6,
+                "actual": 6
+              },
+              {
+                "field": "items[2].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[2].unit_price",
+                "ok": true,
+                "expected": 480000,
+                "actual": 480000
+              },
+              {
+                "field": "items[2].total",
+                "ok": true,
+                "expected": 2880000,
+                "actual": 2880000
+              }
+            ]
+          },
+          {
+            "row": 4,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[3].code",
+                "ok": true,
+                "expected": null,
+                "actual": null
+              },
+              {
+                "field": "items[3].description",
+                "ok": true,
+                "expected": "تبدیل ۶ اینچ به ۴ اینچ",
+                "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+              },
+              {
+                "field": "items[3].size",
+                "ok": true,
+                "expected": "۶×۴ اینچ",
+                "actual": "6 اینچ به 4 اینچ"
+              },
+              {
+                "field": "items[3].quantity",
+                "ok": true,
+                "expected": 3,
+                "actual": 3
+              },
+              {
+                "field": "items[3].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[3].unit_price",
+                "ok": true,
+                "expected": 1950000,
+                "actual": 1950000
+              },
+              {
+                "field": "items[3].total",
+                "ok": true,
+                "expected": 5850000,
+                "actual": 5850000
+              }
+            ]
+          }
+        ]
+      },
+      "total_checks": 42,
+      "passed_checks": 41,
+      "field_accuracy_pct": 97.62,
+      "all_rows_correct": 4,
+      "failed_checks": [
+        {
+          "field": "customer_phone",
+          "ok": false,
+          "expected": "02188776655",
+          "actual": "02188776455"
+        }
+      ],
+      "notes": {
+        "ambiguity": "Rows 3 and 4 are intentionally identical in the degraded document; preserving both is correct.",
+        "verification": "A verifier disagreement flags review but does not change primary values. A verifier can itself be wrong (degraded run: primary phone matched GT, Gemini verifier differed)."
+      }
+    },
+    {
+      "file": "hard-degraded-deepseek-auto.json",
+      "label": "hard-degraded-deepseek-auto",
+      "scored": true,
+      "image": "hard-invoice-degraded.jpg",
+      "gt_kind": "degraded-synthetic",
+      "model": "deepseek-v4.1-flash",
+      "requested_model": "deepseek-v4.1-flash",
+      "used_model": "deepseek-v4.1-flash",
+      "fallback_used": false,
+      "attempts": [
+        {
+          "model": "deepseek-v4.1-flash",
+          "status": "ok",
+          "http_status": 200,
+          "latency_ms": 9989
+        }
+      ],
+      "verification": {
+        "status": "disagreed",
+        "model": "gemini-4-argon",
+        "latency_ms": 12366,
+        "mismatches": [
+          {
+            "field": "customer_phone",
+            "primary": "02144433322",
+            "verifier": "02144443333"
+          }
+        ]
+      },
+      "latency_ms": 22366,
+      "usage": {
+        "prompt_tokens": 2281,
+        "completion_tokens": 717,
+        "total_tokens": 2998
+      },
+      "top_level_fields": {
+        "passed": 13,
+        "total": 14,
+        "failed": [
+          {
+            "field": "customer_phone",
+            "ok": false,
+            "expected": "02144443322",
+            "actual": "02144433322"
+          }
+        ]
+      },
+      "rows": {
+        "all_correct": 4,
+        "total": 4,
+        "field_accuracy": {
+          "code": {
+            "pass": 4,
+            "total": 4
+          },
+          "description": {
+            "pass": 4,
+            "total": 4
+          },
+          "size": {
+            "pass": 4,
+            "total": 4
+          },
+          "quantity": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit": {
+            "pass": 4,
+            "total": 4
+          },
+          "unit_price": {
+            "pass": 4,
+            "total": 4
+          },
+          "total": {
+            "pass": 4,
+            "total": 4
+          }
+        },
+        "detail": [
+          {
+            "row": 1,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[0].code",
+                "ok": true,
+                "expected": "EL-906",
+                "actual": "EL-906"
+              },
+              {
+                "field": "items[0].description",
+                "ok": true,
+                "expected": "زانویی ۹۰ درجه ۶ اینچ",
+                "actual": "زانویی ۹۰ درجه ۶ اینچ"
+              },
+              {
+                "field": "items[0].size",
+                "ok": true,
+                "expected": "6",
+                "actual": "6 اینچ"
+              },
+              {
+                "field": "items[0].quantity",
+                "ok": true,
+                "expected": 4,
+                "actual": 4
+              },
+              {
+                "field": "items[0].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[0].unit_price",
+                "ok": true,
+                "expected": 2650000,
+                "actual": 2650000
+              },
+              {
+                "field": "items[0].total",
+                "ok": true,
+                "expected": 10600000,
+                "actual": 10600000
+              }
+            ]
+          },
+          {
+            "row": 2,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[1].code",
+                "ok": true,
+                "expected": "RD-604",
+                "actual": "RD-604"
+              },
+              {
+                "field": "items[1].description",
+                "ok": true,
+                "expected": "تبدیل ۶ اینچ به ۴ اینچ",
+                "actual": "تبدیل ۶ اینچ به ۴ اینچ"
+              },
+              {
+                "field": "items[1].size",
+                "ok": true,
+                "expected": "6x4",
+                "actual": "6 اینچ به 4 اینچ"
+              },
+              {
+                "field": "items[1].quantity",
+                "ok": true,
+                "expected": 2,
+                "actual": 2
+              },
+              {
+                "field": "items[1].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[1].unit_price",
+                "ok": true,
+                "expected": 1950000,
+                "actual": 1950000
+              },
+              {
+                "field": "items[1].total",
+                "ok": true,
+                "expected": 3900000,
+                "actual": 3900000
+              }
+            ]
+          },
+          {
+            "row": 3,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[2].code",
+                "ok": true,
+                "expected": "CP-404",
+                "actual": "CP-404"
+              },
+              {
+                "field": "items[2].description",
+                "ok": true,
+                "expected": "کپ ۴ اینچ",
+                "actual": "کپ ۴ اینچ"
+              },
+              {
+                "field": "items[2].size",
+                "ok": true,
+                "expected": "4",
+                "actual": "4 اینچ"
+              },
+              {
+                "field": "items[2].quantity",
+                "ok": true,
+                "expected": 6,
+                "actual": 6
+              },
+              {
+                "field": "items[2].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[2].unit_price",
+                "ok": true,
+                "expected": 620000,
+                "actual": 620000
+              },
+              {
+                "field": "items[2].total",
+                "ok": true,
+                "expected": 3720000,
+                "actual": 3720000
+              }
+            ]
+          },
+          {
+            "row": 4,
+            "allCorrect": true,
+            "checks": [
+              {
+                "field": "items[3].code",
+                "ok": true,
+                "expected": "CP-404",
+                "actual": "CP-404"
+              },
+              {
+                "field": "items[3].description",
+                "ok": true,
+                "expected": "کپ ۴ اینچ",
+                "actual": "کپ ۴ اینچ"
+              },
+              {
+                "field": "items[3].size",
+                "ok": true,
+                "expected": "4",
+                "actual": "4 اینچ"
+              },
+              {
+                "field": "items[3].quantity",
+                "ok": true,
+                "expected": 6,
+                "actual": 6
+              },
+              {
+                "field": "items[3].unit",
+                "ok": true,
+                "expected": "عدد",
+                "actual": "عدد"
+              },
+              {
+                "field": "items[3].unit_price",
+                "ok": true,
+                "expected": 620000,
+                "actual": 620000
+              },
+              {
+                "field": "items[3].total",
+                "ok": true,
+                "expected": 3720000,
+                "actual": 3720000
+              }
+            ]
+          }
+        ]
+      },
+      "total_checks": 42,
+      "passed_checks": 41,
+      "field_accuracy_pct": 97.62,
+      "all_rows_correct": 4,
+      "failed_checks": [
+        {
+          "field": "customer_phone",
+          "ok": false,
+          "expected": "02144443322",
+          "actual": "02144433322"
+        }
+      ],
+      "notes": {
+        "ambiguity": "Rows 3 and 4 are intentionally identical in the degraded document; preserving both is correct.",
+        "verification": "A verifier disagreement flags review but does not change primary values. A verifier can itself be wrong (degraded run: primary phone matched GT, Gemini verifier differed)."
+      }
+    }
+  ]
+}

@@ -24,6 +24,18 @@ class Azin_AI {
 	const UPSTREAM_TIMEOUT  = 90;
 	const MIN_MAX_TOKENS    = 1024;
 	const MAX_MAX_TOKENS    = 32000;
+	const GATEWAY_BUDGET      = 120;
+	const VERIFIER_MIN_BUDGET = 8;
+	const MAX_RAW_OUTPUT      = 32000;
+
+	/**
+	 * Test/live-probe HTTP seam. A callable receiving
+	 * ($endpoint, $payload, $headers, $timeout) and returning
+	 * {ok,status,body,error}. Null keeps the real wp_remote_post/cURL path.
+	 *
+	 * @var callable|null
+	 */
+	public static $http_transport = null;
 
 	/**
 	 * Register AI routes.
@@ -48,7 +60,7 @@ class Azin_AI {
 	 * @return string
 	 */
 	protected static function system_prompt() {
-		$schema = '{"customer_name": string|null, "customer_phone": string|null, "customer_address": string|null, "brand": string|null, "invoice_number": string|null, "date": string|null, "currency": "IRT"|"IRR"|null, "items": [{"description": string, "product_code": string|null, "brand": string|null, "size": string|null, "spec": string|null, "quantity": number, "unit": string, "unit_price": number|null, "total": number|null, "needs_review": boolean}], "subtotal": number|null, "discount": number|null, "discount_type": "amount"|"percent"|null, "shipping": number|null, "tax_percent": number|null, "total": number|null, "payable": number|null, "valid_until": string|null, "notes": string|null, "warnings": [string], "confidence": number}';
+		$schema = '{"seller_name": string|null, "seller_phone": string|null, "seller_address": string|null, "customer_name": string|null, "customer_phone": string|null, "customer_address": string|null, "brand": string|null, "invoice_number": string|null, "date": string|null, "currency": "IRT"|"IRR"|null, "items": [{"raw_name": string|null, "description": string, "product_code": string|null, "brand": string|null, "size": string|null, "spec": string|null, "quantity": number, "unit": string, "unit_price": number|null, "total": number|null, "discount": number|null, "tax": number|null, "confidence": number|null, "needs_review": boolean, "bbox": {"x": number, "y": number, "w": number, "h": number}|null}], "subtotal": number|null, "discount": number|null, "discount_type": "amount"|"percent"|null, "shipping": number|null, "tax_percent": number|null, "total": number|null, "payable": number|null, "valid_until": string|null, "notes": string|null, "warnings": [string], "confidence": number}';
 
 		return implode(
 			"\n",
@@ -64,8 +76,13 @@ class Azin_AI {
 				'- If the document is explicitly in Rials (ریال), keep the printed numeric amount and set currency="IRR"; otherwise currency="IRT". Do not convert silently.',
 				'- product_code is the exact کد کالا / کد فنی / SKU printed in the row; never guess or construct a code from the description.',
 				'- brand is the product brand printed in the row or header (e.g. ایران اتصال، آذین لوله، نیوپایپ); null when not visible.',
+				'- seller_name, seller_phone and seller_address are the seller/issuer printed in the document header (not the product brand and not the buyer); use null when not visible.',
 				'- quantity must be a positive number (use 1 only when the document does not show a quantity, and then set needs_review=true); unit is usually "عدد".',
 				'- Every item must have a non-empty description; omit rows that are not describable products.',
+				'- For every item provide raw_name (the product name exactly as printed), description (the same name lightly normalised for matching, never translated or invented) and confidence (0..1 self-assessment for that row; always include it, because a missing value is flagged for review). If only one name is clear, use it for both raw_name and description. Omit rows that are not describable products.',
+				'- bbox is the optional normalised location of the whole row on the supplied image as {"x","y","w","h"} with values 0..1 relative to the image top-left (x+w <= 1, y+h <= 1). Return null when uncertain or when no image is supplied; never guess a box.',
+				'- Item discount and tax are ROW-level Toman amounts and only when printed for that row; otherwise null. Document-level discount/discount_type/tax_percent stay top-level. Rows with a non-null row discount/tax are flagged for manual review by the server.',
+				'- page and total_pages are assigned by the server; do not invent them.',
 				'- Mark an item needs_review=true when any digit, size, code or price is unclear, or when quantity*unit_price does not match the printed row total.',
 				'- discount is a number or null. When discount_type is "percent", discount MUST be the percentage value itself (e.g. 5 for ۵٪), NOT the computed Toman amount. When discount_type is "amount", discount is the fixed Toman amount. Never mix the two; if the type cannot be determined, set discount and discount_type to null and mark all items needs_review=true. total is the final payable total (مبلغ قابل پرداخت) if stated or null; payable is the same value when explicitly printed.',
 				'- If two printed rows are identical, return both rows exactly as printed; never merge, drop or invent rows.',
@@ -204,7 +221,12 @@ class Azin_AI {
 			if ( ! is_array( $raw_item ) ) {
 				continue;
 			}
+			$raw_name    = self::nullable_text( isset( $raw_item['raw_name'] ) ? $raw_item['raw_name'] : null );
 			$description = self::nullable_text( isset( $raw_item['description'] ) ? $raw_item['description'] : null );
+			// description is required; fall back to the printed raw_name.
+			if ( null === $description ) {
+				$description = $raw_name;
+			}
 			if ( null === $description ) {
 				continue;
 			}
@@ -231,7 +253,17 @@ class Azin_AI {
 			if ( null === $unit_price || 0 === $unit_price || $quantity_missing || $unit_missing ) {
 				$needs_review = true;
 			}
+			$row_discount = self::nullable_money( isset( $raw_item['discount'] ) ? $raw_item['discount'] : null );
+			$row_tax      = self::nullable_money( isset( $raw_item['tax'] ) ? $raw_item['tax'] : null );
+			$row_conf     = self::normalize_confidence_value( isset( $raw_item['confidence'] ) ? $raw_item['confidence'] : null );
+			$row_bbox     = self::normalize_bbox( isset( $raw_item['bbox'] ) ? $raw_item['bbox'] : null );
+			// Row-level discount/tax are preserved but the finance engine does
+			// not apply them into totals, so the row must be reviewed.
+			if ( null !== $row_discount || null !== $row_tax ) {
+				$needs_review = true;
+			}
 			$items[] = array(
+				'raw_name'     => $raw_name,
 				'description'  => $description,
 				'product_code' => self::numeric_text( isset( $raw_item['product_code'] ) ? $raw_item['product_code'] : null ),
 				'brand'        => self::nullable_text( isset( $raw_item['brand'] ) ? $raw_item['brand'] : null ),
@@ -241,7 +273,13 @@ class Azin_AI {
 				'unit'         => $unit,
 				'unit_price'   => $unit_price,
 				'total'        => self::nullable_money( isset( $raw_item['total'] ) ? $raw_item['total'] : null ),
+				'discount'     => $row_discount,
+				'tax'          => $row_tax,
+				'confidence'   => $row_conf,
 				'needs_review' => (bool) $needs_review,
+				'page'         => 1,
+				'row'          => count( $items ) + 1,
+				'bbox'         => $row_bbox,
 			);
 		}
 
@@ -255,13 +293,8 @@ class Azin_AI {
 
 		$confidence = 0.0;
 		if ( isset( $data['confidence'] ) ) {
-			$confidence_number = Azin_Util::to_number( $data['confidence'] );
-			if ( null !== $confidence_number ) {
-				if ( $confidence_number > 1 && $confidence_number <= 100 ) {
-					$confidence_number = $confidence_number / 100;
-				}
-				$confidence = round( max( 0.0, min( 1.0, (float) $confidence_number ) ), 4 );
-			}
+			$parsed_confidence = self::normalize_confidence_value( $data['confidence'] );
+			$confidence        = null === $parsed_confidence ? 0.0 : $parsed_confidence;
 		}
 
 		$warnings = array();
@@ -298,7 +331,10 @@ class Azin_AI {
 			}
 		}
 
-		return array(
+		$result = array(
+			'seller_name'      => self::nullable_text( isset( $data['seller_name'] ) ? $data['seller_name'] : null ),
+			'seller_phone'     => self::numeric_text( isset( $data['seller_phone'] ) ? $data['seller_phone'] : null ),
+			'seller_address'   => self::nullable_text( isset( $data['seller_address'] ) ? $data['seller_address'] : null, true ),
 			'customer_name'    => self::nullable_text( isset( $data['customer_name'] ) ? $data['customer_name'] : null ),
 			'customer_phone'   => self::numeric_text( isset( $data['customer_phone'] ) ? $data['customer_phone'] : null ),
 			'customer_address' => self::nullable_text( isset( $data['customer_address'] ) ? $data['customer_address'] : null, true ),
@@ -306,6 +342,8 @@ class Azin_AI {
 			'invoice_number'   => self::numeric_text( isset( $data['invoice_number'] ) ? $data['invoice_number'] : null ),
 			'date'             => self::numeric_text( isset( $data['date'] ) ? $data['date'] : null ),
 			'currency'         => $currency,
+			'page'             => 1,
+			'total_pages'      => 1,
 			'items'            => $items,
 			'subtotal'         => self::nullable_money( isset( $data['subtotal'] ) ? $data['subtotal'] : null ),
 			'discount'         => $discount,
@@ -318,7 +356,15 @@ class Azin_AI {
 			'notes'            => self::nullable_text( isset( $data['notes'] ) ? $data['notes'] : null, true ),
 			'warnings'         => $warnings,
 			'confidence'       => $confidence,
+			'needs_review'     => false,
+			'verification'     => array(
+				'status'     => 'not_needed',
+				'model'      => null,
+				'mismatches' => array(),
+			),
 		);
+		$result['needs_review'] = self::compute_needs_review( $result, null );
+		return $result;
 	}
 
 	/**
@@ -418,6 +464,38 @@ class Azin_AI {
 	}
 
 	/**
+	 * Whether an OpenCode Go model accepts the `temperature` parameter.
+	 *
+	 * The `/models` capability metadata (V4 benchmark snapshot) marks
+	 * claude-*, gemini-* and kimi-* as temperature:false; GLM, DeepSeek, Qwen,
+	 * MiniMax and the remaining families accept it. Sending temperature to a
+	 * model that declares it unsupported makes OpenCode return HTTP 400
+	 * (observed live for gemini-4-argon, 2026-12-28).
+	 *
+	 * @param string $model Model id.
+	 * @return bool
+	 */
+	public static function opencode_model_supports_temperature( $model ) {
+		$model     = strtolower( trim( (string) $model ) );
+		$supported = ! preg_match( '/^(claude|gemini|kimi)(-|$)/', $model );
+		return (bool) apply_filters( 'azin_opencode_model_temperature_supported', $supported, $model );
+	}
+
+	/**
+	 * Whether an OpenCode Go model accepts the provider-specific
+	 * `thinking: {type: disabled}` flag. V3/V4 evidence covers only the
+	 * GLM and DeepSeek families; other models get provider defaults.
+	 *
+	 * @param string $model Model id.
+	 * @return bool
+	 */
+	public static function opencode_model_supports_thinking( $model ) {
+		$model     = strtolower( trim( (string) $model ) );
+		$supported = (bool) preg_match( '/^(glm|deepseek)-/', $model );
+		return (bool) apply_filters( 'azin_opencode_model_thinking_supported', $supported, $model );
+	}
+
+	/**
 	 * Build the chat-completions request body. Kept public for tests.
 	 *
 	 * @param array<string, mixed> $settings Plugin settings.
@@ -428,10 +506,9 @@ class Azin_AI {
 	public static function build_payload( $settings, $user_content, $max_tokens ) {
 		$model = (string) $settings['remote_ai_model'];
 		$payload = array(
-			'model'       => $model,
-			'temperature' => 0.1,
-			'max_tokens'  => (int) $max_tokens,
-			'messages'    => array(
+			'model'      => $model,
+			'max_tokens' => (int) $max_tokens,
+			'messages'   => array(
 				array(
 					'role'    => 'system',
 					'content' => self::system_prompt(),
@@ -442,14 +519,24 @@ class Azin_AI {
 				),
 			),
 		);
-		// Reasoning models on OpenCode Go otherwise spend the JSON token budget
-		// on thinking; the admin can switch this off for a provider/model that
-		// rejects the field.
-		if (
-			Azin_Config::remote_ai_is_opencode( $settings ) &&
-			'disabled' === (string) ( $settings['remote_ai_thinking'] ?? '' )
-		) {
-			$payload['thinking'] = array( 'type' => 'disabled' );
+		if ( Azin_Config::remote_ai_is_opencode( $settings ) ) {
+			// OpenCode Go models differ in accepted fields: temperature is
+			// omitted where /models declares it unsupported (Gemini/Kimi/
+			// Claude), and the provider-specific thinking flag is sent only to
+			// the GLM/DeepSeek families where it was actually verified
+			// (Gemini/Kimi/Qwen/MiniMax otherwise use their provider defaults).
+			if ( self::opencode_model_supports_temperature( $model ) ) {
+				$payload['temperature'] = 0.1;
+			}
+			if (
+				self::opencode_model_supports_thinking( $model ) &&
+				'disabled' === (string) ( $settings['remote_ai_thinking'] ?? '' )
+			) {
+				$payload['thinking'] = array( 'type' => 'disabled' );
+			}
+		} else {
+			// Other OpenAI-compatible providers keep the pre-v4 request shape.
+			$payload['temperature'] = 0.1;
 		}
 		return $payload;
 	}
@@ -465,6 +552,13 @@ class Azin_AI {
 	 * @return array{ok:bool,status:int,body:string,error:string}
 	 */
 	protected static function post_upstream( $endpoint, $payload, $headers, $timeout ) {
+		if ( is_callable( self::$http_transport ) ) {
+			$transport_result = call_user_func( self::$http_transport, $endpoint, $payload, $headers, $timeout );
+			if ( is_array( $transport_result ) ) {
+				return array_merge( array( 'ok' => false, 'status' => 0, 'body' => '', 'error' => 'transport_error' ), $transport_result );
+			}
+			return array( 'ok' => false, 'status' => 0, 'body' => '', 'error' => 'transport_error' );
+		}
 		$body = wp_json_encode( $payload );
 		if ( ! is_string( $body ) ) {
 			return array( 'ok' => false, 'status' => 0, 'body' => '', 'error' => 'json_encode_failed' );
@@ -596,6 +690,10 @@ class Azin_AI {
 			$qty   = isset( $item['quantity'] ) ? (int) $item['quantity'] : 0;
 			$price = isset( $item['unit_price'] ) && null !== $item['unit_price'] ? (int) $item['unit_price'] : null;
 			$total = isset( $item['total'] ) && null !== $item['total'] ? (int) $item['total'] : null;
+			if ( ( array_key_exists( 'discount', $item ) && null !== $item['discount'] ) || ( array_key_exists( 'tax', $item ) && null !== $item['tax'] ) ) {
+				$items[ $index ]['needs_review'] = true;
+				$add_warning( 'ردیف ' . ( $index + 1 ) . ' دارای تخفیف/مالیات ردیفی است؛ موتور مالی فعلی آن را در جمع اعمال نمی‌کند و باید بازبینی شود.' );
+			}
 			if ( null === $price ) {
 				$missing_price = true;
 			} else {
@@ -835,34 +933,27 @@ class Azin_AI {
 	}
 
 	/**
-	 * POST /ai/extract.
+	 * Validate POST /ai/extract parameters (image/OCR/hint/model/page/verify).
 	 *
-	 * @param WP_REST_Request $request Request.
-	 * @return WP_REST_Response|WP_Error
+	 * Pure function of the request params so the gateway and its tests use the
+	 * exact same rules as the REST handler.
+	 *
+	 * @param mixed $params Decoded JSON request.
+	 * @return array<string, mixed> {ok:true,params:{...}} or gateway error.
 	 */
-	public static function rest_extract( $request ) {
-		$settings = Azin_Config::get_settings();
-		if ( ! Azin_Config::remote_ai_configured( $settings ) ) {
-			return Azin_Rest::error(
-				'azin_ai_not_configured',
-				'سرویس هوش مصنوعی آنلاین روی سایت فعال نیست.',
-				503
-			);
-		}
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 150 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	public static function validate_extract_params( $params ) {
+		if ( ! is_array( $params ) ) {
+			$params = array();
 		}
 
-		$params = Azin_Util::json_params( $request );
-
-		$image_b64 = '';
+		$image_b64     = '';
+		$detected_mime = '';
 		if ( array_key_exists( 'image_base64', $params ) && null !== $params['image_base64'] ) {
 			if ( ! is_string( $params['image_base64'] ) ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'تصویر ارسالی نامعتبر است.', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'تصویر ارسالی نامعتبر است.', array( 'field' => 'image_base64' ) );
 			}
 			$image_b64 = trim( $params['image_base64'] );
 		}
-
 		if ( '' !== $image_b64 ) {
 			if ( preg_match( '#^data:([a-zA-Z0-9.+/-]+);base64,(.*)$#s', $image_b64, $matches ) ) {
 				$image_b64 = $matches[2];
@@ -870,62 +961,556 @@ class Azin_AI {
 			$image_b64 = preg_replace( '/\s+/', '', $image_b64 );
 			$image_b64 = is_string( $image_b64 ) ? $image_b64 : '';
 			if ( '' === $image_b64 || strlen( $image_b64 ) > self::MAX_IMAGE_B64 ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'حجم تصویر نباید بیشتر از ۸ مگابایت باشد.', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'حجم تصویر نباید بیشتر از ۸ مگابایت باشد.', array( 'field' => 'image_base64' ) );
 			}
 			$decoded_image = base64_decode( $image_b64, true );
 			if ( false === $decoded_image || '' === $decoded_image ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'تصویر ارسالی نامعتبر است (base64 نامعتبر).', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'تصویر ارسالی نامعتبر است (base64 نامعتبر).', array( 'field' => 'image_base64' ) );
 			}
 			if ( strlen( $decoded_image ) > self::MAX_IMAGE_BYTES ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'حجم تصویر نباید بیشتر از ۸ مگابایت باشد.', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'حجم تصویر نباید بیشتر از ۸ مگابایت باشد.', array( 'field' => 'image_base64' ) );
 			}
-			// Never trust the client-declared MIME type: sniff the decoded
-			// bytes and reject anything that is not a supported image.
-			$mime = self::detect_image_mime( $decoded_image );
-			if ( null === $mime ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'نوع تصویر پشتیبانی نمی‌شود. از JPEG، PNG، WebP یا GIF استفاده کنید.', 400 );
+			// Never trust a client-declared MIME type: sniff the decoded bytes.
+			$detected_mime = self::detect_image_mime( $decoded_image );
+			if ( null === $detected_mime ) {
+				return self::gateway_error( 400, 'azin_invalid_input', 'نوع تصویر پشتیبانی نمی‌شود. از JPEG، PNG، WebP یا GIF استفاده کنید.', array( 'field' => 'image_base64' ) );
 			}
 			$image_b64 = base64_encode( $decoded_image );
-		} else {
-			$mime = '';
 		}
 
 		$ocr_text = '';
 		if ( array_key_exists( 'ocr_text', $params ) && null !== $params['ocr_text'] ) {
 			if ( ! is_scalar( $params['ocr_text'] ) ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'متن OCR ارسالی نامعتبر است.', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'متن OCR ارسالی نامعتبر است.', array( 'field' => 'ocr_text' ) );
 			}
 			$ocr_text = Azin_Util::to_digits( (string) $params['ocr_text'] );
 			$ocr_text = trim( sanitize_textarea_field( $ocr_text ) );
 			if ( Azin_Util::str_len( $ocr_text ) > self::MAX_OCR_CHARS ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'متن OCR بیش از حد طولانی است.', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'متن OCR بیش از حد طولانی است.', array( 'field' => 'ocr_text' ) );
 			}
 		}
 
 		$hint = '';
 		if ( array_key_exists( 'hint', $params ) && null !== $params['hint'] ) {
 			if ( ! is_scalar( $params['hint'] ) ) {
-				return Azin_Rest::error( 'azin_invalid_input', 'راهنمای ارسالی نامعتبر است.', 400 );
+				return self::gateway_error( 400, 'azin_invalid_input', 'راهنمای ارسالی نامعتبر است.', array( 'field' => 'hint' ) );
 			}
 			$hint = Azin_Util::str_cut( sanitize_text_field( (string) $params['hint'] ), self::MAX_HINT_CHARS );
 		}
 
 		if ( '' === $image_b64 && '' === $ocr_text ) {
-			return Azin_Rest::error( 'azin_invalid_input', 'تصویر یا متن OCR ارسال نشده است.', 400 );
+			return self::gateway_error( 400, 'azin_invalid_input', 'تصویر یا متن OCR ارسال نشده است.', array() );
 		}
 
-		// Per-user AI rate limit: 20 requests per hour.
-		$user_id = get_current_user_id();
-		$rl_key  = 'azin_rl_ai_' . $user_id;
-		$retry   = Azin_Util::rate_limit_retry( $rl_key, self::RATE_LIMIT );
-		if ( $retry > 0 ) {
-			return Azin_Rest::rate_limited_error( $retry );
+		$model = null;
+		if ( array_key_exists( 'model', $params ) && null !== $params['model'] && '' !== $params['model'] ) {
+			if ( ! is_string( $params['model'] ) ) {
+				return self::gateway_error( 400, 'azin_invalid_input', 'مدل ارسالی نامعتبر است.', array( 'field' => 'model' ) );
+			}
+			$candidate = trim( $params['model'] );
+			if ( '' !== $candidate ) {
+				if ( Azin_Util::str_len( $candidate ) > 120 ) {
+					return self::gateway_error( 400, 'azin_invalid_input', 'مدل ارسالی نامعتبر است.', array( 'field' => 'model' ) );
+				}
+				$model = $candidate;
+			}
 		}
-		Azin_Util::rate_limit_hit( $rl_key, self::RATE_WINDOW );
 
-		$user_text = self::build_user_text( '' !== $image_b64, $ocr_text, $hint );
+		$parse_page = static function ( $value ) {
+			if ( null === $value || '' === $value ) {
+				return null;
+			}
+			if ( is_int( $value ) ) {
+				return $value;
+			}
+			if ( is_string( $value ) && preg_match( '/^\d+$/', trim( $value ) ) ) {
+				return (int) trim( $value );
+			}
+			return false;
+		};
+		$page_value  = array_key_exists( 'page', $params ) ? $parse_page( $params['page'] ) : null;
+		$total_value = array_key_exists( 'total_pages', $params ) ? $parse_page( $params['total_pages'] ) : null;
+		if ( false === $page_value || false === $total_value ) {
+			return self::gateway_error( 400, 'azin_invalid_input', 'شماره صفحه یا تعداد صفحات نامعتبر است.', array( 'field' => 'page' ) );
+		}
+		if ( null !== $page_value && ( $page_value < 1 || $page_value > 100 ) ) {
+			return self::gateway_error( 400, 'azin_invalid_input', 'شماره صفحه باید بین ۱ و ۱۰۰ باشد.', array( 'field' => 'page' ) );
+		}
+		if ( null !== $total_value && ( $total_value < 1 || $total_value > 100 ) ) {
+			return self::gateway_error( 400, 'azin_invalid_input', 'تعداد صفحات باید بین ۱ و ۱۰۰ باشد.', array( 'field' => 'total_pages' ) );
+		}
+		$page        = null !== $page_value ? $page_value : 1;
+		$total_pages = null !== $total_value ? $total_value : $page;
+		if ( $page > $total_pages ) {
+			return self::gateway_error( 400, 'azin_invalid_input', 'شماره صفحه نمی‌تواند از تعداد صفحات بیشتر باشد.', array( 'field' => 'page' ) );
+		}
 
-		if ( '' !== $image_b64 ) {
+		$verify = null;
+		if ( array_key_exists( 'verify', $params ) && null !== $params['verify'] ) {
+			$raw_verify = $params['verify'];
+			if ( is_bool( $raw_verify ) ) {
+				$verify = $raw_verify;
+			} elseif ( is_int( $raw_verify ) && ( 0 === $raw_verify || 1 === $raw_verify ) ) {
+				$verify = ( 1 === $raw_verify );
+			} elseif ( is_string( $raw_verify ) ) {
+				$lower = strtolower( trim( $raw_verify ) );
+				if ( 'true' === $lower || '1' === $lower ) {
+					$verify = true;
+				} elseif ( 'false' === $lower || '0' === $lower ) {
+					$verify = false;
+				} else {
+					return self::gateway_error( 400, 'azin_invalid_input', 'پارامتر verify نامعتبر است.', array( 'field' => 'verify' ) );
+				}
+			} else {
+				return self::gateway_error( 400, 'azin_invalid_input', 'پارامتر verify نامعتبر است.', array( 'field' => 'verify' ) );
+			}
+		}
+
+		return array(
+			'ok'     => true,
+			'params' => array(
+				'image_b64'   => $image_b64,
+				'image_mime'  => $detected_mime,
+				'ocr_text'    => $ocr_text,
+				'hint'        => $hint,
+				'model'       => $model,
+				'page'        => $page,
+				'total_pages' => $total_pages,
+				'verify'      => $verify,
+			),
+		);
+	}
+
+	/**
+	 * Structured error for the gateway (mapped to WP_Error by rest_extract).
+	 *
+	 * @param int    $http_status HTTP status.
+	 * @param string $code        Error code.
+	 * @param string $message     Safe Persian message.
+	 * @param array<string, mixed> $extra Extra error data.
+	 * @return array<string, mixed>
+	 */
+	protected static function gateway_error( $http_status, $code, $message, $extra = array() ) {
+		return array(
+			'ok'          => false,
+			'http_status' => (int) $http_status,
+			'code'        => (string) $code,
+			'message'     => (string) $message,
+			'extra'       => is_array( $extra ) ? $extra : array(),
+		);
+	}
+
+	/**
+	 * Safe code + Persian message for an upstream HTTP/transport failure.
+	 *
+	 * @param int $status Upstream HTTP status (0 for transport/timeout).
+	 * @return array{code:string,message:string}
+	 */
+	protected static function upstream_error_info( $status ) {
+		$status = (int) $status;
+		if ( in_array( $status, array( 401, 403 ), true ) ) {
+			return array(
+				'code'    => 'azin_ai_auth_failed',
+				'message' => 'کلید سرویس هوش مصنوعی معتبر نیست یا دسترسی لازم را ندارد. مدیر سایت باید تنظیمات هوش مصنوعی را بررسی کند.',
+			);
+		}
+		if ( 429 === $status ) {
+			return array(
+				'code'    => 'azin_ai_rate_limited',
+				'message' => 'سرویس هوش مصنوعی موقتاً شلوغ است؛ کمی بعد دوباره تلاش کنید.',
+			);
+		}
+		if ( 0 === $status ) {
+			return array(
+				'code'    => 'azin_ai_upstream_error',
+				'message' => 'ارتباط با سرویس هوش مصنوعی برقرار نشد یا زمان پاسخ تمام شد. لطفاً دوباره تلاش کنید.',
+			);
+		}
+		return array(
+			'code'    => 'azin_ai_upstream_error',
+			'message' => 'سرویس هوش مصنوعی پاسخ نامعتبری برگرداند (کد ' . $status . '). لطفاً دوباره تلاش کنید.',
+		);
+	}
+
+	/**
+	 * Ordered candidate models for this request: requested model (or primary)
+	 * first, then the configured primary if different, then fallbacks in order;
+	 * de-duplicated and capped by remote_ai_max_attempts.
+	 *
+	 * @param array<string, mixed> $settings        Settings.
+	 * @param string               $requested_model Explicit request model or ''.
+	 * @return array<int, string>
+	 */
+	public static function gateway_candidates( $settings, $requested_model = '' ) {
+		$primary = isset( $settings['remote_ai_model'] ) && is_scalar( $settings['remote_ai_model'] ) ? trim( (string) $settings['remote_ai_model'] ) : '';
+		$list    = array();
+		if ( '' !== trim( (string) $requested_model ) ) {
+			$list[] = trim( (string) $requested_model );
+		}
+		if ( '' !== $primary ) {
+			$list[] = $primary;
+		}
+		foreach ( Azin_Config::remote_ai_fallback_models( $settings ) as $fallback ) {
+			$list[] = $fallback;
+		}
+		$list = array_values( array_unique( array_filter( $list, static function ( $model ) { return '' !== (string) $model; } ) ) );
+		return array_slice( $list, 0, Azin_Config::remote_ai_max_attempts( $settings ) );
+	}
+
+	/**
+	 * Parse a 0..1 confidence value; returns null when missing/invalid.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return float|null
+	 */
+	public static function normalize_confidence_value( $value ) {
+		if ( null === $value || is_array( $value ) || is_object( $value ) || is_bool( $value ) ) {
+			return null;
+		}
+		if ( is_string( $value ) ) {
+			// Accept percentage signs and the Arabic decimal/thousands
+			// separators models sometimes print (`۰٫۸` = 0.8).
+			$value = str_replace( array( '%', '٪', '٫', '٬' ), array( '', '', '.', '' ), $value );
+		}
+		$number = Azin_Util::to_number( $value );
+		if ( null === $number ) {
+			return null;
+		}
+		$number = (float) $number;
+		if ( $number > 1 && $number <= 100 ) {
+			$number = $number / 100;
+		}
+		if ( $number < 0 || $number > 1 ) {
+			return null;
+		}
+		return round( $number, 4 );
+	}
+
+	/**
+	 * Validate an optional normalized bbox (x,y,w,h in 0..1). Invalid/missing
+	 * returns null; a bbox is never fabricated.
+	 *
+	 * @param mixed $value Raw bbox.
+	 * @return array<string, float>|null
+	 */
+	public static function normalize_bbox( $value ) {
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+		$out = array();
+		foreach ( array( 'x', 'y', 'w', 'h' ) as $key ) {
+			if ( ! isset( $value[ $key ] ) || is_bool( $value[ $key ] ) || ! is_numeric( $value[ $key ] ) ) {
+				return null;
+			}
+			$number = (float) $value[ $key ];
+			if ( $number < 0 || $number > 1 ) {
+				return null;
+			}
+			$out[ $key ] = round( $number, 4 );
+		}
+		if ( $out['w'] <= 0 || $out['h'] <= 0 ) {
+			return null;
+		}
+		if ( $out['x'] + $out['w'] > 1.000001 || $out['y'] + $out['h'] > 1.000001 ) {
+			return null;
+		}
+		return array(
+			'x' => $out['x'],
+			'y' => $out['y'],
+			'w' => $out['w'],
+			'h' => $out['h'],
+		);
+	}
+
+	/**
+	 * Normalize text for verifier comparison (digits, Arabic yeh/kaf, spaces;
+	 * keeps punctuation).
+	 *
+	 * @param mixed $value Raw text.
+	 * @return string
+	 */
+	protected static function normalize_compare_text( $value ) {
+		if ( null === $value ) {
+			return '';
+		}
+		$text = Azin_Util::to_digits( (string) $value );
+		$text = str_replace( array( 'ي', 'ك', 'ۀ', 'ة', 'أ', 'إ', 'آ', 'ؤ', 'ئ', "\xE2\x80\x8C" ), array( 'ی', 'ک', 'ه', 'ه', 'ا', 'ا', 'ا', 'و', 'ی', ' ' ), $text );
+		$text = preg_replace( '/\s+/u', ' ', trim( $text ) );
+		return is_string( $text ) ? $text : '';
+	}
+
+	/**
+	 * Normalize a product code for verifier comparison (case/space/punctuation
+	 * insensitive).
+	 *
+	 * @param mixed $value Raw code.
+	 * @return string
+	 */
+	protected static function normalize_compare_code( $value ) {
+		if ( null === $value ) {
+			return '';
+		}
+		$text = Azin_Util::to_digits( (string) $value );
+		$text = preg_replace( '/[^\p{L}\p{N}]+/u', '', $text );
+		$text = is_string( $text ) ? $text : '';
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+	}
+
+	/**
+	 * Canonical key for invoice-number comparison that tolerates equivalent
+	 * RTL visual-order forms. Digits/letters are normalized, the value is split
+	 * on punctuation/whitespace and the groups are sorted: `0231-1405` and
+	 * `1405-0231` share the key `0231-1405`, while `0331-1405` vs `1405-0231`
+	 * still differs (the groups are `0331` vs `0231`).
+	 *
+	 * @param mixed $value Raw or text-normalized invoice number.
+	 * @return string
+	 */
+	public static function invoice_number_compare_key( $value ) {
+		$text = self::normalize_compare_text( $value );
+		$text = function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+		$groups = preg_split( '/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
+		if ( ! is_array( $groups ) || empty( $groups ) ) {
+			return '';
+		}
+		sort( $groups, SORT_STRING );
+		return implode( '-', $groups );
+	}
+
+	/**
+	 * Deterministic comparison of critical fields between the primary and
+	 * verifier normalized results. Returns a list of {field, primary, verifier}
+	 * mismatches; the verifier never replaces primary values.
+	 *
+	 * @param array<string, mixed> $primary  Primary normalized result.
+	 * @param array<string, mixed> $verifier Verifier normalized result.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function compare_verification( $primary, $verifier ) {
+		$p = is_array( $primary ) ? $primary : array();
+		$v = is_array( $verifier ) ? $verifier : array();
+		$mismatches = array();
+		// Header identity fields are critical too: live DeepSeek output had the
+		// wrong invoice number (0331-1405 vs 0231-1405) and phone digit
+		// (02188776455 vs 02188776655) with all rows/totals correct and no
+		// warning, so the verifier must compare them as well.
+		$scalar_fields = array(
+			'seller_name',
+			'customer_name',
+			'customer_phone',
+			'currency',
+			'invoice_number',
+			'date',
+			'total',
+			'payable',
+			'subtotal',
+		);
+		$text_fields   = array( 'seller_name', 'customer_name', 'date' );
+		foreach ( $scalar_fields as $field ) {
+			$pv = isset( $p[ $field ] ) ? $p[ $field ] : null;
+			$vv = isset( $v[ $field ] ) ? $v[ $field ] : null;
+			if ( 'invoice_number' === $field ) {
+				// Display-normalized values are kept in the mismatch entry, but
+				// equality uses a group-order-independent key so RTL visual
+				// order (`1405-0231` vs `0231-1405`) is not a false mismatch.
+				$pv      = self::normalize_compare_text( $pv );
+				$vv      = self::normalize_compare_text( $vv );
+				$cmp_pv  = self::invoice_number_compare_key( $pv );
+				$cmp_vv  = self::invoice_number_compare_key( $vv );
+			} elseif ( in_array( $field, $text_fields, true ) ) {
+				$pv = self::normalize_compare_text( $pv );
+				$vv = self::normalize_compare_text( $vv );
+				$cmp_pv = $pv;
+				$cmp_vv = $vv;
+			} elseif ( 'customer_phone' === $field ) {
+				// Compare phones by digits only so formatting (spaces, dashes,
+				// +98 vs 0-prefix as printed) does not cause false mismatches,
+				// while a wrong digit is always caught.
+				$pv = preg_replace( '/\D+/', '', Azin_Util::to_digits( null === $pv ? '' : (string) $pv ) );
+				$vv = preg_replace( '/\D+/', '', Azin_Util::to_digits( null === $vv ? '' : (string) $vv ) );
+				$pv = is_string( $pv ) ? $pv : '';
+				$vv = is_string( $vv ) ? $vv : '';
+				$cmp_pv = $pv;
+				$cmp_vv = $vv;
+			} elseif ( 'currency' === $field ) {
+				$pv = null === $pv ? null : strtoupper( trim( (string) $pv ) );
+				$vv = null === $vv ? null : strtoupper( trim( (string) $vv ) );
+				$cmp_pv = $pv;
+				$cmp_vv = $vv;
+			} else {
+				$pv = null === $pv ? null : (int) $pv;
+				$vv = null === $vv ? null : (int) $vv;
+				$cmp_pv = $pv;
+				$cmp_vv = $vv;
+			}
+			if ( $cmp_pv !== $cmp_vv ) {
+				$mismatches[] = array(
+					'field'    => $field,
+					'primary'  => $pv,
+					'verifier' => $vv,
+				);
+			}
+		}
+		$p_items = isset( $p['items'] ) && is_array( $p['items'] ) ? array_values( $p['items'] ) : array();
+		$v_items = isset( $v['items'] ) && is_array( $v['items'] ) ? array_values( $v['items'] ) : array();
+		if ( count( $p_items ) !== count( $v_items ) ) {
+			$mismatches[] = array(
+				'field'    => 'items.count',
+				'primary'  => count( $p_items ),
+				'verifier' => count( $v_items ),
+			);
+		}
+		$aligned = min( count( $p_items ), count( $v_items ) );
+		for ( $i = 0; $i < $aligned; $i++ ) {
+			$a   = is_array( $p_items[ $i ] ) ? $p_items[ $i ] : array();
+			$b   = is_array( $v_items[ $i ] ) ? $v_items[ $i ] : array();
+			$row = $i + 1;
+			$ac  = self::normalize_compare_code( isset( $a['product_code'] ) ? $a['product_code'] : null );
+			$bc  = self::normalize_compare_code( isset( $b['product_code'] ) ? $b['product_code'] : null );
+			if ( $ac !== $bc ) {
+				$mismatches[] = array( 'field' => 'items[' . $row . '].product_code', 'primary' => $ac, 'verifier' => $bc );
+			}
+			$ad = self::normalize_compare_text( isset( $a['description'] ) ? $a['description'] : null );
+			$bd = self::normalize_compare_text( isset( $b['description'] ) ? $b['description'] : null );
+			if ( $ad !== $bd ) {
+				$mismatches[] = array( 'field' => 'items[' . $row . '].description', 'primary' => $ad, 'verifier' => $bd );
+			}
+			foreach ( array( 'quantity', 'unit_price', 'total' ) as $field ) {
+				$av = isset( $a[ $field ] ) && null !== $a[ $field ] ? (int) $a[ $field ] : null;
+				$bv = isset( $b[ $field ] ) && null !== $b[ $field ] ? (int) $b[ $field ] : null;
+				if ( $av !== $bv ) {
+					$mismatches[] = array( 'field' => 'items[' . $row . '].' . $field, 'primary' => $av, 'verifier' => $bv );
+				}
+			}
+		}
+		return $mismatches;
+	}
+
+	/**
+	 * Aggregate review state: any flagged/empty row, any warning, IRR or
+	 * confidence below the verification threshold.
+	 *
+	 * @param array<string, mixed>      $normalized Normalized result.
+	 * @param array<string, mixed>|null $settings   Settings (threshold).
+	 * @return bool
+	 */
+	public static function compute_needs_review( $normalized, $settings = null ) {
+		$items = isset( $normalized['items'] ) && is_array( $normalized['items'] ) ? $normalized['items'] : array();
+		$needs = empty( $items );
+		foreach ( $items as $item ) {
+			if ( ! empty( $item['needs_review'] ) || ! isset( $item['unit_price'] ) || null === $item['unit_price'] || (int) $item['unit_price'] <= 0 ) {
+				$needs = true;
+				break;
+			}
+		}
+		if ( ! empty( $normalized['warnings'] ) && is_array( $normalized['warnings'] ) ) {
+			$needs = true;
+		}
+		if ( isset( $normalized['currency'] ) && 'IRR' === $normalized['currency'] ) {
+			$needs = true;
+		}
+		$threshold = null !== $settings
+			? Azin_Config::remote_ai_verify_threshold( $settings )
+			: Azin_Config::VERIFY_THRESHOLD_DEFAULT;
+		$confidence = isset( $normalized['confidence'] ) && is_numeric( $normalized['confidence'] ) ? (float) $normalized['confidence'] : 0.0;
+		if ( $confidence < $threshold ) {
+			$needs = true;
+		}
+		return $needs;
+	}
+
+	/**
+	 * Schema-level deterministic review (v4): missing per-row confidence is
+	 * warned and flagged; recompute top-level needs_review. Kept out of
+	 * normalize_result() so existing callers/tests keep their v3 semantics.
+	 *
+	 * @param array<string, mixed>      $normalized Normalized result.
+	 * @param array<string, mixed>|null $settings   Settings.
+	 * @return array<string, mixed>
+	 */
+	public static function apply_schema_review( $normalized, $settings = null ) {
+		if ( ! is_array( $normalized ) ) {
+			$normalized = array();
+		}
+		$missing_rows = array();
+		$items        = isset( $normalized['items'] ) && is_array( $normalized['items'] ) ? $normalized['items'] : array();
+		foreach ( $items as $index => $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			if ( ! array_key_exists( 'confidence', $item ) || null === $item['confidence'] ) {
+				$items[ $index ]['needs_review'] = true;
+				$missing_rows[]                  = (string) ( $index + 1 );
+			}
+		}
+		$normalized['items'] = array_values( $items );
+		$warnings            = isset( $normalized['warnings'] ) && is_array( $normalized['warnings'] ) ? $normalized['warnings'] : array();
+		if ( ! empty( $missing_rows ) ) {
+			$warnings[] = 'مدل برای ردیف‌های ' . implode( '، ', $missing_rows ) . ' مقدار اطمینان (confidence) اعلام نکرد؛ این ردیف‌ها نیازمند بازبینی‌اند.';
+		}
+		$normalized['warnings']     = array_values( array_unique( $warnings ) );
+		$normalized['needs_review'] = self::compute_needs_review( $normalized, $settings );
+		return $normalized;
+	}
+
+	/**
+	 * Extract with the v4 multi-model gateway (validate → rate limit → ordered
+	 * failover → deterministic validation → optional verifier).
+	 *
+	 * Tests may inject a fake HTTP transport through Azin_AI::$http_transport
+	 * and tune the wall-clock budget with $options['budget_seconds'] /
+	 * $options['verifier_min_seconds'] / $options['enforce_rate_limit'].
+	 *
+	 * @param mixed                     $params   Decoded request params.
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @param array<string, mixed>      $options  Test/budget options.
+	 * @return array<string, mixed> {ok:true,http_status:200,payload:{...}} or gateway error.
+	 */
+	public static function gateway_extract( $params, $settings = null, $options = array() ) {
+		$started = microtime( true );
+		if ( null === $settings ) {
+			$settings = Azin_Config::get_settings();
+		}
+		if ( ! Azin_Config::remote_ai_configured( $settings ) ) {
+			return self::gateway_error( 503, 'azin_ai_not_configured', 'سرویس هوش مصنوعی آنلاین روی سایت فعال نیست.', array() );
+		}
+
+		$validated = self::validate_extract_params( $params );
+		if ( empty( $validated['ok'] ) ) {
+			return $validated;
+		}
+		$p = $validated['params'];
+
+		$allowed = Azin_Config::remote_ai_allowed_models( $settings );
+		if ( null !== $p['model'] && ! in_array( $p['model'], $allowed, true ) ) {
+			return self::gateway_error(
+				400,
+				'azin_ai_model_not_allowed',
+				'مدل درخواستی در فهرست مدل‌های مجاز این سایت نیست.',
+				array( 'allowed_models' => array_values( $allowed ) )
+			);
+		}
+
+		// Per-user rate limit: one hit per extraction request (not per
+		// candidate/verifier call), 20 requests per hour.
+		$enforce_rate_limit = ! array_key_exists( 'enforce_rate_limit', $options ) || ! empty( $options['enforce_rate_limit'] );
+		if ( $enforce_rate_limit ) {
+			$user_id = get_current_user_id();
+			$rl_key  = 'azin_rl_ai_' . $user_id;
+			$retry   = Azin_Util::rate_limit_retry( $rl_key, self::RATE_LIMIT );
+			if ( $retry > 0 ) {
+				return self::gateway_error(
+					429,
+					'azin_rate_limited',
+					'تعداد درخواست‌ها بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید.',
+					array( 'retry_after' => max( 1, (int) $retry ) )
+				);
+			}
+			Azin_Util::rate_limit_hit( $rl_key, self::RATE_WINDOW );
+		}
+
+		$user_text = self::build_user_text( '' !== $p['image_b64'], $p['ocr_text'], $p['hint'] );
+		if ( '' !== $p['image_b64'] ) {
 			$user_content = array(
 				array(
 					'type' => 'text',
@@ -933,78 +1518,359 @@ class Azin_AI {
 				),
 				array(
 					'type'      => 'image_url',
-					'image_url' => array( 'url' => 'data:' . $mime . ';base64,' . $image_b64 ),
+					'image_url' => array( 'url' => 'data:' . $p['image_mime'] . ';base64,' . $p['image_b64'] ),
 				),
 			);
 		} else {
 			$user_content = $user_text;
 		}
 
-		$started_at = microtime( true );
-		$max_tokens = isset( $settings['remote_ai_max_tokens'] ) ? (int) $settings['remote_ai_max_tokens'] : 12000;
-		$max_tokens = max( self::MIN_MAX_TOKENS, min( self::MAX_MAX_TOKENS, $max_tokens ) );
-		$endpoint   = Azin_Config::remote_ai_endpoint( (string) $settings['remote_ai_url'] );
-		$headers    = self::upstream_headers( $settings );
-		$result     = null;
-		$decoded    = array();
-		$finish     = '';
+		$primary     = isset( $settings['remote_ai_model'] ) && is_scalar( $settings['remote_ai_model'] ) ? trim( (string) $settings['remote_ai_model'] ) : '';
+		$requested   = null !== $p['model'] && '' !== $p['model'] ? $p['model'] : $primary;
+		$candidates  = self::gateway_candidates( $settings, '' !== $p['model'] ? $p['model'] : '' );
+		$endpoint    = Azin_Config::remote_ai_endpoint( (string) $settings['remote_ai_url'] );
+		$headers     = self::upstream_headers( $settings );
+		$config_tokens = isset( $settings['remote_ai_max_tokens'] ) ? (int) $settings['remote_ai_max_tokens'] : 12000;
+		$max_tokens_base = max( self::MIN_MAX_TOKENS, min( self::MAX_MAX_TOKENS, $config_tokens ) );
+		$budget          = isset( $options['budget_seconds'] ) ? (float) $options['budget_seconds'] : (float) self::GATEWAY_BUDGET;
+		$budget_end      = $started + $budget;
+		$verifier_min    = isset( $options['verifier_min_seconds'] ) ? (float) $options['verifier_min_seconds'] : (float) self::VERIFIER_MIN_BUDGET;
 
-		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
-			$payload = self::build_payload( $settings, $user_content, $max_tokens );
-			$upstream = self::post_upstream( $endpoint, $payload, $headers, self::UPSTREAM_TIMEOUT );
-			if ( empty( $upstream['ok'] ) ) {
-				return self::upstream_error( 0 );
-			}
-			$status_code = (int) $upstream['status'];
-			if ( $status_code < 200 || $status_code >= 300 ) {
-				return self::upstream_error( $status_code );
-			}
+		$attempts        = array();
+		$used_model      = null;
+		$raw_content     = '';
+		$result_raw      = null;
+		$usage           = array();
+		$last_failure    = 'content';
+		$last_http_status = 0;
+		$success         = false;
 
-			$decoded = json_decode( (string) $upstream['body'], true );
-			if ( ! is_array( $decoded ) || ! isset( $decoded['choices'] ) || ! is_array( $decoded['choices'] ) || empty( $decoded['choices'][0] ) ) {
-				return Azin_Rest::error( 'azin_ai_upstream_error', 'پاسخ سرویس هوش مصنوعی قابل پردازش نبود. لطفاً دوباره تلاش کنید.', 502 );
+		foreach ( $candidates as $model ) {
+			$max_tokens    = $max_tokens_base;
+			$length_retried = false;
+			while ( true ) {
+				$remaining = $budget_end - microtime( true );
+				if ( $remaining <= 0.25 ) {
+					break 2;
+				}
+				$timeout = (int) max( 1, min( (float) self::UPSTREAM_TIMEOUT, floor( $remaining ) ) );
+				$attempt_started = microtime( true );
+				$model_settings  = array_merge( $settings, array( 'remote_ai_model' => $model ) );
+				$payload         = self::build_payload( $model_settings, $user_content, $max_tokens );
+				$upstream        = self::post_upstream( $endpoint, $payload, $headers, $timeout );
+				$attempt         = array(
+					'model'        => $model,
+					'status'       => '',
+					'http_status'  => null,
+					'latency_ms'   => (int) round( ( microtime( true ) - $attempt_started ) * 1000 ),
+					'error'        => null,
+					'length_retry' => $length_retried,
+				);
+
+				if ( empty( $upstream['ok'] ) ) {
+					$err        = isset( $upstream['error'] ) ? (string) $upstream['error'] : '';
+					$is_timeout = ( 'timeout' === $err )
+						|| ( false !== stripos( $err, 'timed out' ) )
+						|| ( false !== stripos( $err, 'timeout' ) )
+						|| ( false !== strpos( $err, 'cURL error 28' ) );
+					$attempt['status'] = $is_timeout ? 'timeout' : 'network';
+					$attempt['error']  = $is_timeout ? 'timeout' : 'network';
+					$attempts[]        = $attempt;
+					$last_failure      = 'transport';
+					$last_http_status  = 0;
+					break;
+				}
+
+				$status = (int) $upstream['status'];
+				$body   = isset( $upstream['body'] ) ? (string) $upstream['body'] : '';
+				$attempt['http_status'] = $status;
+				if ( $status < 200 || $status >= 300 ) {
+					$attempt['status'] = 'http_error';
+					$attempt['error']  = 'http_' . $status;
+					$attempts[]        = $attempt;
+					$last_failure      = 'http';
+					$last_http_status  = $status;
+					break;
+				}
+
+				$decoded = json_decode( $body, true );
+				$choice  = is_array( $decoded ) && isset( $decoded['choices'][0] ) && is_array( $decoded['choices'][0] ) ? $decoded['choices'][0] : null;
+				$finish  = is_array( $choice ) && isset( $choice['finish_reason'] ) ? (string) $choice['finish_reason'] : '';
+				$message = is_array( $choice ) && isset( $choice['message'] ) && is_array( $choice['message'] ) ? $choice['message'] : array();
+				$content = self::content_to_text( isset( $message['content'] ) ? $message['content'] : '' );
+
+				// finish_reason=length means the answer may be cut off even if
+				// it happens to parse as JSON. Retry the same model once with a
+				// larger token budget when the budget allows.
+				if ( 'length' === $finish && ! $length_retried && $max_tokens < self::MAX_MAX_TOKENS ) {
+					$attempt['status'] = 'truncated';
+					$attempt['error']  = 'length';
+					$attempts[]        = $attempt;
+					$length_retried    = true;
+					$max_tokens        = min( self::MAX_MAX_TOKENS, max( $max_tokens + 6000, $max_tokens * 2 ) );
+					if ( $budget_end - microtime( true ) <= 0.25 ) {
+						break 2;
+					}
+					continue;
+				}
+				if ( 'length' === $finish ) {
+					$attempt['status'] = 'truncated';
+					$attempt['error']  = 'length';
+					$attempts[]        = $attempt;
+					$last_failure      = 'content';
+					break;
+				}
+				if ( '' === trim( $content ) ) {
+					$attempt['status'] = 'empty';
+					$attempt['error']  = 'empty_content';
+					$attempts[]        = $attempt;
+					$last_failure      = 'content';
+					break;
+				}
+				$result_raw = self::decode_model_json( $content );
+				if ( null === $result_raw ) {
+					$attempt['status'] = 'invalid_json';
+					$attempt['error']  = 'invalid_json';
+					$attempts[]        = $attempt;
+					$last_failure      = 'content';
+					break;
+				}
+
+				$attempt['status'] = 'ok';
+				$attempt['error']  = null;
+				$attempts[]        = $attempt;
+				$used_model        = $model;
+				$raw_content       = $content;
+				$usage             = isset( $decoded['usage'] ) && is_array( $decoded['usage'] ) ? $decoded['usage'] : array();
+				$success           = true;
+				break 2;
 			}
-			$choice  = $decoded['choices'][0];
-			$message = is_array( $choice ) && isset( $choice['message'] ) && is_array( $choice['message'] ) ? $choice['message'] : array();
-			$finish  = is_array( $choice ) && isset( $choice['finish_reason'] ) ? (string) $choice['finish_reason'] : '';
-			$content = self::content_to_text( isset( $message['content'] ) ? $message['content'] : '' );
-			$result  = self::decode_model_json( $content );
-			if ( null !== $result ) {
-				break;
-			}
-			// Reasoning models can consume the whole token budget before the
-			// JSON answer; retry once with a larger budget when truncated.
-			if ( 'length' === $finish && $attempt === 0 ) {
-				$max_tokens = min( self::MAX_MAX_TOKENS, max( $max_tokens + 6000, $max_tokens * 2 ) );
-				continue;
-			}
-			return Azin_Rest::error( 'azin_ai_upstream_error', 'پاسخ سرویس هوش مصنوعی قابل پردازش نبود (JSON نامعتبر). لطفاً دوباره تلاش کنید.', 502 );
 		}
-		if ( null === $result ) {
-			return Azin_Rest::error( 'azin_ai_upstream_error', 'پاسخ سرویس هوش مصنوعی قابل پردازش نبود (JSON نامعتبر). لطفاً دوباره تلاش کنید.', 502 );
+
+		if ( ! $success || null === $used_model || null === $result_raw ) {
+			if ( 'http' === $last_failure ) {
+				$info = self::upstream_error_info( $last_http_status );
+			} elseif ( 'transport' === $last_failure ) {
+				$info = self::upstream_error_info( 0 );
+			} else {
+				$info = array(
+					'code'    => 'azin_ai_upstream_error',
+					'message' => 'پاسخ سرویس هوش مصنوعی قابل پردازش نبود (پاسخ خالی، نامعتبر یا ناقص). لطفاً دوباره تلاش کنید.',
+				);
+			}
+			return self::gateway_error(
+				502,
+				$info['code'],
+				$info['message'],
+				array(
+					'gateway' => array(
+						'requested_model' => $requested,
+						'used_model'      => null,
+						'fallback_used'   => false,
+						'attempts'        => $attempts,
+						'verification'    => array(
+							'status'    => 'not_needed',
+							'model'     => null,
+							'latency_ms' => 0,
+							'mismatches' => array(),
+						),
+					),
+				)
+			);
 		}
-		$normalized = self::apply_grounding(
-			self::apply_consistency( self::normalize_result( $result ) ),
-			$ocr_text,
-			true
+
+		$fallback_used = ( $used_model !== $requested );
+
+		// Deterministic normalization/validation (preserves the v3 audit
+		// fixes): schema → consistency → OCR grounding → schema review.
+		$normalized = self::normalize_result( $result_raw );
+		$normalized['page']        = $p['page'];
+		$normalized['total_pages'] = $p['total_pages'];
+		foreach ( $normalized['items'] as $index => $item ) {
+			$normalized['items'][ $index ]['page'] = $p['page'];
+			$normalized['items'][ $index ]['row']  = $index + 1;
+		}
+		$normalized = self::apply_consistency( $normalized );
+		// V4 is vision-first: when only an image is sent (the normal remote
+		// path, no OCR model required) there is no OCR text to ground digits
+		// against. The image is the primary evidence, so per-row confidence +
+		// arithmetic + the optional verifier drive review flags. The legacy
+		// image-only blanket flag remains available through apply_grounding()
+		// for callers that still pass an empty OCR string.
+		if ( '' !== $p['ocr_text'] ) {
+			$normalized = self::apply_grounding( $normalized, $p['ocr_text'], true );
+		}
+		$normalized = self::apply_schema_review( $normalized, $settings );
+		if ( $fallback_used ) {
+			$normalized['warnings'][] = 'مدل اصلی پاسخ معتبری نداد؛ از مدل جایگزین ' . $used_model . ' استفاده شد.';
+			$normalized['warnings']   = array_values( array_unique( $normalized['warnings'] ) );
+		}
+
+		// --- Verifier (flag-only, never replaces primary values) -----------
+		$verification = array(
+			'status'     => 'not_needed',
+			'model'      => null,
+			'latency_ms' => 0,
+			'mismatches' => array(),
 		);
-		$usage      = isset( $decoded['usage'] ) && is_array( $decoded['usage'] ) ? $decoded['usage'] : array();
-		$latency_ms = (int) round( ( microtime( true ) - $started_at ) * 1000 );
+		$verification_required = false;
+		$verification_error    = null;
+		if ( false === $p['verify'] ) {
+			$verification['status'] = 'disabled';
+		} else {
+			// Contract-faithful auto trigger: fallback used or a suspicious
+			// result (review/warning/low confidence/empty items). Deliberately
+			// selecting a non-primary model is NOT itself a trigger; a clean
+			// user-selected model (e.g. Gemini) must not be blanket-flagged.
+			$auto_needed = $fallback_used || self::compute_needs_review( $normalized, $settings );
+			$should_verify = ( true === $p['verify'] ) || $auto_needed;
+			if ( $should_verify ) {
+				$verification_required = true;
+				$verifier_model        = Azin_Config::remote_ai_verifier_model( $settings );
+				$verification['model'] = '' !== $verifier_model ? $verifier_model : null;
+				if ( '' === $verifier_model ) {
+					$verification['status'] = 'disabled';
+				} elseif ( $verifier_model === $used_model ) {
+					$verification['status'] = 'skipped_same_model';
+				} else {
+					$remaining = $budget_end - microtime( true );
+					if ( $remaining < $verifier_min ) {
+						$verification['status'] = 'unavailable';
+						$verification_error     = 'budget';
+					} else {
+						$v_started  = microtime( true );
+						$v_timeout  = (int) max( 1, min( (float) self::UPSTREAM_TIMEOUT, floor( $remaining ) ) );
+						$v_settings = array_merge( $settings, array( 'remote_ai_model' => $verifier_model ) );
+						$v_payload  = self::build_payload( $v_settings, $user_content, $max_tokens_base );
+						$v_upstream = self::post_upstream( $endpoint, $v_payload, $headers, $v_timeout );
+						$verification['latency_ms'] = (int) round( ( microtime( true ) - $v_started ) * 1000 );
+						$v_raw = null;
+						if ( ! empty( $v_upstream['ok'] ) && (int) $v_upstream['status'] >= 200 && (int) $v_upstream['status'] < 300 ) {
+							$v_decoded = json_decode( isset( $v_upstream['body'] ) ? (string) $v_upstream['body'] : '', true );
+							$v_choice  = is_array( $v_decoded ) && isset( $v_decoded['choices'][0] ) && is_array( $v_decoded['choices'][0] ) ? $v_decoded['choices'][0] : null;
+							$v_finish  = is_array( $v_choice ) && isset( $v_choice['finish_reason'] ) ? (string) $v_choice['finish_reason'] : '';
+							$v_message = is_array( $v_choice ) && isset( $v_choice['message'] ) && is_array( $v_choice['message'] ) ? $v_choice['message'] : array();
+							$v_content = self::content_to_text( isset( $v_message['content'] ) ? $v_message['content'] : '' );
+							if ( 'length' !== $v_finish && '' !== trim( $v_content ) ) {
+								$v_raw = self::decode_model_json( $v_content );
+							}
+						}
+						if ( null === $v_raw ) {
+							$verification['status'] = 'unavailable';
+							$verification_error     = 'verifier_failed';
+						} else {
+							$v_normalized = self::normalize_result( $v_raw );
+							$mismatches   = self::compare_verification( $normalized, $v_normalized );
+							$verification['mismatches'] = $mismatches;
+							if ( ! empty( $mismatches ) ) {
+								$verification['status'] = 'disagreed';
+							} elseif ( empty( $normalized['items'] ) && empty( $v_normalized['items'] ) ) {
+								$verification['status'] = 'agreed_empty';
+							} else {
+								$verification['status'] = 'agreed';
+							}
+						}
+					}
+				}
+			}
+		}
 
-		return new WP_REST_Response(
-			array(
-				'engine'     => 'remote',
-				'provider'   => Azin_Config::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible',
-				'model'      => (string) $settings['remote_ai_model'],
-				'latency_ms' => $latency_ms,
-				'usage'      => array(
-					'prompt_tokens'     => isset( $usage['prompt_tokens'] ) ? (int) $usage['prompt_tokens'] : 0,
-					'completion_tokens' => isset( $usage['completion_tokens'] ) ? (int) $usage['completion_tokens'] : 0,
-					'total_tokens'      => isset( $usage['total_tokens'] ) ? (int) $usage['total_tokens'] : 0,
-				),
-				'result'     => $normalized,
+		$force_review = false;
+		$extra_warnings = array();
+		if ( 'disagreed' === $verification['status'] ) {
+			$force_review = true;
+			$fields       = array();
+			foreach ( $verification['mismatches'] as $mismatch ) {
+				$fields[] = isset( $mismatch['field'] ) ? (string) $mismatch['field'] : '';
+			}
+			$extra_warnings[] = 'بازبینی مدل دوم در فیلدهای ' . implode( '، ', $fields ) . ' اختلاف نشان داد؛ مقادیر اصلی بدون تغییر حفظ شد و همه اقلام نیازمند بازبینی دستی هستند.';
+		} elseif ( 'agreed_empty' === $verification['status'] ) {
+			$force_review     = true;
+			$extra_warnings[] = 'هر دو مدل هیچ قلمی استخراج نکردند؛ لطفاً تصویر را واضح‌تر ثبت کنید یا اقلام را دستی وارد کنید.';
+		} elseif ( $verification_required && in_array( $verification['status'], array( 'unavailable', 'skipped_same_model', 'disabled' ), true ) ) {
+			$force_review = true;
+			if ( 'unavailable' === $verification['status'] ) {
+				$extra_warnings[] = 'بازبینی مدل دوم در دسترس نبود یا نتیجه معتبری نداد؛ خروجی اصلی حفظ شد و همه اقلام نیازمند بازبینی دستی هستند.';
+			} elseif ( 'skipped_same_model' === $verification['status'] ) {
+				$extra_warnings[] = 'مدل مورد استفاده با مدل بازبین یکسان است؛ بازبینی مستقل انجام نشد و همه اقلام نیازمند بازبینی دستی هستند.';
+			} else {
+				$extra_warnings[] = 'مدل بازبین پیکربندی نشده است؛ بازبینی مستقل انجام نشد و همه اقلام نیازمند بازبینی دستی هستند.';
+			}
+		}
+		if ( $force_review ) {
+			foreach ( $normalized['items'] as $index => $item ) {
+				$normalized['items'][ $index ]['needs_review'] = true;
+			}
+		}
+		$normalized['warnings'] = array_values( array_unique( array_merge( $normalized['warnings'], $extra_warnings ) ) );
+		$normalized['verification'] = array(
+			'status'     => $verification['status'],
+			'model'      => $verification['model'],
+			'mismatches' => $verification['mismatches'],
+		);
+		$normalized['needs_review'] = $force_review || self::compute_needs_review( $normalized, $settings );
+
+		$raw_output           = Azin_Util::str_cut( $raw_content, self::MAX_RAW_OUTPUT );
+		$raw_output_truncated = Azin_Util::str_len( $raw_content ) > self::MAX_RAW_OUTPUT;
+		$latency_ms           = (int) round( ( microtime( true ) - $started ) * 1000 );
+		$gateway_public       = array(
+			'requested_model' => $requested,
+			'used_model'      => $used_model,
+			'fallback_used'   => $fallback_used,
+			'attempts'        => $attempts,
+			'verification'    => $verification,
+		);
+		if ( null !== $verification_error ) {
+			$gateway_public['verification']['error'] = $verification_error;
+		}
+
+		$payload = array(
+			'engine'               => 'remote',
+			'provider'             => Azin_Config::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible',
+			'model'                => $used_model,
+			'requested_model'      => $requested,
+			'latency_ms'           => $latency_ms,
+			'usage'                => array(
+				'prompt_tokens'     => isset( $usage['prompt_tokens'] ) ? (int) $usage['prompt_tokens'] : 0,
+				'completion_tokens' => isset( $usage['completion_tokens'] ) ? (int) $usage['completion_tokens'] : 0,
+				'total_tokens'      => isset( $usage['total_tokens'] ) ? (int) $usage['total_tokens'] : 0,
 			),
-			200
+			'raw_output'           => $raw_output,
+			'raw_output_truncated' => $raw_output_truncated,
+			'gateway'              => $gateway_public,
+			'result'               => $normalized,
+		);
+
+		return array(
+			'ok'          => true,
+			'http_status' => 200,
+			'payload'     => $payload,
+		);
+	}
+
+	/**
+	 * POST /ai/extract. Thin REST wrapper around gateway_extract(): maps its
+	 * structured result to WP_REST_Response / WP_Error. One rate-limit hit per
+	 * extraction request is applied inside the gateway after validation.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function rest_extract( $request ) {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 160 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		$params = Azin_Util::json_params( $request );
+		$result = self::gateway_extract( $params );
+		if ( ! empty( $result['ok'] ) ) {
+			return new WP_REST_Response( $result['payload'], 200 );
+		}
+		$extra = isset( $result['extra'] ) && is_array( $result['extra'] ) ? $result['extra'] : array();
+		return Azin_Rest::error(
+			isset( $result['code'] ) ? (string) $result['code'] : 'azin_ai_upstream_error',
+			isset( $result['message'] ) ? (string) $result['message'] : 'سرویس هوش مصنوعی پاسخ نامعتبری برگرداند.',
+			isset( $result['http_status'] ) ? (int) $result['http_status'] : 502,
+			$extra
 		);
 	}
 }

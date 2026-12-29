@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../api/api_client.dart';
+import '../utils/formatters.dart';
 import 'invoice_parser.dart';
 import 'model_manager.dart';
 
@@ -15,10 +16,27 @@ class AiException implements Exception {
     this.message, {
     this.code = 'ai_failed',
     this.unavailable = false,
+    this.details = '',
+    this.attempts = const [],
+    this.verification,
+    this.statusCode = 0,
   });
   final String message;
   final String code;
   final bool unavailable;
+
+  /// Safe, human-readable failure detail derived from the gateway attempts
+  /// (model + status + safe error code only; never upstream bodies or keys).
+  final String details;
+
+  /// Sanitized gateway attempts: `model,status,http_status,latency_ms,error,
+  /// length_retry` only.
+  final List<Map<String, dynamic>> attempts;
+
+  /// Gateway verification metadata when the server provided one on failure.
+  final Map<String, dynamic>? verification;
+  final int statusCode;
+
   @override
   String toString() => message;
 }
@@ -68,10 +86,26 @@ class RemoteAiService {
   final AzinApi _api;
   final String? Function() _token;
 
+  /// Calls the server AI gateway for one page/image.
+  ///
+  /// [model] must be one of the server-allowlisted ids (the server rejects
+  /// anything else); `null` lets the server use its configured primary.
+  /// [page] is 1-based, [totalPages] is the number of pages in this run and
+  /// [verify] forces (`true`) or skips (`false`) the verifier; `null` = auto.
+  ///
+  /// The returned map is the normalized `result` object plus metadata keys
+  /// (`_model`, `_requested_model`, `_provider`, `_latency_ms`, `_usage`,
+  /// `_engine`, `_gateway`, `_verification`, `_raw_output`,
+  /// `_raw_output_truncated`) for history/review. The gateway key never leaves
+  /// the server and no request/response body is ever logged here.
   Future<Map<String, dynamic>> extract({
     String? imagePath,
     String ocrText = '',
     String hint = '',
+    String? model,
+    int? page,
+    int? totalPages,
+    bool? verify,
   }) async {
     final token = _token();
     if (token == null || token.isEmpty) {
@@ -86,13 +120,23 @@ class RemoteAiService {
             ? ocrText.substring(0, 12000)
             : ocrText,
       if (hint.trim().isNotEmpty) 'hint': hint.trim(),
+      if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
+      if (page != null && page > 0) 'page': page,
+      if (totalPages != null && totalPages > 0) 'total_pages': totalPages,
+      if (verify != null) 'verify': verify,
     };
     if (imagePath != null && await File(imagePath).exists()) {
       final bytes = await File(imagePath).readAsBytes();
-      // Keep the request bounded; a prepared AI JPEG is usually < 400 KB.
+      // Keep the request bounded; a 2048 px / quality 88 AI JPEG is usually
+      // 0.4-1.8 MB and the server accepts up to 8 MB decoded.
       if (bytes.length <= 7 * 1024 * 1024) {
         body['image_base64'] = base64Encode(bytes);
         body['mime'] = 'image/jpeg';
+      } else if (!body.containsKey('ocr_text')) {
+        throw AiException(
+          'حجم تصویر آماده‌شده برای ارسال به سرویس آنلاین بیش از حد مجاز است. لطفاً تصویر کوچک‌تری انتخاب کنید.',
+          code: 'ai_image_too_large',
+        );
       }
     }
     if (!body.containsKey('image_base64') && !body.containsKey('ocr_text')) {
@@ -110,33 +154,27 @@ class RemoteAiService {
       );
       final result = json['result'];
       if (result is Map) {
-        final mapped = Map<String, dynamic>.from(result);
-        if (json['model'] is String) mapped['_model'] = json['model'];
-        if (json['provider'] is String) mapped['_provider'] = json['provider'];
-        if (json['latency_ms'] is num)
-          mapped['_latency_ms'] = json['latency_ms'];
-        return mapped;
+        return _withMetadata(
+          Map<String, dynamic>.from(result),
+          json,
+          requestedModel: model,
+        );
       }
-      if (json['items'] is List) return Map<String, dynamic>.from(json);
+      if (json['items'] is List) {
+        return _withMetadata(
+          Map<String, dynamic>.from(json),
+          json,
+          requestedModel: model,
+        );
+      }
       throw AiException(
         'پاسخ سرویس هوش مصنوعی ساختار معتبری نداشت.',
         code: 'ai_invalid_response',
       );
     } on ApiException catch (error) {
-      if (error.statusCode == 503 || error.code == 'azin_ai_not_configured') {
-        throw AiException(
-          'هوش مصنوعی آنلاین روی سایت فعال نیست؛ از مدل محلی گوشی استفاده می‌شود.',
-          code: 'ai_not_configured',
-          unavailable: true,
-        );
-      }
-      if (error.isUnauthorized) {
-        throw AiException(
-          'نشست شما معتبر نیست؛ دوباره وارد شوید.',
-          code: 'auth_required',
-        );
-      }
-      throw AiException(error.message, code: 'remote_ai_error');
+      throw _mapApiError(error);
+    } on AiException {
+      rethrow;
     } catch (error) {
       if (error is AiException) rethrow;
       throw AiException(
@@ -145,6 +183,213 @@ class RemoteAiService {
         unavailable: true,
       );
     }
+  }
+
+  static Map<String, dynamic> _withMetadata(
+    Map<String, dynamic> mapped,
+    Map<String, dynamic> json, {
+    String? requestedModel,
+  }) {
+    final gateway = json['gateway'] is Map
+        ? Map<String, dynamic>.from(json['gateway'] as Map)
+        : null;
+    final resultVerification = mapped['verification'] is Map
+        ? Map<String, dynamic>.from(mapped['verification'] as Map)
+        : null;
+    final gatewayVerification = gateway != null && gateway['verification'] is Map
+        ? Map<String, dynamic>.from(gateway['verification'] as Map)
+        : null;
+    final topVerification = json['verification'] is Map
+        ? Map<String, dynamic>.from(json['verification'] as Map)
+        : null;
+    final verification =
+        gatewayVerification ?? resultVerification ?? topVerification;
+    if (json['engine'] is String) {
+      mapped['_engine'] = json['engine'];
+    } else if (mapped['engine'] == null) {
+      mapped['_engine'] = 'remote';
+    }
+    final usedModel = json['model'] is String
+        ? json['model'] as String
+        : (gateway != null && gateway['used_model'] is String
+              ? gateway['used_model'] as String
+              : null);
+    if (usedModel != null && usedModel.trim().isNotEmpty) {
+      mapped['_model'] = usedModel.trim();
+    }
+    final requested = json['requested_model'] is String
+        ? json['requested_model'] as String
+        : (gateway != null && gateway['requested_model'] is String
+              ? gateway['requested_model'] as String
+              : (requestedModel ?? ''));
+    if (requested.trim().isNotEmpty) {
+      mapped['_requested_model'] = requested.trim();
+    }
+    if (json['provider'] is String) {
+      mapped['_provider'] = json['provider'];
+    }
+    if (json['latency_ms'] is num) {
+      mapped['_latency_ms'] = json['latency_ms'];
+    }
+    if (json['usage'] is Map) {
+      mapped['_usage'] = Map<String, dynamic>.from(json['usage'] as Map);
+    }
+    if (json['raw_output'] is String) {
+      mapped['_raw_output'] = json['raw_output'];
+    }
+    if (json['raw_output_truncated'] is bool) {
+      mapped['_raw_output_truncated'] = json['raw_output_truncated'];
+    }
+    if (gateway != null) {
+      mapped['_gateway'] = gateway;
+    }
+    if (verification != null) {
+      mapped['_verification'] = verification;
+      mapped['verification'] = verification;
+    }
+    return mapped;
+  }
+
+  static Map<String, dynamic>? _gatewayFromData(Map<String, dynamic> data) {
+    if (data['gateway'] is Map) {
+      return Map<String, dynamic>.from(data['gateway'] as Map);
+    }
+    final extra = data['extra'];
+    if (extra is Map && extra['gateway'] is Map) {
+      return Map<String, dynamic>.from(extra['gateway'] as Map);
+    }
+    return null;
+  }
+
+  static List<Map<String, dynamic>> _sanitizeAttempts(
+    Map<String, dynamic>? gateway,
+  ) {
+    final raw = gateway == null ? null : gateway['attempts'];
+    if (raw is! List) return const [];
+    const allowed = {
+      'model',
+      'status',
+      'http_status',
+      'latency_ms',
+      'error',
+      'length_retry',
+    };
+    final attempts = <Map<String, dynamic>>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final safe = <String, dynamic>{};
+      for (final key in allowed) {
+        if (entry.containsKey(key)) safe[key] = entry[key];
+      }
+      if (safe.isNotEmpty) attempts.add(safe);
+    }
+    return attempts;
+  }
+
+  static String _describeAttempts(List<Map<String, dynamic>> attempts) {
+    if (attempts.isEmpty) return '';
+    final parts = <String>[];
+    for (final attempt in attempts) {
+      final model = (attempt['model'] ?? '').toString();
+      final status = (attempt['status'] ?? '').toString();
+      final error = (attempt['error'] ?? '').toString();
+      final http = attempt['http_status'];
+      final bits = <String>[
+        if (model.isNotEmpty) model,
+        if (status.isNotEmpty) status,
+        if (error.isNotEmpty && error != 'null') error,
+        if (http is num && http > 0) 'HTTP $http',
+      ];
+      if (bits.isNotEmpty) parts.add(bits.join(' / '));
+    }
+    return parts.join('؛ ');
+  }
+
+  static String _safePersian(String message, String fallback) {
+    final cleaned = message.trim();
+    if (cleaned.isEmpty) return fallback;
+    final hasPersian = RegExp(r'[\u0600-\u06FF]').hasMatch(cleaned);
+    return hasPersian ? cleaned : fallback;
+  }
+
+  static AiException _mapApiError(ApiException error) {
+    final gateway = _gatewayFromData(error.data);
+    final attempts = _sanitizeAttempts(gateway);
+    final verification = gateway != null && gateway['verification'] is Map
+        ? Map<String, dynamic>.from(gateway['verification'] as Map)
+        : null;
+    final details = _describeAttempts(attempts);
+    if (error.statusCode == 503 || error.code == 'azin_ai_not_configured') {
+      return AiException(
+        'هوش مصنوعی آنلاین روی سایت فعال نیست؛ از مدل محلی گوشی استفاده می‌شود.',
+        code: 'ai_not_configured',
+        unavailable: true,
+        statusCode: error.statusCode,
+      );
+    }
+    if (error.isUnauthorized) {
+      return AiException(
+        'نشست شما معتبر نیست؛ دوباره وارد شوید.',
+        code: 'auth_required',
+        statusCode: error.statusCode,
+      );
+    }
+    if (error.code == 'azin_ai_model_not_allowed') {
+      return AiException(
+        'مدل انتخاب‌شده برای تحلیل آنلاین مجاز نیست؛ مدل دیگری انتخاب کنید یا از حالت پیش‌فرض استفاده کنید.',
+        code: 'ai_model_not_allowed',
+        statusCode: error.statusCode,
+        details: details,
+      );
+    }
+    if (error.isRateLimited || error.code == 'azin_rate_limited') {
+      final retry = error.retryAfter;
+      final wait = retry == null
+          ? ''
+          : ' (حدود ${faDigits((retry.inSeconds / 60).ceil())} دقیقه دیگر)';
+      return AiException(
+        'سهمیه استفاده از هوش مصنوعی آنلاین پر شده است؛ کمی بعد دوباره تلاش کنید$wait.',
+        code: 'remote_ai_rate_limited',
+        statusCode: error.statusCode,
+        details: details,
+      );
+    }
+    if (error.code == 'timeout') {
+      return AiException(
+        'تحلیل آنلاین سند بیش از حد طول کشید؛ لطفاً اتصال را بررسی کرده و دوباره تلاش کنید.',
+        code: 'remote_ai_timeout',
+        unavailable: true,
+        statusCode: error.statusCode,
+        details: details,
+        attempts: attempts,
+        verification: verification,
+      );
+    }
+    if (error.isNetwork) {
+      return AiException(
+        'ارتباط با سرویس هوش مصنوعی آنلاین برقرار نشد؛ اتصال اینترنت را بررسی کنید.',
+        code: 'remote_ai_error',
+        unavailable: true,
+        statusCode: error.statusCode,
+        details: details,
+        attempts: attempts,
+        verification: verification,
+      );
+    }
+    final fallbackMessage = error.statusCode == 502 || error.code == 'azin_ai_upstream_error'
+        ? 'سرویس هوش مصنوعی آنلاین نتوانست سند را تحلیل کند؛ لطفاً دوباره تلاش کنید.'
+        : 'درخواست تحلیل آنلاین سند پذیرفته نشد؛ لطفاً دوباره تلاش کنید.';
+    return AiException(
+      _safePersian(error.message, fallbackMessage),
+      code: error.statusCode == 502 || error.code == 'azin_ai_upstream_error'
+          ? 'remote_ai_upstream_error'
+          : 'remote_ai_error',
+      unavailable: true,
+      statusCode: error.statusCode,
+      details: details,
+      attempts: attempts,
+      verification: verification,
+    );
   }
 }
 

@@ -174,21 +174,225 @@ class LocalAiModelInfo {
   };
 }
 
+/// One model advertised by the server AI gateway.
+///
+/// [role] is one of `primary`, `fallback`, `verifier` or `optional`. Unknown
+/// or missing roles are normalized to `optional` so the picker can still show
+/// the model without pretending it has a special role.
+class RemoteAiModelInfo {
+  const RemoteAiModelInfo({
+    required this.id,
+    this.label = '',
+    this.role = 'optional',
+    this.provider = '',
+    this.note = '',
+  });
+
+  final String id;
+  final String label;
+  final String role;
+  final String provider;
+  final String note;
+
+  static const Set<String> roles = {
+    'primary',
+    'fallback',
+    'verifier',
+    'optional',
+  };
+
+  static String normalizeRole(dynamic value) {
+    final role = _str(value).trim().toLowerCase();
+    return roles.contains(role) ? role : 'optional';
+  }
+
+  bool get isPrimary => role == 'primary';
+  bool get isFallback => role == 'fallback';
+  bool get isVerifier => role == 'verifier';
+  bool get isOptional => role == 'optional';
+
+  String get displayLabel => label.trim().isEmpty ? id : label.trim();
+
+  factory RemoteAiModelInfo.fromJson(Map<String, dynamic> json) {
+    final id = _str(json['id'], _str(json['model'])).trim();
+    final label = _str(json['label'], id).trim();
+    return RemoteAiModelInfo(
+      id: id,
+      label: label.isEmpty ? id : label,
+      role: normalizeRole(json['role']),
+      provider: _str(json['provider']).trim(),
+      note: _str(json['note']).trim(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'label': label,
+    'role': role,
+    'provider': provider,
+    if (note.isNotEmpty) 'note': note,
+  };
+
+  RemoteAiModelInfo copyWith({
+    String? id,
+    String? label,
+    String? role,
+    String? provider,
+    String? note,
+  }) => RemoteAiModelInfo(
+    id: id ?? this.id,
+    label: label ?? this.label,
+    role: role == null ? this.role : normalizeRole(role),
+    provider: provider ?? this.provider,
+    note: note ?? this.note,
+  );
+}
+
+/// Parses a CSV string or a JSON list of strings (model ids or any labels).
+List<String> _stringList(dynamic value) {
+  final result = <String>[];
+  void add(dynamic item) {
+    final text = _str(item).trim();
+    if (text.isNotEmpty && !result.contains(text)) result.add(text);
+  }
+
+  if (value is List) {
+    for (final item in value) {
+      add(item);
+    }
+  } else if (value is String) {
+    for (final part in value.split(',')) {
+      add(part);
+    }
+  }
+  return List<String>.unmodifiable(result);
+}
+
+double _doubleOrDefault(dynamic value, double fallback) {
+  if (value is num) {
+    final result = value.toDouble();
+    return result.isFinite ? result : fallback;
+  }
+  if (value is String) {
+    final parsed = double.tryParse(normalizeDigits(value).trim());
+    if (parsed != null && parsed.isFinite) return parsed;
+  }
+  return fallback;
+}
+
 class RemoteAiInfo {
   const RemoteAiInfo({
     this.enabled = false,
     this.provider = '',
     this.model = '',
+    this.models = const [],
+    this.fallbackModels = const [],
+    this.verifierModel = '',
+    this.verifyThreshold = 0.85,
+    this.maxAttempts = 4,
+    this.maxAiPages = 15,
   });
 
   final bool enabled;
   final String provider;
   final String model;
 
-  factory RemoteAiInfo.fromJson(Map<String, dynamic> json) => RemoteAiInfo(
-    enabled: json['enabled'] == true,
-    provider: _str(json['provider']),
-    model: _str(json['model']),
+  /// Server-allowlisted vision models (id/label/role). Empty for v3 servers.
+  final List<RemoteAiModelInfo> models;
+  final List<String> fallbackModels;
+  final String verifierModel;
+  final double verifyThreshold;
+  final int maxAttempts;
+
+  /// Maximum pages sent to remote vision per run. Default 15 per V4 contract.
+  final int maxAiPages;
+
+  /// Ids that may be sent to the gateway, in server order.
+  List<String> get availableModelIds =>
+      models.map((model) => model.id).where((id) => id.isNotEmpty).toList();
+
+  RemoteAiModelInfo? modelById(String? id) {
+    final wanted = (id ?? '').trim();
+    if (wanted.isEmpty) return null;
+    for (final item in models) {
+      if (item.id == wanted) return item;
+    }
+    return null;
+  }
+
+  /// The model the picker should select by default: the configured primary if
+  /// it is allowlisted, otherwise the first advertised model.
+  String? get defaultModelId {
+    final primary = model.trim();
+    if (primary.isNotEmpty) {
+      if (models.isEmpty || models.any((item) => item.id == primary)) {
+        return primary;
+      }
+    }
+    if (models.isNotEmpty) return models.first.id;
+    return primary.isEmpty ? null : primary;
+  }
+
+  factory RemoteAiInfo.fromJson(Map<String, dynamic> json) {
+    final enabled = json['enabled'] == true;
+    final models = _list(json['models'])
+        .map((entry) => RemoteAiModelInfo.fromJson(_map(entry)))
+        .where((entry) => entry.id.isNotEmpty)
+        .toList(growable: false);
+    final threshold = _doubleOrDefault(
+      json['verify_threshold'],
+      0.85,
+    ).clamp(0.0, 1.0).toDouble();
+    final attempts = _int(json['max_attempts'], 4).clamp(1, 6);
+    final maxAiPages = _int(
+      json['max_ai_pages'],
+      15,
+    ).clamp(1, 100);
+    return RemoteAiInfo(
+      enabled: enabled,
+      provider: _str(json['provider']).trim(),
+      model: _str(json['model']).trim(),
+      models: List<RemoteAiModelInfo>.unmodifiable(models),
+      fallbackModels: _stringList(json['fallback_models']),
+      verifierModel: _str(json['verifier_model']).trim(),
+      verifyThreshold: threshold,
+      maxAttempts: attempts,
+      maxAiPages: maxAiPages,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'provider': provider,
+    'model': model,
+    'models': models.map((entry) => entry.toJson()).toList(),
+    'fallback_models': fallbackModels,
+    'verifier_model': verifierModel,
+    'verify_threshold': verifyThreshold,
+    'max_attempts': maxAttempts,
+    'max_ai_pages': maxAiPages,
+  };
+
+  RemoteAiInfo copyWith({
+    bool? enabled,
+    String? provider,
+    String? model,
+    List<RemoteAiModelInfo>? models,
+    List<String>? fallbackModels,
+    String? verifierModel,
+    double? verifyThreshold,
+    int? maxAttempts,
+    int? maxAiPages,
+  }) => RemoteAiInfo(
+    enabled: enabled ?? this.enabled,
+    provider: provider ?? this.provider,
+    model: model ?? this.model,
+    models: models ?? this.models,
+    fallbackModels: fallbackModels ?? this.fallbackModels,
+    verifierModel: verifierModel ?? this.verifierModel,
+    verifyThreshold: verifyThreshold ?? this.verifyThreshold,
+    maxAttempts: maxAttempts ?? this.maxAttempts,
+    maxAiPages: maxAiPages ?? this.maxAiPages,
   );
 }
 
@@ -313,11 +517,7 @@ class AppConfig {
     'models': {
       'ocr': models.ocr.map((e) => e.toJson()).toList(),
       'local_ai': models.localAi.map((e) => e.toJson()).toList(),
-      'remote_ai': {
-        'enabled': models.remoteAi.enabled,
-        'provider': models.remoteAi.provider,
-        'model': models.remoteAi.model,
-      },
+      'remote_ai': models.remoteAi.toJson(),
     },
     'endpoints': endpoints,
   };
@@ -860,9 +1060,100 @@ class CustomerInfo {
       );
 }
 
+/// Normalized page region returned by the vision model: `[x, y, w, h]` in the
+/// 0..1 range relative to the page image. Invalid boxes are never fabricated;
+/// callers must treat a missing/invalid box as "no region returned".
+class ItemBBox {
+  const ItemBBox({
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+  });
+
+  final double x;
+  final double y;
+  final double w;
+  final double h;
+
+  static const double _epsilon = 0.0001;
+
+  /// True when every edge is finite, inside 0..1 and the box has an area.
+  bool get isValid {
+    if (!x.isFinite || !y.isFinite || !w.isFinite || !h.isFinite) return false;
+    if (x < -_epsilon || y < -_epsilon) return false;
+    if (w <= 0 || h <= 0) return false;
+    if (x > 1 + _epsilon || y > 1 + _epsilon) return false;
+    if (x + w > 1 + _epsilon || y + h > 1 + _epsilon) return false;
+    return true;
+  }
+
+  double get left => x;
+  double get top => y;
+  double get right => x + w;
+  double get bottom => y + h;
+
+  factory ItemBBox.fromJson(Map<String, dynamic> json) => ItemBBox(
+    x: _double(json['x']),
+    y: _double(json['y']),
+    w: _double(json['w']),
+    h: _double(json['h']),
+  );
+
+  /// Accepts `{x,y,w,h}` or `[x,y,w,h]`; returns null when the shape is not a
+  /// usable normalized box. Never guesses or clamps a broken box into range.
+  static ItemBBox? tryParse(dynamic raw) {
+    if (raw is Map) {
+      final map = _map(raw);
+      if (!map.containsKey('x') && !map.containsKey('w')) {
+        // A length-4 list encoded as a map with numeric keys is not expected.
+        return null;
+      }
+      final box = ItemBBox(
+        x: _doubleOrNull(map['x']) ?? double.nan,
+        y: _doubleOrNull(map['y']) ?? double.nan,
+        w: _doubleOrNull(map['w']) ?? double.nan,
+        h: _doubleOrNull(map['h']) ?? double.nan,
+      );
+      return box.isValid ? box : null;
+    }
+    if (raw is List && raw.length == 4) {
+      final box = ItemBBox(
+        x: _doubleOrNull(raw[0]) ?? double.nan,
+        y: _doubleOrNull(raw[1]) ?? double.nan,
+        w: _doubleOrNull(raw[2]) ?? double.nan,
+        h: _doubleOrNull(raw[3]) ?? double.nan,
+      );
+      return box.isValid ? box : null;
+    }
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => {'x': x, 'y': y, 'w': w, 'h': h};
+}
+
+double? _doubleOrNull(dynamic value) {
+  if (value is num) {
+    final result = value.toDouble();
+    return result.isFinite ? result : null;
+  }
+  if (value is String) {
+    final normalized = normalizeDigits(value)
+        .replaceAll('٬', '')
+        .replaceAll(',', '')
+        .replaceAll('٫', '.')
+        .trim();
+    if (normalized.isEmpty) return null;
+    final parsed = double.tryParse(normalized);
+    return parsed != null && parsed.isFinite ? parsed : null;
+  }
+  return null;
+}
+
 class InvoiceItem {
   const InvoiceItem({
     required this.description,
+    this.rawName = '',
     this.productCode = '',
     this.size = '',
     this.spec = '',
@@ -875,9 +1166,20 @@ class InvoiceItem {
     this.brandId = '',
     this.brandName = '',
     this.needsReview = false,
+    this.confidence,
+    this.page,
+    this.row,
+    this.bbox,
+    this.discount,
+    this.tax,
   }) : total = total ?? quantity * unitPrice;
 
   final String description;
+
+  /// Raw item name as printed/returned by the model, preserved separately from
+  /// the (possibly catalog-annotated) [description]. Falls back to
+  /// [description] when the source did not provide `raw_name`.
+  final String rawName;
   final String productCode;
   final String size;
   final String spec;
@@ -891,12 +1193,38 @@ class InvoiceItem {
   final String brandName;
   final bool needsReview;
 
+  /// Model-reported per-row confidence (0..1), null when not provided.
+  final double? confidence;
+
+  /// 1-based page/row context assigned by the gateway (or the merged scan).
+  final int? page;
+  final int? row;
+
+  /// Optional normalized region; null when the model returned none/invalid.
+  final ItemBBox? bbox;
+
+  /// Row-level Toman discount/tax as returned by the model. They are preserved
+  /// for audit but NOT applied by [InvoiceTotals]; their presence forces
+  /// review. Document-level discount/tax live on [InvoiceDraft].
+  final int? discount;
+  final int? tax;
+
+  bool get hasRowLevelAdjustments => discount != null || tax != null;
+
   factory InvoiceItem.fromJson(Map<String, dynamic> json) {
     final quantity = _int(json['quantity'], 1);
     final unitPrice = _int(json['unit_price']);
     final total = _intOrNull(json['total']) ?? quantity * unitPrice;
+    final rawName = _str(json['raw_name']);
+    final description = _str(json['description']);
+    final page = _intOrNull(json['page']);
+    final row = _intOrNull(json['row']);
+    final confidence = _doubleOrNull(json['confidence']);
     return InvoiceItem(
-      description: _str(json['description']),
+      description: description.isEmpty && rawName.isNotEmpty
+          ? rawName
+          : description,
+      rawName: rawName.isEmpty ? description : rawName,
       productCode: _str(json['product_code']),
       size: _str(json['size']),
       spec: _str(json['spec']),
@@ -909,11 +1237,20 @@ class InvoiceItem {
       brandId: _str(json['brand_id']),
       brandName: _str(json['brand_name']),
       needsReview: json['needs_review'] == true,
+      confidence: confidence != null && confidence >= 0 && confidence <= 1
+          ? confidence
+          : null,
+      page: page != null && page > 0 ? page : null,
+      row: row != null && row > 0 ? row : null,
+      bbox: ItemBBox.tryParse(json['bbox']),
+      discount: _intOrNull(json['discount']),
+      tax: _intOrNull(json['tax']),
     );
   }
 
   Map<String, dynamic> toJson() => {
     'description': description.trim(),
+    if (rawName.trim().isNotEmpty) 'raw_name': rawName.trim(),
     'product_code': productCode.trim(),
     'size': size.trim(),
     'spec': spec.trim(),
@@ -926,10 +1263,17 @@ class InvoiceItem {
     'brand_id': brandId,
     'brand_name': brandName,
     if (needsReview) 'needs_review': true,
+    if (confidence != null) 'confidence': confidence,
+    if (page != null) 'page': page,
+    if (row != null) 'row': row,
+    if (bbox != null && bbox!.isValid) 'bbox': bbox!.toJson(),
+    if (discount != null) 'discount': discount,
+    if (tax != null) 'tax': tax,
   };
 
   InvoiceItem copyWith({
     String? description,
+    String? rawName,
     String? productCode,
     String? size,
     String? spec,
@@ -942,11 +1286,18 @@ class InvoiceItem {
     String? brandId,
     String? brandName,
     bool? needsReview,
+    double? confidence,
+    int? page,
+    int? row,
+    ItemBBox? bbox,
+    int? discount,
+    int? tax,
   }) {
     final q = quantity ?? this.quantity;
     final p = unitPrice ?? this.unitPrice;
     return InvoiceItem(
       description: description ?? this.description,
+      rawName: rawName ?? this.rawName,
       productCode: productCode ?? this.productCode,
       size: size ?? this.size,
       spec: spec ?? this.spec,
@@ -959,6 +1310,12 @@ class InvoiceItem {
       brandId: brandId ?? this.brandId,
       brandName: brandName ?? this.brandName,
       needsReview: needsReview ?? this.needsReview,
+      confidence: confidence ?? this.confidence,
+      page: page ?? this.page,
+      row: row ?? this.row,
+      bbox: bbox ?? this.bbox,
+      discount: discount ?? this.discount,
+      tax: tax ?? this.tax,
     );
   }
 }

@@ -118,6 +118,10 @@ class _QueueRemoteAi extends RemoteAiService {
     String? imagePath,
     String ocrText = '',
     String hint = '',
+    String? model,
+    int? page,
+    int? totalPages,
+    bool? verify,
   }) async {
     calls++;
     return queue.removeAt(0);

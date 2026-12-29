@@ -336,3 +336,19 @@ require_once $azin_root . 'class-azin-lab.php';
 require_once $azin_root . 'class-azin-update.php';
 require_once $azin_root . 'class-azin-ai.php';
 require_once $azin_root . 'class-azin-rest.php';
+
+if ( ! function_exists( 'esc_url_raw' ) ) {
+	/** Minimal URL sanitizer stub for admin sanitize_settings tests. */
+	function esc_url_raw( $url, $protocols = null ) {
+		return trim( (string) $url );
+	}
+}
+if ( ! function_exists( 'add_settings_error' ) ) {
+	/** Capture admin settings errors for tests. */
+	function add_settings_error( $setting, $code, $message, $type = 'error' ) {
+		if ( ! isset( $GLOBALS['azin_test_settings_errors'] ) || ! is_array( $GLOBALS['azin_test_settings_errors'] ) ) {
+			$GLOBALS['azin_test_settings_errors'] = array();
+		}
+		$GLOBALS['azin_test_settings_errors'][] = array( 'setting' => $setting, 'code' => $code, 'message' => $message, 'type' => $type );
+	}
+}

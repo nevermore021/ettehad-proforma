@@ -180,8 +180,10 @@ class Azin_Rest {
 	/**
 	 * GET /app/config.
 	 *
-	 * Public bootstrap metadata. Never includes the remote AI key or any
-	 * other secret; `remote_ai` only carries an `enabled` boolean.
+	 * Public bootstrap metadata. Never includes the remote AI key, session or
+	 * upstream URL. When remote AI is enabled `remote_ai` also carries the
+	 * model picker/fallback/verifier/verification metadata (v4); old clients
+	 * keep working because `enabled`, `provider` and `model` are unchanged.
 	 *
 	 * @return WP_REST_Response
 	 */
@@ -189,13 +191,7 @@ class Azin_Rest {
 		$catalog  = Azin_Config::catalog_data();
 		$settings = Azin_Config::get_settings();
 		$models   = Azin_Config::models();
-		$remote   = array(
-			'enabled' => Azin_Config::remote_ai_configured( $settings ),
-		);
-		if ( $remote['enabled'] ) {
-			$remote['provider'] = Azin_Config::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible';
-			$remote['model']    = (string) $settings['remote_ai_model'];
-		}
+		$remote   = Azin_Config::remote_ai_public_info( $settings );
 		$models['remote_ai'] = $remote;
 
 		$endpoints = array(

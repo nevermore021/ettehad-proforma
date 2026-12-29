@@ -174,12 +174,27 @@ class PreparedImage {
 }
 
 /// Applies EXIF orientation, bounded resizing, grayscale/contrast enhancement
-/// for OCR and prepares a compact JPEG for the vision model. No network calls.
+/// for OCR and prepares a high-detail color JPEG for the vision model. No
+/// network calls.
+///
+/// V4 tradeoff: the vision JPEG is capped at [visionMaxLongSide] (2048 px) on
+/// the long side at quality [visionJpegQuality] (88), in color. The previous
+/// 1400 px / quality 82 setting lost small handwritten digits and differed
+/// from the benchmark inputs (1500-1800 px). 2048 px keeps 200-dpi A4 PDF
+/// renders (about 1654x2339 px) essentially native while a phone photo still
+/// lands well under the server's 8 MB decoded-image cap (typically 0.4-1.8 MB
+/// JPEG). No cropping, perspective correction, deskew, shadow removal or
+/// table-line detection is claimed or performed here; those are delegated to
+/// the vision model, and the untouched original file is kept for review and
+/// history.
 class ImagePreprocessor {
   ImagePreprocessor({Future<Directory> Function()? tempDirProvider})
     : _tempDirProvider = tempDirProvider ?? getTemporaryDirectory;
 
   final Future<Directory> Function() _tempDirProvider;
+
+  static const int visionMaxLongSide = 2048;
+  static const int visionJpegQuality = 88;
 
   Future<PreparedImage> prepare(
     String sourcePath, {
@@ -224,10 +239,15 @@ class ImagePreprocessor {
       flush: true,
     );
 
-    // Vision image: color, bounded at 1400 px, JPEG 82 to keep request small.
-    final aiBase = _resizeMax(oriented, 1400);
+    // Vision image: color, bounded at 2048 px, JPEG 88. Small digits and
+    // handwriting need the extra detail; the encoder keeps the payload far
+    // below the 8 MB gateway limit.
+    final aiBase = _resizeMax(oriented, visionMaxLongSide);
     final aiFile = File(p.join(dir.path, '${tag}_ai_$stamp.jpg'));
-    await aiFile.writeAsBytes(img.encodeJpg(aiBase, quality: 82), flush: true);
+    await aiFile.writeAsBytes(
+      img.encodeJpg(aiBase, quality: visionJpegQuality),
+      flush: true,
+    );
 
     return PreparedImage(ocrPath: ocrFile.path, aiPath: aiFile.path);
   }
@@ -376,7 +396,8 @@ class OcrService {
     );
   }
 
-  /// Exposes preprocessing to PDF rendering tests/integration.
+  /// Exposes preprocessing to PDF rendering tests/integration. Only prepares
+  /// the vision JPEG; it never touches Tesseract or requires an OCR model.
   Future<PreparedImage> prepareForAi(String sourcePath) =>
       _preprocessor.prepare(sourcePath, tag: 'ai');
 }

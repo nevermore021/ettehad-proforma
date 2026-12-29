@@ -1185,3 +1185,198 @@ and `docs/backend-v2-report.md` for the evidence/limitations of this change.
 - `GET /reports/{id}` (مالک یا مدیر): پاسخ شامل `history` است. برای غیرمدیر، `note`، `actor_id` و `meta` حذف/صفر می‌شوند.
 - `GET /admin/reports/{id}/events` (فقط مدیر؛ غیرمدیر 403): `{ report_id, items: [ { id, report_id, actor_id, actor_type, action, from_status, to_status, note, meta, created_at } ] }` به ترتیب زمانی. اقدام‌ها: `created`, `updated`, `status_changed`, `transferred_to_lab`.
 - پنل مدیر در صفحهٔ جزئیات گزارش جدول `#azin-report-history` را نمایش می‌دهد.
+
+---
+
+# API v4 — multi-model AI gateway (plugin 2.1.0, app 4.0.0)
+
+This section supersedes the v1 description of `POST /ai/extract` and the
+remote-AI block of `GET /app/config` where they differ. All old request and
+response fields remain valid. Implementation details and live-probe findings:
+[`docs/reconstruction/GATEWAY_IMPLEMENTATION.md`](reconstruction/GATEWAY_IMPLEMENTATION.md);
+architecture: [`docs/reconstruction/ARCHITECTURE_V4.md`](reconstruction/ARCHITECTURE_V4.md).
+
+## `GET /app/config` — `models.remote_ai` (public)
+
+When disabled only `{"enabled": false}` is returned. When enabled:
+```json
+{
+  "enabled": true,
+  "provider": "opencode_go",
+  "model": "deepseek-v4.1-flash",
+  "fallback_models": ["glm-5.4", "gemini-4-argon"],
+  "verifier_model": "gemini-4-argon",
+  "verify_threshold": 0.85,
+  "max_attempts": 4,
+  "models": [
+    {"id": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash", "role": "primary", "provider": "opencode_go"},
+    {"id": "glm-5.4", "label": "GLM-5.4", "role": "fallback", "provider": "opencode_go"},
+    {"id": "gemini-4-argon", "label": "Gemini 4 Argon", "role": "fallback", "provider": "opencode_go"},
+    {"id": "glm-5.3-flash", "label": "GLM-5.3 Flash", "role": "optional", "provider": "opencode_go"},
+    {"id": "kimi-k3.2-flash", "label": "Kimi K3.2 Flash", "role": "optional", "provider": "opencode_go"},
+    {"id": "qwen3.8-max", "label": "Qwen3.8 Max", "role": "optional", "provider": "opencode_go"},
+    {"id": "minimax-m3", "label": "MiniMax M3", "role": "optional", "provider": "opencode_go"}
+  ]
+}
+```
+The key, session id and upstream URL are never present. Roles: `primary`,
+`fallback`, `verifier`, or `optional`. Custom OpenAI-compatible providers get
+empty fallback/verifier/allowlist defaults unless configured by the admin.
+
+## `POST /ai/extract` (auth, 20 requests/hour/user)
+
+Request JSON:
+```json
+{
+  "image_base64": "<plain base64 or data: URI>",
+  "ocr_text": "<optional; 100k chars max>",
+  "hint": "<optional; 500 chars max>",
+  "model": "gemini-4-argon",
+  "page": 1,
+  "total_pages": 3,
+  "verify": null
+}
+```
+- `image_base64`: JPEG/PNG/WebP/GIF, magic-byte sniffed; max 8 MB decoded.
+- `model`: optional; must be in the server allowlist, otherwise
+  `400 azin_ai_model_not_allowed` (`extra.allowed_models`). When omitted the
+  configured primary is used. Model selection is per request; no key or URL is
+  accepted from the client.
+- `page` / `total_pages`: optional integers 1..100; defaults 1/1. Server assigns
+  `page` to rows and 1-based `row` order within that page; models are told not
+  to invent them.
+- `verify`: `null` = auto (run verifier when fallback used or the result is
+  suspicious: any row review, warning, IRR, empty items, or confidence below the
+  threshold); `true` = force; `false` = skip. Invalid → `400 azin_invalid_input`.
+- One rate-limit hit per extraction request, not per upstream model call. The
+  request is rejected before any upstream call when over limit.
+
+### Routing and failover
+Candidates: requested model (or configured primary) → configured primary if
+different → configured fallbacks in order, de-duplicated, capped by
+`max_attempts` (default 4). Default chains:
+`deepseek-v4.1-flash → glm-5.4 → gemini-4-argon`;
+requested Gemini: `gemini-4-argon → deepseek-v4.1-flash → glm-5.4`.
+Failover occurs on transport error/timeout, non-2xx, empty content, invalid
+JSON, or truncation. One same-model retry with a larger token budget is allowed
+when `finish_reason=="length"` and budget permits; it is flagged with
+`length_retry:true` in `attempts`. Total upstream budget is ~120 s. Requests
+have `set_time_limit(160)` on the WordPress endpoint.
+
+OpenCode payloads are model-aware: `temperature` is omitted for `gemini-*`,
+`kimi-*` and `claude-*` (metadata says unsupported); `thinking:{type:"disabled"}`
+is sent only to verified GLM/DeepSeek families. Other providers keep the v3
+payload shape. This was fixed after a live probe showed Gemini HTTP 400.
+
+### Success response (200)
+```json
+{
+  "engine": "remote",
+  "provider": "opencode_go",
+  "model": "deepseek-v4.1-flash",
+  "requested_model": "deepseek-v4.1-flash",
+  "latency_ms": 36709,
+  "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+  "raw_output": "<assistant message content, truncated to 32000 chars if needed>",
+  "raw_output_truncated": false,
+  "gateway": {
+    "requested_model": "deepseek-v4.1-flash",
+    "used_model": "deepseek-v4.1-flash",
+    "fallback_used": false,
+    "attempts": [
+      {"model": "deepseek-v4.1-flash", "status": "ok", "http_status": 200,
+       "latency_ms": 10882, "error": null, "length_retry": false}
+    ],
+    "verification": {
+      "status": "disagreed",
+      "model": "gemini-4-argon",
+      "latency_ms": 25900,
+      "mismatches": [
+        {"field": "customer_phone", "primary": "02188776455", "verifier": "02188776655"},
+        {"field": "invoice_number", "primary": "0331-1405", "verifier": "1405-0231"}
+      ]
+    }
+  },
+  "result": { "...": "see schema below" }
+}
+```
+Attempt statuses: `ok`, `http_error` (`error:"http_<code>"`), `timeout`,
+`network`, `empty` (`empty_content`), `invalid_json`, `truncated` (`length`).
+Verification statuses: `not_needed`, `agreed`, `agreed_empty`, `disagreed`,
+`unavailable` (optional `error: budget|verifier_failed`), `disabled`,
+`skipped_same_model`. When verification was required but unavailable/same-model/
+disabled, or when it disagrees, all rows and top-level `needs_review` are set to
+true and a Persian warning names the mismatched fields. Primary values are
+never silently replaced by verifier values. If neither model found rows:
+`agreed_empty` + review.
+
+Verification compares normalized: seller/customer name, customer phone
+(digits), invoice number (group-order tolerant: `0231-1405` ≡ `1405-0231`),
+date, currency, totals (subtotal, discount, tax_percent-derived tax, total,
+payable), item count, and per-row code/description/quantity/unit_price/total.
+
+### `result` schema (additive over v3)
+```json
+{
+  "seller_name": null, "seller_phone": null, "seller_address": null,
+  "customer_name": null, "customer_phone": null, "customer_address": null,
+  "brand": null, "invoice_number": null, "date": null,
+  "currency": "IRT|IRR|null", "page": 1, "total_pages": 1,
+  "items": [{
+    "raw_name": "نام اصلی چاپ‌شده",
+    "description": "نام استاندارد/نمایشی",
+    "product_code": null, "brand": null, "size": null, "spec": null,
+    "quantity": 1, "unit": "عدد", "unit_price": 0, "total": 0,
+    "discount": null, "tax": null, "confidence": 0.97,
+    "needs_review": false, "page": 1, "row": 1,
+    "bbox": {"x": 0.05, "y": 0.29, "w": 0.9, "h": 0.04}
+  }],
+  "subtotal": null, "discount": null, "discount_type": "amount|percent|null",
+  "shipping": null, "tax_percent": null, "total": null, "payable": null,
+  "valid_until": null, "notes": null, "warnings": [],
+  "confidence": 0.96, "needs_review": true,
+  "verification": {"status": "disagreed", "model": "gemini-4-argon", "mismatches": []}
+}
+```
+- `customer_*` are the buyer fields; `seller_*` are the issuer. `brand` is the
+  product/header brand as before.
+- `raw_name` preserves printed text; `description` is lightly normalized and
+  is required (falls back to `raw_name`). Rows with neither are dropped.
+- Row `confidence` is 0..1 or null. Missing row confidence forces that row
+  into review automatically (with a warning).
+- `bbox` is optional normalized `{x,y,w,h}` 0..1 with positive width/height and
+  `x+w<=1`, `y+h<=1`; invalid/missing becomes null. The UI must not draw a
+  fabricated box.
+- Row `discount`/`tax` are Toman amounts only when printed on the row; when
+  non-null the row is flagged because the finance engine applies document-level
+  discount/tax only.
+- Money/quantity validation, IRR preservation, duplicate-row and same-code-
+  conflicting-price flags, catalog matching and arithmetic checks remain as in
+  v3. Image-only requests (no OCR text) skip OCR-digit grounding; the image is
+  primary evidence and per-row confidence/arithmetic/verifier drive review.
+
+### Errors
+`400 azin_invalid_input` (bad image/base64/type/size/page/verify),
+`400 azin_ai_model_not_allowed` (with `allowed_models`),
+`429 azin_rate_limited` (with `retry_after`),
+`502 azin_ai_auth_failed` / `azin_ai_rate_limited` / `azin_ai_upstream_error`
+(mapped from the last upstream failure; `extra.gateway.attempts` included),
+`502` for invalid/empty/truncated model output, `503 azin_ai_not_configured`.
+Upstream bodies, keys, session ids and headers are never returned or logged.
+
+## Server settings added (WordPress admin → AI settings)
+`remote_ai_fallback_models`, `remote_ai_verifier_model`,
+`remote_ai_available_models`, `remote_ai_verify_threshold`,
+`remote_ai_max_attempts`. OpenCode defaults are applied only for
+`opencode.ai`/`*.opencode.ai`; an explicit stored value (including empty)
+wins. `remote_ai_url` must be HTTPS except loopback dev URLs.
+
+## App v4 client behavior (summary)
+The Flutter app sends the user-selected allowlisted model (or omits it for the
+primary), page/total_pages per image/PDF page, and shows the used/requested
+model, fallback warning, verification status and warnings. Each scan can be
+resent with another model; previous results/history are retained. Raw output,
+normalized output, attempts, images, errors and user edits are saved locally
+per user. Image/PDF scanning works without Tesseract when remote AI is enabled.
+Per-row raw images are preserved; optional bbox highlights appear only when
+the model returned a valid box. Non-scan screens remain the audited v3 UI.

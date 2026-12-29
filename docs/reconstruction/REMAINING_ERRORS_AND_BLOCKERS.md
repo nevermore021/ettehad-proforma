@@ -1,0 +1,154 @@
+# Azin Proforma v4 — remaining errors, gaps and blockers
+
+Status: working register for the reconstruction branch. Final acceptance and
+exact evidence links are in `RELEASE_APPROVAL_V4.md`. Nothing in this file is
+waived silently; a blocker is not a pass.
+
+## 1. Hard blockers (cannot be completed from this environment)
+
+### B-1 — ≥1000 real handwritten invoice samples with independent ground truth: BLOCKED
+
+Owner-provided handwritten invoices/archives found: **0**. Old benchmark images
+found locally: **0/171**; the 135 old "real handwritten" references are public
+handwritten notes/sentences/isolated digits, not invoices. No lawful public
+corpus of 1000 real handwritten Persian invoices with field-level ground truth
+was found. No samples were fabricated or downloaded into the benchmark.
+Details, search paths, licences and the required intake/annotation protocol:
+`docs/reconstruction/DATASET_AND_SAMPLES_AUDIT.md` and
+`docs/ocr/evidence/v4-handwriting/README.md`.
+
+Consequences:
+- No real-handwriting accuracy number is claimed; the model benchmark is on
+  synthetic clean images and only supports relative model selection.
+- The target "≥99% extraction on readable fields" is **not demonstrated** on
+  real handwriting. It is not reported as passed.
+- To close B-1 the owner must provide ≥1000 real docs (plus held-out
+  double-annotated ground truth), or authorize a lawful dataset acquisition and
+  annotation budget.
+
+### B-2 — Production deployment/release approval: NOT REQUESTED / NOT DONE
+
+Production `mohsenfathiai.ir`, its plugin 2.0.0 settings/DB, the v3.0.0 release
+and its assets were not modified. A new backend ZIP, APK and AAB are built on
+the branch for approval; installing/deploying or publishing is an explicit
+owner decision. Until the new plugin (2.1.0) is installed, the v4 app can only
+fall back to v3-compatible single-model extraction; it must not be described
+as having the multi-model gateway in production.
+
+## 2. Real-data verification limits
+
+| Requirement | Actual state | Risk / next step |
+|---|---|---|
+| 1000 handwritten samples | **BLOCKED** (0 acquired) | B-1; obtain owner dataset or lawful corpus + independent GT |
+| 200 lighting/quality photos | Not available; not run. Only synthetic/degraded adversarial images (rotation/blur/shadow/discount/injection) were tested | Build a consented real-photo set; measure per-condition accuracy; current claims only cover tested fixtures |
+| 100 multipage/mixed PDF inputs | Not available. Generated/scanned PDF fixtures and generation scenarios are tested; sample-count requirement is not met | Collect real multipage/scanned PDFs, re-run the same harness |
+| Real handwriting accuracy per field | Not measured | Do not quote synthetic scores as handwriting accuracy |
+| Model benchmark prompt parity | V4 benchmark used the V3 benchmark prompt/schema on synthetic images, not the production Azin prompt. Live gateway probes with the production prompt are reported separately | Re-run the benchmark with the v4 production prompt on the acquired real set before publication |
+| Multi-image request (original + processed in one model call) | App preserves both original and prepared images for review/history; the gateway sends one prepared image per request. Sending both images to one model call was not tested and is not claimed | Test models' multi-image handling; only then enable |
+
+## 3. Functional gaps in the reconstruction
+
+### G-1 — Advanced document-image preprocessing is partial
+The app performs EXIF orientation, bounded resizing and JPEG preparation, and
+keeps the untouched original. Fully automatic document-boundary detection,
+perspective correction, table line/row detection, and dedicated denoise/shadow
+removal are **not** implemented as local CV stages; those decisions are
+delegated to the vision model. Any conservative luminance/resolution
+adjustment is described in the scan-core report. Do not claim a 17-stage CV
+pipeline.
+
+### G-2 — Pause/resume and server-side queue
+Cancel is cooperative between pages (no new pages after cancel; an in-flight
+HTTP request may finish and is discarded, not shown as a complete document).
+Pause/resume of an in-flight HTTP request is not supported. Processing history
+is persisted on-device (with original/processed images, raw/normalized output,
+model, attempts, errors, timing, user edits) so a new scan can be started from
+the same inputs; a server-side job queue/recovery worker is not implemented.
+There is no background resumable server job.
+
+### G-3 — Duplicate AI request handling
+The gateway has a per-user 20-request/hour limit and bounded attempt/verifier
+calls, but no idempotency key/cache for two identical extraction requests; a
+double tap/retry may consume two model calls. Invoice creation offline
+double-save was fixed separately in the audit. If duplicate AI billing must be
+prevented, add `Idempotency-Key` caching with an explicit rescan `force` flag.
+
+### G-4 — Per-row discount/tax
+Row-level `discount`/`tax` from the model are preserved in the normalized
+result/history and always force review, but the finance engine applies only
+document-level discount/tax/shipping. They are not silently added or dropped.
+If row-level discounts/taxes become common, extend the draft/finance/PDF model
+with invariants and tests.
+
+### G-5 — Row bounding boxes
+`bbox` is requested as optional normalized coordinates and validated by the
+server; the UI highlights it only when present and explicitly says when no
+region was returned. Bbox accuracy has not been benchmarked (models may omit
+or approximate). No fake highlight is drawn. Region-only rescan/crop is not
+implemented unless reported as implemented in the UI report.
+
+### G-6 — Earlier audit findings still open
+- Manifest cryptographic signing (High, updater audit): the update manifest is
+  still authenticated only via HTTPS + SHA-256 + APK signature; no Ed25519/
+  minisign pinned-key/anti-rollback scheme yet. Do not describe update delivery
+  as cryptographically signed at the manifest layer.
+- Invoice PDFs are still stored under public uploads (backend audit residual);
+  a private-download/served route is needed.
+- Auth-screen "report a problem" cannot submit because reports require auth
+  while the client refuses without a token (flutter audit F-08).
+- Rejected offline queue rows have no retry/discard UI (F-09).
+- Notification refresh errors may be swallowed (F-10); `launchUrl` exceptions
+  and plain-SharedPreferences caches after logout are documented risks.
+- OTP fan-out is synchronous (backend audit residual).
+These are not regressions introduced by v4; they remain release risks and are
+listed in `docs/SECURITY.md` / audit workstreams.
+
+### G-7 — Tesseract / local AI
+Tesseract remains an optional offline fallback when remote AI is disabled or
+fails; it is no longer the primary engine when remote vision is enabled and is
+not required to scan images or image-only PDF pages in that mode. Local Gemma
+AI remains optional. Their accuracy on real handwriting was not demonstrated.
+
+### G-8 — UI scope
+The reconstruction rebuilds the scan/review/history/model-selection surfaces
+and adds the issue-review confirmation gate in the editor. It does not redesign
+every non-scan screen (dashboard, catalog, settings, account, reports); those
+remain the audited v3 screens. Screenshot/visual evidence is from flutter_tester
+or emulator runs as recorded, not a claim about every device.
+
+### G-9 — Handwriting-focused preprocessing/defaults
+No handwriting-specific model or fine-tuning was performed. Model choice is
+based on measured synthetic performance; real handwriting remains unmeasured.
+
+## 4. Known limitations of the selected models (synthetic evidence only)
+
+- DeepSeek V4.1 Flash: best value; 94.67% two-image synthetic mean, 6.1 s mean,
+  grounding-safe on the invoice; one price-list unit-price error on synthetic
+  price list. Kept as primary.
+- Gemini 4 Argon: 100% on the single synthetic invoice, 0 ungrounded, but 32.4 s
+  and high list/allowance cost; used as fallback/verifier (flagged documents
+  only) and selectable by the user.
+- GLM 5.4: fast fallback (9.6 s) but 83.09% mean and imperfect money fields;
+  rejected as verifier, used only as fallback and verified by Gemini.
+- Qwen3.8 Max, MiniMax M3, Kimi K3.2 Flash, GLM5.3 Flash: selectable but with
+  measured latency/hallucination issues; not defaults. Qwen timeouts (180 s)
+  and MiniMax truncation are real observed failure modes to respect.
+- GPT-6 Luna / Grok 4.7 / Claude Haiku 5.5 were unavailable from this environment
+  (403 region / 503 endpoint); their vision quality is unmeasured.
+- Provider pricing/token/cost numbers are provider-reported, not invoices; usage
+  limits and data governance for OpenCode Go remain the owner's responsibility.
+
+## 5. Verification still to close before declaring production-ready
+1. Obtain lawful real handwritten invoices with independent ground truth and
+   run B-1; publish field/document accuracy and error analysis.
+2. Install the new backend on a staging WordPress/MySQL instance; run the full
+   API/panel/updater/security E2E and real model calls through that deployed
+   endpoint (the live probe in this branch uses the real code/API with a local
+   WordPress harness or direct gateway invocation, not a deployed production
+   server).
+3. Act on release approval: manifest signing, private PDF storage, auth-report
+   flow, offline-queue UI and other security residuals; verify on a real arm64
+   device in addition to the emulator.
+4. Re-run the 15-20+ minute quiet full suites and record final counts from the
+   exact release commit (not from a dirty/contended tree).
+

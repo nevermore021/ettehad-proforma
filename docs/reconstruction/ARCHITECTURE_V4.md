@@ -146,9 +146,12 @@ admin configures them; no hardcoded OpenCode model ids are sent elsewhere.
   confident final row. Persian/Arabic digits are normalized to Latin.
 
 ### Verification comparison (critical fields only)
-Compared: currency; invoice number/date (normalized text); total, payable,
-subtotal; item count; for each aligned row: product code (case/space/punctuation
-normalized), normalized description, quantity, unit price, row total.
+Compared: currency; seller/customer name, invoice number, date and customer
+phone (normalized text/digits); total, payable, subtotal; item count; for each
+aligned row: product code (case/space/punctuation normalized), normalized
+description, quantity, unit price, row total. Header identity fields are
+compared because the live production-prompt probe showed DeepSeek reading all
+rows/totals correctly while misreading the invoice number and one phone digit.
 Anything different is listed as `{field, primary, verifier}`. On any mismatch:
 all items get `needs_review=true`, top-level `needs_review=true`, a Persian
 warning names the differing fields, and the primary result is retained (never

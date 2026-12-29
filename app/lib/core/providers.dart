@@ -8,6 +8,7 @@ import 'services/invoice_pdf_service.dart';
 import 'services/model_manager.dart';
 import 'services/ocr_service.dart';
 import 'services/pdf_import_service.dart';
+import 'services/scan_history_store.dart';
 import 'services/scan_service.dart';
 import 'services/update_service.dart';
 import 'state/app_controller.dart';
@@ -78,6 +79,18 @@ final scanServiceProvider = Provider<ScanService>((ref) {
     remoteAi: ref.watch(remoteAiServiceProvider),
     localAi: ref.watch(localAiServiceProvider),
     models: ref.watch(modelManagerProvider.notifier),
+  );
+});
+
+/// Persistent scan history, scoped to the signed-in user (id 0 = guest).
+///
+/// Methods take an optional `userId`; when omitted they use the current
+/// authenticated user from [appControllerProvider]. Tests override this
+/// provider with `ScanHistoryStore(supportDirProvider: ...)` or construct the
+/// store directly with a temp directory.
+final scanHistoryStoreProvider = Provider<ScanHistoryStore>((ref) {
+  return ScanHistoryStore(
+    userIdProvider: () => ref.read(appControllerProvider).user?.id ?? 0,
   );
 });
 

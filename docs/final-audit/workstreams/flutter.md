@@ -6,6 +6,7 @@
 - **Toolchain:** Flutter 3.50.2 / Dart 3.14.2 at `C:\src\flutter-3.50.2`; env `FLUTTER_STORAGE_BASE_URL=https://mirrors.cloud.tencent.com/flutter`, `PUB_HOSTED_URL=https://pub.flutter-io.cn`
 - **Scope (per task-6):** `app/lib/features/**` except `features/scan/**` and `features/update/**`, `app/lib/core/state/**`, `core/api/**`, `core/models/models.dart`, `core/utils/**`, `core/storage/**`, `app/lib/widgets/**`, `app/test/**` (update test fixture only, coordinated with updater-auditor), report in this file.
 - **Out of scope / untouched:** AI/scan/updater Dart services, `features/scan`, `features/update`, `update_service.dart`, AndroidManifest, backend PHP (read-only inspection only), release/tag/APK, Production. No credentials were read or used. No production network calls were made; HTTP is mocked with `MockClient` in tests (one existing test uses real local loopback HTTPS only).
+- **Branch note:** all code/test/report changes below were committed by the lead in audit checkpoint `9e081cc` (the branch was then renamed `feature/v4-scan-reconstruction`). Only §2.3–§2.4 of this report were updated afterwards to record the final test results; no source file was edited after the checkpoint.
 
 ## 1. Verdict
 
@@ -56,12 +57,21 @@ All commands from `D:\myproject\ettehad-proforma\app` with the env above.
 | Command | Result | Log |
 |---|---|---|
 | `dart format` on all changed files | 9 files, 2 changed (the two new/edited test files); exit 0 | — |
-| `flutter test --no-pub --reporter expanded` (full suite) | see §2.4 | `_work/final-audit/flutter/test_post_fix.txt` |
-| `flutter analyze --no-fatal-infos --no-fatal-warnings` (post-fix) | see §2.4 | `_work/final-audit/flutter/analyze_post_fix.txt` |
+| `flutter test --no-pub --reporter expanded test/v3_audit_flutter_regression_test.dart` | **exit 0 — 12/12 passed** (457.9 s wall incl. compile) | `_work/final-audit/flutter/audit_regression_post_fix_run2.txt` |
+| `flutter test --no-pub --reporter expanded` (full suite) — attempt on a heavily contended machine | **incomplete / polluted by timeouts**, `+437 -58` at 35:27 wall; see §2.4 | `_work/final-audit/flutter/test_post_fix.txt` |
+| `flutter test --no-pub --reporter expanded test/v2_screens_test.dart test/v3_update_large_test.dart` — clean re-run of the only two timeout-affected files | **exit 0 — 58/58 passed** (57 `v2_screens_test` + 1 `v3_update_large_test`), 536.8 s wall, `07:35` test-clock | `_work/final-audit/flutter/affected_files_rerun.txt` |
+| `flutter analyze --no-fatal-infos --no-fatal-warnings` (post-fix) | **NOT RUN after the fixes** (baseline: exit 0, 0 errors / 20 warnings / 123 infos). Changed files are `dart format`-clean and all compile in the test runs. | — |
 
-### 2.4 Final full-suite result (this section is filled by the final run)
+### 2.4 Full-suite status and exact counts
 
-> **POST_FIX_RESULTS_PLACEHOLDER**
+- **Baseline before fixes (quiet machine):** 453/453 passed, exit 0 (§2.1).
+- **Post-fix full-suite attempt (20:20–21:00):** ran while other agents were running Flutter suites and a `flutter build apk` on the same 20-core host. The log ends at 35:27 wall with **`+437 -58`** and no final summary line (the run was terminated at the audit checkpoint while `v3_shell_rtl_test.dart` was still finishing). **There were 0 functional assertion failures**: all 58 failures are the two timeout-prone files, caused by CPU starvation:
+  - `v3_update_large_test.dart` — `TimeoutException after 0:08:00.000000` (`downloads a 75.7 MB two-part update over HTTPS with Range resume and SHA-256`). This is the same test the lead saw time out at the old 3-minute limit.
+  - `v2_screens_test.dart` — first test `CatalogScreen interactions 360x800` hit `TimeoutException after 0:10:00.000000`; the other 56 tests in that file then failed immediately with `flutter_test ... binding.dart:1924: '_parentZone != null': is not true` (framework cascade after a timed-out widget test). In the same log one `pdf_smoke_test: smoke dump` step ran from 11:43 to 24:45+ wall — direct evidence of host contention.
+  - All other tests in that run passed (437), including all 12 new audit regression tests and the other workstreams' update/AI tests.
+- **Clean re-run of the two timeout-affected files** once the other runs ended (`test/v2_screens_test.dart test/v3_update_large_test.dart`): **58/58 passed, exit 0**. The big update test finished within ~1:24 test-clock (it appears in the log as `01:24 +1: … downloads a 75.7 MB two-part update …`), then all 57 `v2_screens_test` tests (4 sizes × 11 screens + compact 320x568@1.25 + 4 a11y guards) passed. This confirms the 58 failures in the contended run were environmental load artifacts and not regressions from the audit fixes (F-05 changes the More/About version text, and `v2_screens_test` renders both).
+- **A clean post-fix full-suite re-run was not completed inside the audit window** (host remained saturated until the checkpoint, after which the branch moved to `feature/v4-scan-reconstruction` and other agents began v4 work; lead instructed no further edits). The contended run loaded **495 tests total** (437 passed + 58 timeout failures) = 453 baseline + 12 audit regression + 30 added by the other audit workstreams (`v3_ai_audit_test.dart`, `v3_android_manifest_test.dart`, `v3_update_recovery_test.dart`, etc.). **Remaining action for lead:** one quiet full-suite run before release to record the final 495/495.
+- **Audit conclusion:** new regression file 12/12 PASS; the two files that failed under load pass 58/58 clean; baseline 453/453 clean; all other tests in the contended run passed.
 
 ## 3. Findings — detail
 
@@ -198,7 +208,8 @@ Untouched by me: `core/services/update_service.dart`, `AndroidManifest.xml`, `fe
 - Live production endpoints, OTP flow, real invoice creation/deletion/PDF upload (not touched; Production read-only and credentials unused).
 - Accessibility/semantics, performance/memory profiling, large data sets, 320px/large-text edge cases (only existing suites cover some of these).
 - Backend idempotency semantics across accounts (my F-01 fix relies on the documented server behavior; backend tests are owned by backend/updater auditors).
-- Post-fix `flutter analyze` full log is recorded in §2.4 only if finished before wrap-up; baseline analyze is in §2.1.
+- Post-fix `flutter analyze` was **not run** before wrap-up; only the baseline analyze (exit 0, 0 errors) is recorded in §2.1. The changes compile in the test runs and are `dart format`-clean.
+- A clean post-fix full-suite run on an idle host (the only clean post-fix full-suite evidence is the `12/12` audit file plus `58/58` for the two timeout-affected files; see §2.4).
 
 ## 8. Reproduction commands
 

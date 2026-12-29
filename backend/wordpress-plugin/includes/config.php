@@ -13,7 +13,7 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( ! defined( 'AZIN_PROFORMA_VERSION' ) ) {
-	define( 'AZIN_PROFORMA_VERSION', '2.0.0' );
+	define( 'AZIN_PROFORMA_VERSION', '2.1.0' );
 }
 if ( ! defined( 'AZIN_PROFORMA_API_VERSION' ) ) {
 	define( 'AZIN_PROFORMA_API_VERSION', 2 );
@@ -36,6 +36,23 @@ if ( ! defined( 'AZIN_PROFORMA_MIN_ANDROID_API' ) ) {
  */
 class Azin_Config {
 
+	// OpenCode Go defaults (v4). These are only applied to OpenCode hosts;
+	// other OpenAI-compatible providers get empty fallback/verifier lists and
+	// never receive hard-coded OpenCode model ids.
+	const OPENCODE_FALLBACK_MODELS  = array( 'glm-5.4', 'gemini-4-argon' );
+	const OPENCODE_VERIFIER_MODEL   = 'gemini-4-argon';
+	const OPENCODE_AVAILABLE_MODELS = array(
+		'deepseek-v4.1-flash',
+		'gemini-4-argon',
+		'glm-5.4',
+		'glm-5.3-flash',
+		'kimi-k3.2-flash',
+		'qwen3.8-max',
+		'minimax-m3',
+	);
+	const VERIFY_THRESHOLD_DEFAULT  = 0.85;
+	const MAX_ATTEMPTS_DEFAULT      = 4;
+
 	/**
 	 * Default values for the `azin_settings` option.
 	 *
@@ -55,6 +72,14 @@ class Azin_Config {
 			// Vision + reasoning models can spend thousands of tokens before
 			// emitting JSON; 4096 was too small for DeepSeek V4.1 Flash.
 			'remote_ai_max_tokens' => 12000,
+			// v4 multi-model gateway. Empty stored value = resolve to the
+			// provider defaults in get_settings() (OpenCode only) or to
+			// "none" for custom providers.
+			'remote_ai_fallback_models'  => '',
+			'remote_ai_verifier_model'   => '',
+			'remote_ai_available_models' => '',
+			'remote_ai_verify_threshold' => self::VERIFY_THRESHOLD_DEFAULT,
+			'remote_ai_max_attempts'     => self::MAX_ATTEMPTS_DEFAULT,
 			'models_json'     => '',
 			// OTP delivery channels (v1.2.0). Email defaults on (legacy
 			// wp_mail behaviour); Telegram stays off until credentials exist.
@@ -94,12 +119,41 @@ class Azin_Config {
 		}
 		$settings = array_merge( self::default_settings(), $stored );
 		// Never allow a non-scalar value through for the remote AI fields.
-		foreach ( array( 'remote_ai_url', 'remote_ai_key', 'remote_ai_model', 'remote_ai_session', 'remote_ai_thinking' ) as $key ) {
+		foreach ( array( 'remote_ai_url', 'remote_ai_key', 'remote_ai_model', 'remote_ai_session', 'remote_ai_thinking', 'remote_ai_fallback_models', 'remote_ai_verifier_model', 'remote_ai_available_models' ) as $key ) {
 			$settings[ $key ] = is_scalar( $settings[ $key ] ) ? (string) $settings[ $key ] : '';
 		}
+		// Provider-scoped defaults: only OpenCode Go gets the benchmarked
+		// fallback/verifier/allowlist defaults. An explicitly stored value
+		// (including an empty string) is always honoured, so the admin can
+		// clear a list for OpenCode too.
+		$provider_defaults = self::remote_ai_is_opencode( $settings )
+			? array(
+				'remote_ai_fallback_models'  => implode( ',', self::OPENCODE_FALLBACK_MODELS ),
+				'remote_ai_verifier_model'   => self::OPENCODE_VERIFIER_MODEL,
+				'remote_ai_available_models' => implode( ',', self::OPENCODE_AVAILABLE_MODELS ),
+			)
+			: array(
+				'remote_ai_fallback_models'  => '',
+				'remote_ai_verifier_model'   => '',
+				'remote_ai_available_models' => '',
+			);
+		foreach ( $provider_defaults as $key => $default_value ) {
+			if ( ! array_key_exists( $key, $stored ) ) {
+				$settings[ $key ] = $default_value;
+			}
+		}
+		$settings['remote_ai_fallback_models']  = implode( ',', self::sanitize_model_list( $settings['remote_ai_fallback_models'] ) );
+		$settings['remote_ai_verifier_model']   = self::sanitize_model_id( $settings['remote_ai_verifier_model'] );
+		$settings['remote_ai_available_models'] = implode( ',', self::sanitize_model_list( $settings['remote_ai_available_models'] ) );
 		$settings['remote_ai_max_tokens'] = is_numeric( $settings['remote_ai_max_tokens'] )
 			? max( 1024, min( 32000, (int) $settings['remote_ai_max_tokens'] ) )
 			: 12000;
+		$settings['remote_ai_verify_threshold'] = is_numeric( $settings['remote_ai_verify_threshold'] )
+			? round( max( 0.0, min( 1.0, (float) $settings['remote_ai_verify_threshold'] ) ), 4 )
+			: self::VERIFY_THRESHOLD_DEFAULT;
+		$settings['remote_ai_max_attempts'] = is_numeric( $settings['remote_ai_max_attempts'] )
+			? max( 1, min( 6, (int) $settings['remote_ai_max_attempts'] ) )
+			: self::MAX_ATTEMPTS_DEFAULT;
 		return $settings;
 	}
 
@@ -202,6 +256,244 @@ class Azin_Config {
 			? trim( (string) $settings['remote_ai_session'] )
 			: '';
 		return '' === $session ? 'azin-proforma-v3' : $session;
+	}
+
+	/**
+	 * Sanitize one model id (letters, digits, dot, underscore, colon, slash,
+	 * dash; max 120 chars). Empty/invalid input returns ''.
+	 *
+	 * @param mixed $value Raw model id.
+	 * @return string
+	 */
+	public static function sanitize_model_id( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		$id = trim( (string) $value );
+		$id = preg_replace( '/[^A-Za-z0-9._:\/-]/', '', $id );
+		$id = is_string( $id ) ? trim( $id, "/ \t\n\r\0\x0B" ) : '';
+		if ( '' === $id || Azin_Util::str_len( $id ) > 120 ) {
+			return '';
+		}
+		return $id;
+	}
+
+	/**
+	 * Parse and sanitize a CSV (or array) of model ids, preserving order and
+	 * removing duplicates.
+	 *
+	 * @param mixed $value Raw CSV/array.
+	 * @param int   $max   Maximum entries (default 20).
+	 * @return array<int, string>
+	 */
+	public static function sanitize_model_list( $value, $max = 20 ) {
+		if ( is_string( $value ) ) {
+			$items = explode( ',', $value );
+		} elseif ( is_array( $value ) ) {
+			$items = $value;
+		} else {
+			$items = array();
+		}
+		$out = array();
+		foreach ( $items as $item ) {
+			$id = self::sanitize_model_id( $item );
+			if ( '' !== $id && ! in_array( $id, $out, true ) ) {
+				$out[] = $id;
+			}
+			if ( count( $out ) >= (int) $max ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Configured fallback models (OpenCode defaults resolved in get_settings).
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return array<int, string>
+	 */
+	public static function remote_ai_fallback_models( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		return self::sanitize_model_list( isset( $settings['remote_ai_fallback_models'] ) ? $settings['remote_ai_fallback_models'] : '' );
+	}
+
+	/**
+	 * Configured verifier model id (empty = verification disabled).
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return string
+	 */
+	public static function remote_ai_verifier_model( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		return self::sanitize_model_id( isset( $settings['remote_ai_verifier_model'] ) ? $settings['remote_ai_verifier_model'] : '' );
+	}
+
+	/**
+	 * Configured picker/allowlist models (without the implicit primary/fallback
+	 * additions).
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return array<int, string>
+	 */
+	public static function remote_ai_available_models( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		return self::sanitize_model_list( isset( $settings['remote_ai_available_models'] ) ? $settings['remote_ai_available_models'] : '' );
+	}
+
+	/**
+	 * Models a request may select: configured primary, fallbacks, verifier and
+	 * the available-models allowlist, de-duplicated in that order.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return array<int, string>
+	 */
+	public static function remote_ai_allowed_models( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$list = array();
+		$primary = isset( $settings['remote_ai_model'] ) && is_scalar( $settings['remote_ai_model'] ) ? trim( (string) $settings['remote_ai_model'] ) : '';
+		if ( '' !== $primary ) {
+			$list[] = $primary;
+		}
+		foreach ( self::remote_ai_fallback_models( $settings ) as $id ) {
+			$list[] = $id;
+		}
+		$verifier = self::remote_ai_verifier_model( $settings );
+		if ( '' !== $verifier ) {
+			$list[] = $verifier;
+		}
+		foreach ( self::remote_ai_available_models( $settings ) as $id ) {
+			$list[] = $id;
+		}
+		return array_values( array_unique( $list ) );
+	}
+
+	/**
+	 * Verification auto-trigger threshold (0..1).
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return float
+	 */
+	public static function remote_ai_verify_threshold( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$value = isset( $settings['remote_ai_verify_threshold'] ) && is_numeric( $settings['remote_ai_verify_threshold'] )
+			? (float) $settings['remote_ai_verify_threshold']
+			: self::VERIFY_THRESHOLD_DEFAULT;
+		return round( max( 0.0, min( 1.0, $value ) ), 4 );
+	}
+
+	/**
+	 * Maximum primary/fallback candidate attempts (1..6).
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return int
+	 */
+	public static function remote_ai_max_attempts( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$value = isset( $settings['remote_ai_max_attempts'] ) && is_numeric( $settings['remote_ai_max_attempts'] )
+			? (int) $settings['remote_ai_max_attempts']
+			: self::MAX_ATTEMPTS_DEFAULT;
+		return max( 1, min( 6, $value ) );
+	}
+
+	/**
+	 * Human-readable label for a known model id (falls back to the id).
+	 *
+	 * @param string $id Model id.
+	 * @return string
+	 */
+	public static function remote_ai_model_label( $id ) {
+		$labels = array(
+			'deepseek-v4.1-flash' => 'DeepSeek V4.1 Flash',
+			'gemini-4-argon'      => 'Gemini 4 Argon',
+			'glm-5.4'             => 'GLM-5.4',
+			'glm-5.3-flash'       => 'GLM-5.3 Flash',
+			'kimi-k3.2-flash'     => 'Kimi K3.2 Flash',
+			'qwen3.8-max'         => 'Qwen3.8 Max',
+			'minimax-m3'          => 'MiniMax M3',
+		);
+		$id = (string) $id;
+		return isset( $labels[ $id ] ) ? $labels[ $id ] : $id;
+	}
+
+	/**
+	 * Picker model metadata for the app: id, label, role, provider. Never
+	 * contains keys/session or the upstream URL.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return array<int, array<string, string>>
+	 */
+	public static function remote_ai_models_public( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$primary  = isset( $settings['remote_ai_model'] ) && is_scalar( $settings['remote_ai_model'] ) ? trim( (string) $settings['remote_ai_model'] ) : '';
+		$fallback = self::remote_ai_fallback_models( $settings );
+		$verifier = self::remote_ai_verifier_model( $settings );
+		$provider = self::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible';
+		$models   = array();
+		foreach ( self::remote_ai_allowed_models( $settings ) as $id ) {
+			if ( '' === $id ) {
+				continue;
+			}
+			if ( $id === $primary ) {
+				$role = 'primary';
+			} elseif ( in_array( $id, $fallback, true ) ) {
+				$role = 'fallback';
+			} elseif ( $id === $verifier ) {
+				$role = 'verifier';
+			} else {
+				$role = 'optional';
+			}
+			$models[] = array(
+				'id'       => $id,
+				'label'    => self::remote_ai_model_label( $id ),
+				'role'     => $role,
+				'provider' => $provider,
+			);
+		}
+		return $models;
+	}
+
+	/**
+	 * Public `remote_ai` block for GET /app/config.
+	 *
+	 * When disabled only `enabled=false` is returned (no model list/URL/key
+	 * exposure). When enabled it contains no secrets.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return array<string, mixed>
+	 */
+	public static function remote_ai_public_info( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = self::get_settings();
+		}
+		$enabled = self::remote_ai_configured( $settings );
+		if ( ! $enabled ) {
+			return array( 'enabled' => false );
+		}
+		return array(
+			'enabled'         => true,
+			'provider'        => self::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible',
+			'model'           => isset( $settings['remote_ai_model'] ) && is_scalar( $settings['remote_ai_model'] ) ? trim( (string) $settings['remote_ai_model'] ) : '',
+			'fallback_models' => self::remote_ai_fallback_models( $settings ),
+			'verifier_model'  => self::remote_ai_verifier_model( $settings ),
+			'verify_threshold' => self::remote_ai_verify_threshold( $settings ),
+			'max_attempts'    => self::remote_ai_max_attempts( $settings ),
+			'models'          => self::remote_ai_models_public( $settings ),
+		);
 	}
 
 	/**

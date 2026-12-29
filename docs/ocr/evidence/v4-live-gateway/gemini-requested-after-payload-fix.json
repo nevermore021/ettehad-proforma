@@ -1,0 +1,200 @@
+{
+    "schema": "v4-production-gateway-live-probe/1",
+    "generated_at": "2026-12-28T18:56:18+00:00",
+    "dry_run": false,
+    "probe": {
+        "label": "gemini-requested-after-payload-fix",
+        "image": "synthetic-invoice.png",
+        "image_sha256": "766374ce3efb0915de6c2ddef0de4a9b8c6643115e6f094f0d97d050a9c8d091",
+        "image_bytes": 102183,
+        "ocr_text_supplied": false,
+        "ocr_text_chars": 0,
+        "page": 1,
+        "total_pages": 1,
+        "requested_model": "gemini-4-argon",
+        "verify_setting": "false",
+        "budget_seconds": 120
+    },
+    "gateway_config": {
+        "base_host": "opencode.ai",
+        "base_scheme": "https",
+        "primary_model": "deepseek-v4.1-flash",
+        "fallback_models": [
+            "glm-5.4",
+            "gemini-4-argon"
+        ],
+        "verifier_model": "gemini-4-argon",
+        "max_attempts": 4,
+        "verify_threshold": 0.85,
+        "note": "External credentials loaded at runtime; not present in this file."
+    },
+    "elapsed_ms": 29776,
+    "response": {
+        "ok": true,
+        "http_status": 200,
+        "payload": {
+            "engine": "remote",
+            "provider": "opencode_go",
+            "model": "gemini-4-argon",
+            "requested_model": "gemini-4-argon",
+            "latency_ms": 29775,
+            "usage": {
+                "prompt_tokens": 2440,
+                "completion_tokens": 2501,
+                "total_tokens": 4941
+            },
+            "raw_output": "{\"seller_name\": \"بازرگانی آذرین نیو پایپ ایران\", \"seller_phone\": null, \"seller_address\": null, \"customer_name\": \"شرکت تأسیسات مکانیکی پارس\", \"customer_phone\": \"02188776655\", \"customer_address\": \"تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲\", \"brand\": null, \"invoice_number\": \"1405-0231\", \"date\": \"1405/02/22\", \"currency\": \"IRR\", \"items\": [{\"raw_name\": \"زانویی ۹۰ درجه ۶ اینچ درزدار\", \"description\": \"زانویی 90 درجه 6 اینچ درزدار\", \"product_code\": null, \"brand\": null, \"size\": \"6 اینچ\", \"spec\": \"درزدار\", \"quantity\": 4, \"unit\": \"عدد\", \"unit_price\": 2650000, \"total\": 10600000, \"discount\": null, \"tax\": null, \"confidence\": 0.99, \"needs_review\": false, \"bbox\": {\"x\": 0.048, \"y\": 0.321, \"w\": 0.904, \"h\": 0.033}}, {\"raw_name\": \"سه راهی ۶ اینچ مانیسمان\", \"description\": \"سه راهی 6 اینچ مانیسمان\", \"product_code\": null, \"brand\": null, \"size\": \"6 اینچ\", \"spec\": \"مانیسمان\", \"quantity\": 2, \"unit\": \"عدد\", \"unit_price\": 3900000, \"total\": 7800000, \"discount\": null, \"tax\": null, \"confidence\": 0.99, \"needs_review\": false, \"bbox\": {\"x\": 0.048, \"y\": 0.354, \"w\": 0.904, \"h\": 0.033}}, {\"raw_name\": \"سردنده ۴ اینچ\", \"description\": \"سردنده 4 اینچ\", \"product_code\": null, \"brand\": null, \"size\": \"4 اینچ\", \"spec\": null, \"quantity\": 6, \"unit\": \"عدد\", \"unit_price\": 480000, \"total\": 2880000, \"discount\": null, \"tax\": null, \"confidence\": 0.99, \"needs_review\": false, \"bbox\": {\"x\": 0.048, \"y\": 0.386, \"w\": 0.904, \"h\": 0.033}}, {\"raw_name\": \"تبدیل ۶ اینچ به ۴ اینچ\", \"description\": \"تبدیل 6 اینچ به 4 اینچ\", \"product_code\": null, \"brand\": null, \"size\": \"6 اینچ به 4 اینچ\", \"spec\": null, \"quantity\": 3, \"unit\": \"عدد\", \"unit_price\": 1950000, \"total\": 5850000, \"discount\": null, \"tax\": null, \"confidence\": 0.99, \"needs_review\": false, \"bbox\": {\"x\": 0.048, \"y\": 0.419, \"w\": 0.904, \"h\": 0.033}}], \"subtotal\": 27130000, \"discount\": 1130000, \"discount_type\": \"amount\", \"shipping\": null, \"tax_percent\": 10, \"total\": 28600000, \"payable\": 28600000, \"valid_until\": null, \"notes\": \"فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا ۷ روز ضمانت سلامت دارند. این فاکتور به صورت سیستمی صادر شده است.\", \"warnings\": [], \"confidence\": 0.99}",
+            "raw_output_truncated": false,
+            "gateway": {
+                "requested_model": "gemini-4-argon",
+                "used_model": "gemini-4-argon",
+                "fallback_used": false,
+                "attempts": [
+                    {
+                        "model": "gemini-4-argon",
+                        "status": "ok",
+                        "http_status": 200,
+                        "latency_ms": 29763,
+                        "error": null,
+                        "length_retry": false
+                    }
+                ],
+                "verification": {
+                    "status": "disabled",
+                    "model": null,
+                    "latency_ms": 0,
+                    "mismatches": []
+                }
+            },
+            "result": {
+                "seller_name": "بازرگانی آذرین نیو پایپ ایران",
+                "seller_phone": null,
+                "seller_address": null,
+                "customer_name": "شرکت تأسیسات مکانیکی پارس",
+                "customer_phone": "02188776655",
+                "customer_address": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۲",
+                "brand": null,
+                "invoice_number": "1405-0231",
+                "date": "1405/02/22",
+                "currency": "IRR",
+                "page": 1,
+                "total_pages": 1,
+                "items": [
+                    {
+                        "raw_name": "زانویی ۹۰ درجه ۶ اینچ درزدار",
+                        "description": "زانویی 90 درجه 6 اینچ درزدار",
+                        "product_code": null,
+                        "brand": null,
+                        "size": "6 اینچ",
+                        "spec": "درزدار",
+                        "quantity": 4,
+                        "unit": "عدد",
+                        "unit_price": 2650000,
+                        "total": 10600000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.99,
+                        "needs_review": false,
+                        "page": 1,
+                        "row": 1,
+                        "bbox": {
+                            "x": 0.048,
+                            "y": 0.321,
+                            "w": 0.904,
+                            "h": 0.033
+                        }
+                    },
+                    {
+                        "raw_name": "سه راهی ۶ اینچ مانیسمان",
+                        "description": "سه راهی 6 اینچ مانیسمان",
+                        "product_code": null,
+                        "brand": null,
+                        "size": "6 اینچ",
+                        "spec": "مانیسمان",
+                        "quantity": 2,
+                        "unit": "عدد",
+                        "unit_price": 3900000,
+                        "total": 7800000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.99,
+                        "needs_review": false,
+                        "page": 1,
+                        "row": 2,
+                        "bbox": {
+                            "x": 0.048,
+                            "y": 0.354,
+                            "w": 0.904,
+                            "h": 0.033
+                        }
+                    },
+                    {
+                        "raw_name": "سردنده ۴ اینچ",
+                        "description": "سردنده 4 اینچ",
+                        "product_code": null,
+                        "brand": null,
+                        "size": "4 اینچ",
+                        "spec": null,
+                        "quantity": 6,
+                        "unit": "عدد",
+                        "unit_price": 480000,
+                        "total": 2880000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.99,
+                        "needs_review": false,
+                        "page": 1,
+                        "row": 3,
+                        "bbox": {
+                            "x": 0.048,
+                            "y": 0.386,
+                            "w": 0.904,
+                            "h": 0.033
+                        }
+                    },
+                    {
+                        "raw_name": "تبدیل ۶ اینچ به ۴ اینچ",
+                        "description": "تبدیل 6 اینچ به 4 اینچ",
+                        "product_code": null,
+                        "brand": null,
+                        "size": "6 اینچ به 4 اینچ",
+                        "spec": null,
+                        "quantity": 3,
+                        "unit": "عدد",
+                        "unit_price": 1950000,
+                        "total": 5850000,
+                        "discount": null,
+                        "tax": null,
+                        "confidence": 0.99,
+                        "needs_review": false,
+                        "page": 1,
+                        "row": 4,
+                        "bbox": {
+                            "x": 0.048,
+                            "y": 0.419,
+                            "w": 0.904,
+                            "h": 0.033
+                        }
+                    }
+                ],
+                "subtotal": 27130000,
+                "discount": 1130000,
+                "discount_type": "amount",
+                "shipping": null,
+                "tax_percent": 10,
+                "total": 28600000,
+                "payable": 28600000,
+                "valid_until": null,
+                "notes": "فروش به صورت نقدی می‌باشد. کالاهای فروخته‌شده تا ۷ روز ضمانت سلامت دارند. این فاکتور به صورت سیستمی صادر شده است.",
+                "warnings": [],
+                "confidence": 0.99,
+                "needs_review": true,
+                "verification": {
+                    "status": "disabled",
+                    "model": null,
+                    "mismatches": []
+                }
+            }
+        }
+    }
+}

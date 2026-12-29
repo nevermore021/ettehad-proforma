@@ -6,6 +6,27 @@ import 'size_engine.dart';
 
 /// Result of turning OCR/PDF text (or an AI JSON response) into an editable
 /// invoice draft. `needsAi` is true when deterministic extraction is too weak.
+int? _jsonIntOrNull(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.isFinite ? value.round() : null;
+  final text = normalizeDigits(value.toString()).replaceAll(
+    RegExp(r'[^0-9\-]'),
+    '',
+  );
+  if (text.isEmpty) return null;
+  return int.tryParse(text);
+}
+
+double _jsonDouble(dynamic value, [double fallback = 0]) {
+  if (value is num) return value.isFinite ? value.toDouble() : fallback;
+  if (value == null) return fallback;
+  final parsed = double.tryParse(normalizeDigits(value.toString()).trim());
+  return parsed != null && parsed.isFinite ? parsed : fallback;
+}
+
+String _jsonText(dynamic value) => value == null ? '' : value.toString().trim();
+
 class ExtractionResult {
   const ExtractionResult({
     required this.customer,
@@ -26,6 +47,14 @@ class ExtractionResult {
     this.warnings = const [],
     this.brandId,
     this.brandName,
+    this.sellerName = '',
+    this.sellerPhone = '',
+    this.sellerAddress = '',
+    this.currency = '',
+    this.page = 0,
+    this.totalPages = 0,
+    this.needsReview = false,
+    this.verification,
   });
 
   final CustomerInfo customer;
@@ -47,13 +76,49 @@ class ExtractionResult {
   final String? brandId;
   final String? brandName;
 
+  // V4 additions (all optional/defaulted for backward compatibility).
+  final String sellerName;
+  final String sellerPhone;
+  final String sellerAddress;
+
+  /// `IRT`/`IRR` (or the unsupported currency as printed); empty when the
+  /// document did not declare one.
+  final String currency;
+
+  /// 1-based page for a single-page result; 0 for a merged multi-page result
+  /// or when the page is unknown.
+  final int page;
+  final int totalPages;
+  final bool needsReview;
+
+  /// Gateway verification metadata: `{status, model, latency_ms, mismatches}`.
+  final Map<String, dynamic>? verification;
+
+  String get verificationStatus =>
+      _jsonText(verification == null ? null : verification!['status']);
+
+  String get verificationModel =>
+      _jsonText(verification == null ? null : verification!['model']);
+
+  List<Map<String, dynamic>> get verificationMismatches {
+    final raw = verification == null ? null : verification!['mismatches'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((entry) => Map<String, dynamic>.from(entry))
+        .toList(growable: false);
+  }
+
+  bool get verificationDisagreed => verificationStatus == 'disagreed';
+
   int get reviewCount => items.where((item) => item.needsReview).length;
   bool get hasItems => items.isNotEmpty;
   bool get hasMeaningfulContent =>
       items.isNotEmpty ||
       customer.name.trim().isNotEmpty ||
       customer.phone.trim().isNotEmpty ||
-      invoiceNumber.trim().isNotEmpty;
+      invoiceNumber.trim().isNotEmpty ||
+      sellerName.trim().isNotEmpty;
 
   ExtractionResult copyWith({
     bool? needsAi,
@@ -70,26 +135,133 @@ class ExtractionResult {
     double? taxPercent,
     int? shipping,
     int? extractedTotal,
+    String? documentDate,
+    DateTime? validUntil,
+    String? notes,
+    String? rawText,
+    String? sellerName,
+    String? sellerPhone,
+    String? sellerAddress,
+    String? currency,
+    int? page,
+    int? totalPages,
+    bool? needsReview,
+    Map<String, dynamic>? verification,
   }) => ExtractionResult(
     customer: customer ?? this.customer,
     items: items ?? this.items,
     invoiceNumber: invoiceNumber ?? this.invoiceNumber,
-    documentDate: documentDate,
-    validUntil: validUntil,
+    documentDate: documentDate ?? this.documentDate,
+    validUntil: validUntil ?? this.validUntil,
     discountValue: discountValue ?? this.discountValue,
     discountType: discountType ?? this.discountType,
     taxPercent: taxPercent ?? this.taxPercent,
     shipping: shipping ?? this.shipping,
     extractedTotal: extractedTotal ?? this.extractedTotal,
-    notes: notes,
+    notes: notes ?? this.notes,
     confidence: confidence ?? this.confidence,
     needsAi: needsAi ?? this.needsAi,
     engine: engine ?? this.engine,
-    rawText: rawText,
+    rawText: rawText ?? this.rawText,
     warnings: warnings ?? this.warnings,
     brandId: brandId ?? this.brandId,
     brandName: brandName ?? this.brandName,
+    sellerName: sellerName ?? this.sellerName,
+    sellerPhone: sellerPhone ?? this.sellerPhone,
+    sellerAddress: sellerAddress ?? this.sellerAddress,
+    currency: currency ?? this.currency,
+    page: page ?? this.page,
+    totalPages: totalPages ?? this.totalPages,
+    needsReview: needsReview ?? this.needsReview,
+    verification: verification ?? this.verification,
   );
+
+  /// Full JSON serialization used by scan history and editor snapshots.
+  /// [ExtractionResult.fromJson] round-trips every field, including the new
+  /// V4 row/page/bbox/verification metadata.
+  Map<String, dynamic> toJson() => {
+    'customer': customer.toJson(),
+    'items': items.map((item) => item.toJson()).toList(),
+    'invoice_number': invoiceNumber,
+    if (documentDate != null) 'document_date': documentDate,
+    if (validUntil != null) 'valid_until': validUntil!.toIso8601String(),
+    'discount_value': discountValue,
+    'discount_type': discountType,
+    'tax_percent': taxPercent,
+    'shipping': shipping,
+    'extracted_total': extractedTotal,
+    'notes': notes,
+    'confidence': confidence,
+    'needs_ai': needsAi,
+    'engine': engine,
+    'raw_text': rawText,
+    'warnings': warnings,
+    'brand_id': brandId ?? '',
+    'brand_name': brandName ?? '',
+    'seller_name': sellerName,
+    'seller_phone': sellerPhone,
+    'seller_address': sellerAddress,
+    'currency': currency,
+    'page': page,
+    'total_pages': totalPages,
+    'needs_review': needsReview,
+    if (verification != null)
+      'verification': Map<String, dynamic>.from(verification!),
+  };
+
+  factory ExtractionResult.fromJson(Map<String, dynamic> json) {
+    final rawVerification = json['verification'];
+    return ExtractionResult(
+      customer: CustomerInfo.fromJson(
+        json['customer'] is Map
+            ? Map<String, dynamic>.from(json['customer'] as Map)
+            : const <String, dynamic>{},
+      ),
+      items: (json['items'] is List ? json['items'] as List : const [])
+          .whereType<Map>()
+          .map((entry) => InvoiceItem.fromJson(Map<String, dynamic>.from(entry)))
+          .toList(growable: false),
+      invoiceNumber: _jsonText(json['invoice_number']),
+      documentDate: json['document_date'] == null
+          ? null
+          : _jsonText(json['document_date']),
+      validUntil: DateTime.tryParse(_jsonText(json['valid_until'])),
+      discountValue: _jsonIntOrNull(json['discount_value']) ?? 0,
+      discountType: _jsonText(json['discount_type']).isEmpty
+          ? 'amount'
+          : _jsonText(json['discount_type']),
+      taxPercent: _jsonDouble(json['tax_percent']),
+      shipping: _jsonIntOrNull(json['shipping']) ?? 0,
+      extractedTotal: _jsonIntOrNull(json['extracted_total']),
+      notes: _jsonText(json['notes']),
+      confidence: _jsonDouble(json['confidence']),
+      needsAi: json['needs_ai'] == true,
+      engine: _jsonText(json['engine']).isEmpty
+          ? 'ocr'
+          : _jsonText(json['engine']),
+      rawText: _jsonText(json['raw_text']),
+      warnings: (json['warnings'] is List ? json['warnings'] as List : const [])
+          .map((entry) => _jsonText(entry))
+          .where((entry) => entry.isNotEmpty)
+          .toList(growable: false),
+      brandId: _jsonText(json['brand_id']).isEmpty
+          ? null
+          : _jsonText(json['brand_id']),
+      brandName: _jsonText(json['brand_name']).isEmpty
+          ? null
+          : _jsonText(json['brand_name']),
+      sellerName: _jsonText(json['seller_name']),
+      sellerPhone: _jsonText(json['seller_phone']),
+      sellerAddress: _jsonText(json['seller_address']),
+      currency: _jsonText(json['currency']),
+      page: (_jsonIntOrNull(json['page']) ?? 0).clamp(0, 100000),
+      totalPages: (_jsonIntOrNull(json['total_pages']) ?? 0).clamp(0, 100000),
+      needsReview: json['needs_review'] == true,
+      verification: rawVerification is Map
+          ? Map<String, dynamic>.from(rawVerification)
+          : null,
+    );
+  }
 
   /// Builds the editable draft while preserving every extracted price as a
   /// snapshot. Brand resolution falls back to the selected catalog brand.
@@ -122,6 +294,12 @@ class ExtractionResult {
         'extraction_engine': engine,
         'extraction_confidence': confidence,
         if (warnings.isNotEmpty) 'extraction_warnings': warnings,
+        if (sellerName.trim().isNotEmpty) 'seller_name': sellerName,
+        if (sellerPhone.trim().isNotEmpty) 'seller_phone': sellerPhone,
+        if (sellerAddress.trim().isNotEmpty) 'seller_address': sellerAddress,
+        if (currency.trim().isNotEmpty) 'currency': currency,
+        if (needsReview) 'needs_review': true,
+        if (verification != null) 'verification': verification,
       },
     );
   }
@@ -1206,12 +1384,24 @@ class InvoiceTextParser {
     final rawItems = json['items'];
     final items = <InvoiceItem>[];
     final rawLineTotals = <int?>[];
+    // Part-level page/total_pages (server sets both; merged multi-page scans
+    // pass page=null and total_pages=n). Items without their own page/row
+    // inherit the part page and their 1-based position.
+    final partPage = toInt(json['page']);
     if (rawItems is List) {
-      for (final raw in rawItems) {
+      for (var rawIndex = 0; rawIndex < rawItems.length; rawIndex++) {
+        final raw = rawItems[rawIndex];
         if (raw is! Map) continue;
         final map = Map<String, dynamic>.from(raw);
-        final description = text(map['description']);
+        final rawNameRaw = text(map['raw_name']);
+        var description = text(map['description']);
+        var rawName = rawNameRaw;
+        if (description.isEmpty && rawNameRaw.isNotEmpty) {
+          description = rawNameRaw;
+          rawName = rawNameRaw;
+        }
         if (description.isEmpty) continue;
+        if (rawName.isEmpty) rawName = description;
         final productCode = text(map['product_code']);
         final size = text(map['size']);
         final spec = text(map['spec']);
@@ -1220,6 +1410,39 @@ class InvoiceTextParser {
           combined,
           preferredBrandId: preferredBrandId,
         );
+
+        // Row context and optional region. Missing values stay null; an
+        // invalid bbox is never clamped or fabricated.
+        final itemPageRaw = toInt(map['page']);
+        final itemPage = itemPageRaw != null && itemPageRaw > 0
+            ? itemPageRaw
+            : (partPage != null && partPage > 0 ? partPage : null);
+        final itemRowRaw = toInt(map['row']);
+        final itemRow = itemRowRaw != null && itemRowRaw > 0
+            ? itemRowRaw
+            : rawIndex + 1;
+        final hasBboxKey = map.containsKey('bbox') && map['bbox'] != null;
+        final bbox = ItemBBox.tryParse(map['bbox']);
+
+        // Row-level confidence (0..1). Missing/invalid stays null; the server
+        // is authoritative for flagging missing confidence.
+        var itemConfidence = double.tryParse(
+          normalizeDigits(text(map['confidence']))
+              .replaceAll('%', '')
+              .replaceAll('٪', '')
+              .trim(),
+        );
+        if (itemConfidence != null &&
+            itemConfidence > 1 &&
+            itemConfidence <= 100) {
+          itemConfidence = itemConfidence / 100;
+        }
+        if (itemConfidence == null ||
+            !itemConfidence.isFinite ||
+            itemConfidence < 0 ||
+            itemConfidence > 1) {
+          itemConfidence = null;
+        }
 
         // Missing/non-positive quantity becomes 1 but always needs review
         // (mirrors Azin_AI::normalize_result on the server).
@@ -1230,6 +1453,55 @@ class InvoiceTextParser {
         var price = rawPrice != null && rawPrice > 0 ? rawPrice : null;
         var needsReview = truthy(map['needs_review']);
         var note = '';
+        if (rawNameRaw.isNotEmpty && text(map['description']).isEmpty) {
+          needsReview = true;
+          note = withNote(
+            note,
+            'نام کالا از raw_name بازیابی شد؛ تأیید کنید.',
+          );
+        }
+        if (hasBboxKey && bbox == null) {
+          needsReview = true;
+          note = withNote(
+            note,
+            'محدوده ردیف (bbox) نامعتبر بود و نادیده گرفته شد.',
+          );
+        }
+        // Row discount/tax are preserved for audit only: the finance engine
+        // does not apply them to totals, so their presence forces review.
+        int? rowDiscount;
+        int? rowTax;
+        if (map['discount'] != null) {
+          final parsed = toInt(map['discount']);
+          if (parsed == null || parsed < 0) {
+            needsReview = true;
+            note = withNote(
+              note,
+              'تخفیف ردیف نامعتبر بود؛ دستی بررسی کنید.',
+            );
+          } else {
+            rowDiscount = parsed;
+          }
+        }
+        if (map['tax'] != null) {
+          final parsed = toInt(map['tax']);
+          if (parsed == null || parsed < 0) {
+            needsReview = true;
+            note = withNote(note, 'مالیات ردیف نامعتبر بود؛ دستی بررسی کنید.');
+          } else {
+            rowTax = parsed;
+          }
+        }
+        if (rowDiscount != null || rowTax != null) {
+          needsReview = true;
+          note = withNote(
+            note,
+            'تخفیف یا مالیات ردیف در محاسبه جمع اعمال نمی‌شود؛ بازبینی کنید.',
+          );
+          warn(
+            'برای برخی ردیف‌ها تخفیف/مالیات ردیفی گزارش شده است؛ در جمع اعمال نمی‌شود و همه موارد باید بازبینی شوند.',
+          );
+        }
         if (qtyMissing) {
           needsReview = true;
           note = withNote(
@@ -1296,6 +1568,7 @@ class InvoiceTextParser {
           items.add(
             InvoiceItem(
               description: description,
+              rawName: rawName,
               productCode: productCode,
               size: size.isNotEmpty ? size : match.variant.size,
               spec: spec.isNotEmpty ? spec : match.specLabel,
@@ -1308,6 +1581,12 @@ class InvoiceTextParser {
               brandId: match.brandId,
               brandName: match.brandName,
               needsReview: needsReview || price == null || price == 0,
+              confidence: itemConfidence,
+              page: itemPage,
+              row: itemRow,
+              bbox: bbox,
+              discount: rowDiscount,
+              tax: rowTax,
             ),
           );
           rawLineTotals.add(
@@ -1331,6 +1610,7 @@ class InvoiceTextParser {
           items.add(
             InvoiceItem(
               description: description,
+              rawName: rawName,
               productCode: productCode,
               size: size,
               spec: spec,
@@ -1342,6 +1622,12 @@ class InvoiceTextParser {
               brandName: _brandById(preferredBrandId)?.name ?? '',
               note: unmatchedNote,
               needsReview: true,
+              confidence: itemConfidence,
+              page: itemPage,
+              row: itemRow,
+              bbox: bbox,
+              discount: rowDiscount,
+              tax: rowTax,
             ),
           );
           rawLineTotals.add(
@@ -1566,14 +1852,128 @@ class InvoiceTextParser {
       warn('جمع کل اعلامی مدل با جمع اقلام اختلاف دارد؛ بازبینی کنید.');
     }
 
+    // Gateway verification metadata. The server already applies flags and a
+    // Persian warning for disagreements; the app must never lose them even if
+    // an older/custom server returns only the metadata. The primary result is
+    // always kept — verification never replaces values.
+    Map<String, dynamic>? verification;
+    var verificationForceRows = false;
+    var verificationForceTop = false;
+    final rawVerification = json['verification'] is Map
+        ? Map<String, dynamic>.from(json['verification'] as Map)
+        : (json['_verification'] is Map
+              ? Map<String, dynamic>.from(json['_verification'] as Map)
+              : (json['_gateway'] is Map &&
+                    (json['_gateway'] as Map)['verification'] is Map
+                ? Map<String, dynamic>.from(
+                    (json['_gateway'] as Map)['verification'] as Map,
+                  )
+                : null));
+    if (rawVerification != null) {
+      verification = rawVerification;
+      final status = text(rawVerification['status']).toLowerCase();
+      final rawMismatches = rawVerification['mismatches'];
+      final mismatches = rawMismatches is List
+          ? rawMismatches
+                .whereType<Map>()
+                .map((entry) => Map<String, dynamic>.from(entry))
+                .toList()
+          : <Map<String, dynamic>>[];
+      if (rawMismatches is List) {
+        // Keep only well-formed mismatch maps.
+        verification['mismatches'] = mismatches;
+      }
+      String labelFor(String field) {
+        switch (field.trim().toLowerCase()) {
+          case 'currency':
+            return 'واحد پول';
+          case 'invoice_number':
+            return 'شماره فاکتور';
+          case 'date':
+            return 'تاریخ';
+          case 'total':
+            return 'جمع کل';
+          case 'payable':
+            return 'مبلغ قابل پرداخت';
+          case 'subtotal':
+            return 'جمع اقلام';
+          case 'items':
+          case 'item_count':
+            return 'تعداد اقلام';
+          case 'product_code':
+            return 'کد کالا';
+          case 'description':
+            return 'نام کالا';
+          case 'quantity':
+            return 'تعداد';
+          case 'unit_price':
+            return 'قیمت واحد';
+          case 'total_row':
+          case 'row_total':
+            return 'جمع ردیف';
+          case 'discount':
+            return 'تخفیف';
+          case 'tax':
+            return 'مالیات';
+          default:
+            return field.trim().isEmpty ? 'فیلد نامشخص' : field.trim();
+        }
+      }
+
+      final labels = <String>[];
+      for (final mismatch in mismatches) {
+        final label = labelFor(text(mismatch['field']));
+        if (!labels.contains(label)) labels.add(label);
+      }
+      final hasDisagreement = status == 'disagreed' || mismatches.isNotEmpty;
+      final alreadyWarned = warnings.any(
+        (warning) =>
+            warning.contains('اختلاف') ||
+            warning.contains('بازبین') ||
+            warning.contains('تأییدکننده') ||
+            warning.contains('تأیید نشد'),
+      );
+      if (hasDisagreement) {
+        verification['status'] = 'disagreed';
+        verificationForceRows = true;
+        verificationForceTop = true;
+        if (!alreadyWarned) {
+          final fields = labels.isEmpty ? 'فیلدهای حیاتی' : labels.join('، ');
+          warn(
+            'میان نتیجه مدل اصلی و مدل بازبین در این فیلدها اختلاف وجود دارد: $fields. مقدار مدل اصلی نمایش داده شده است؛ همه اقلام را بازبینی کنید.',
+          );
+        }
+      } else if (status == 'unavailable') {
+        verificationForceTop = true;
+        if (!alreadyWarned) {
+          warn(
+            'مدل بازبین در دسترس نبود؛ نتیجه مدل اصلی بدون تأیید دوم نمایش داده می‌شود و باید بازبینی شود.',
+          );
+        }
+      } else if (status == 'agreed_empty') {
+        verificationForceTop = true;
+        if (!warnings.any(
+          (warning) => warning.contains('خالی') || warning.contains('قابل‌اتکا'),
+        )) {
+          warn(
+            'مدل اصلی و بازبین هر دو مقدار قابل‌اتکایی برنگرداندند؛ بازبینی دستی لازم است.',
+          );
+        }
+      }
+      // `not_needed`, `agreed`, `disabled` and `skipped_same_model` add no
+      // app-side flag; the server's own needs_review/warnings are preserved.
+    }
+
     // Any global uncertainty (ambiguous/invalid discount, invalid numbers,
-    // currency, or a totals mismatch) forces every row into review.
+    // currency, totals mismatch, or verification disagreement) forces every
+    // row into review.
     if (discountTypeAmbiguous ||
         discountInvalid ||
         invalidScalars ||
         isRial ||
         !hasKnownCurrency ||
-        validationFailed) {
+        validationFailed ||
+        verificationForceRows) {
       for (var i = 0; i < checkedItems.length; i++) {
         checkedItems[i] = checkedItems[i].copyWith(needsReview: true);
       }
@@ -1610,6 +2010,23 @@ class InvoiceTextParser {
     if (allReview) confidence = math.min(confidence, 0.45);
     final needsAi = checkedItems.isEmpty || allReview;
     final validUntilText = text(json['valid_until']);
+    final explicitNeedsReview = truthy(json['needs_review']);
+    final needsReview =
+        explicitNeedsReview ||
+        verificationForceTop ||
+        checkedItems.any((item) => item.needsReview) ||
+        warnings.isNotEmpty ||
+        !confidenceKnown;
+    final resultPage = partPage != null && partPage > 0 ? partPage : 0;
+    final rawTotalPages = toInt(json['total_pages']);
+    final resultTotalPages = rawTotalPages != null && rawTotalPages > 0
+        ? (resultPage > rawTotalPages ? resultPage : rawTotalPages)
+        : (resultPage > 0 ? 1 : 0);
+    final currency = isRial
+        ? 'IRR'
+        : currencyUpper == 'IRT' || currencyRaw.contains('تومان')
+        ? 'IRT'
+        : currencyRaw;
     return ExtractionResult(
       customer: CustomerInfo(
         name: text(json['customer_name']),
@@ -1637,6 +2054,14 @@ class InvoiceTextParser {
       warnings: warnings,
       brandId: brandId,
       brandName: _brandById(brandId)?.name,
+      sellerName: text(json['seller_name']),
+      sellerPhone: text(json['seller_phone']),
+      sellerAddress: text(json['seller_address']),
+      currency: currency,
+      page: resultPage,
+      totalPages: resultTotalPages,
+      needsReview: needsReview,
+      verification: verification,
     );
   }
 

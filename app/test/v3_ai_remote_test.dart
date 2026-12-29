@@ -15,14 +15,18 @@ import 'package:http/testing.dart';
 import 'helpers.dart';
 
 Map<String, dynamic> _aiPayload() => {
+  'seller_name': 'بازرگانی آذین',
   'customer_name': 'شرکت تست',
   'invoice_number': '0231-1405',
   'date': '1405/02/22',
   'currency': 'IRT',
   'brand': 'آذین',
+  'page': 1,
+  'total_pages': 1,
   'items': [
     {
       'description': 'زانویی ۹۰ درجه ۶ اینچ',
+      'raw_name': 'زانویی ۹۰ درجه ۶ اینچ',
       'product_code': 'NZ-EL-906',
       'brand': 'آذین',
       'size': '۶ اینچ',
@@ -31,6 +35,9 @@ Map<String, dynamic> _aiPayload() => {
       'unit_price': 2650000,
       'total': 5300000,
       'needs_review': true,
+      'confidence': 0.9,
+      'page': 1,
+      'row': 1,
     },
   ],
   'subtotal': 5300000,
@@ -82,17 +89,65 @@ class _FakeRemoteAi extends RemoteAiService {
   int calls = 0;
   String? lastImage;
   String lastOcr = '';
+  String? lastModel;
+  int? lastPage;
+  int? lastTotalPages;
+  bool? lastVerify;
 
   @override
   Future<Map<String, dynamic>> extract({
     String? imagePath,
     String ocrText = '',
     String hint = '',
+    String? model,
+    int? page,
+    int? totalPages,
+    bool? verify,
   }) async {
     calls++;
     lastImage = imagePath;
     lastOcr = ocrText;
-    return _aiPayload();
+    lastModel = model;
+    lastPage = page;
+    lastTotalPages = totalPages;
+    lastVerify = verify;
+    // Emulate the V4 gateway envelope (metadata keys are what the service
+    // maps into ScanOutcome/history; the raw payload stays clean).
+    return {
+      ..._aiPayload(),
+      '_model': 'glm-5.4',
+      '_requested_model': model ?? 'deepseek-v4.1-flash',
+      '_provider': 'opencode_go',
+      '_latency_ms': 1234,
+      '_raw_output': '{"items":[]}',
+      '_gateway': {
+        'requested_model': model ?? 'deepseek-v4.1-flash',
+        'used_model': 'glm-5.4',
+        'fallback_used': false,
+        'attempts': [
+          {
+            'model': model ?? 'deepseek-v4.1-flash',
+            'status': 'ok',
+            'http_status': 200,
+            'latency_ms': 1234,
+            'error': null,
+            'length_retry': false,
+          },
+        ],
+        'verification': {
+          'status': 'not_needed',
+          'model': null,
+          'latency_ms': 0,
+          'mismatches': [],
+        },
+      },
+      '_verification': {
+        'status': 'not_needed',
+        'model': null,
+        'latency_ms': 0,
+        'mismatches': [],
+      },
+    };
   }
 }
 
@@ -243,7 +298,7 @@ void main() {
     );
 
     test(
-      'prefers remote vision even when local OCR already produced text',
+      'skips local OCR entirely when remote vision is enabled, even if the OCR model is installed',
       () async {
         final ocr = _FakeOcr(models, ready: true);
         final scan = ScanService(
@@ -260,11 +315,19 @@ void main() {
           selectedBrandId: 'azin',
           remoteAiEnabled: true,
         );
-        expect(ocr.recognizeCalls, 1);
+        // V4 contract: remote vision is the primary path; Tesseract must not
+        // run first (or at all) while the gateway is enabled.
+        expect(ocr.recognizeCalls, 0);
+        expect(ocr.prepareCalls, 1);
         expect(remote.calls, 1);
-        expect(remote.lastOcr, contains('زانویی'));
+        expect(remote.lastOcr, isEmpty);
+        expect(remote.lastPage, 1);
+        expect(remote.lastTotalPages, 1);
         expect(outcome.usedAi, isTrue);
         expect(outcome.aiEngine, 'remote-ai');
+        expect(outcome.result.items, hasLength(1));
+        expect(outcome.requestedModel, 'deepseek-v4.1-flash');
+        expect(outcome.usedModel, 'glm-5.4');
       },
     );
 

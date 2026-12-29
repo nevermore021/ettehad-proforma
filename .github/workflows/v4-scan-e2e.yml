@@ -1,0 +1,258 @@
+name: V4 Scan E2E
+
+# Proves the V4 scan path through the REAL Flutter app UI on an Android
+# emulator, against a REAL local WordPress + MySQL stack running the REAL
+# azin-proforma-api V4 plugin gateway (candidate order, failover, validation,
+# verifier trigger policy, comparison, rate limit, invoice/PDF persistence).
+#
+# ONLY the remote model responses are mocked: a deterministic loopback
+# OpenAI-compatible PHP server (scripts/e2e/azin-e2e-mock-ai.php) runs INSIDE
+# the wp container on 127.0.0.1:9999. It scripts a primary HTTP 500 -> fallback
+# -> verifier-agreed path, a clean primary path (no verifier), and an optional
+# "try another model" path. Real OpenCode Go calls with the production
+# prompt/schema are covered separately by live probes/benchmarks; this workflow
+# is plumbing/UI evidence, NOT model-accuracy evidence.
+#
+# No production site is contacted, no real keys are used (the gateway is
+# pointed at the loopback mock with a dummy bearer key), and no release is
+# built/published.
+#
+# Trigger (workflow_dispatch only; the workflow file must exist on the ref):
+#   gh workflow run "V4 Scan E2E" --ref feature/v4-scan-reconstruction
+#   gh workflow run "V4 Scan E2E" --ref feature/v4-scan-reconstruction -f include_alternate_model=false
+# or Actions -> "V4 Scan E2E" -> Run workflow -> select the branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_alternate_model:
+        description: 'Also exercise "try another model" (glm-5.3-flash) + verifier'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v4-scan-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COMPOSE_FILE: scripts/e2e/compose.apache.yml
+  AZIN_E2E_API_BASE: http://127.0.0.1:8080/wp-json/azin/v1
+  AZIN_E2E_BASE: http://127.0.0.1:8080
+  AZIN_E2E_MOBILE: '09125550001'
+  AZIN_E2E_OTP_KEY: e2e-ci-only-key
+  AZIN_E2E_ALT_MODEL: glm-5.3-flash
+  AZIN_E2E_ARTIFACTS: ${{ github.workspace }}/evidence/v4-scan-e2e
+
+jobs:
+  scan-e2e:
+    name: V4 scan E2E (real app + local WP gateway + mock upstream)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate workflow YAML, bash and Python syntax
+        run: |
+          set -euo pipefail
+          bash -n scripts/e2e/android_scan_e2e.sh
+          python3 -m py_compile scripts/e2e/v4-check-mock-sequence.py
+          rm -rf scripts/e2e/__pycache__
+          python3 - <<'PY'
+          try:
+              import yaml
+          except Exception as exc:  # PyYAML may be absent on some images
+              print("PyYAML unavailable, skipping in-job YAML parse:", exc)
+          else:
+              with open(".github/workflows/v4-scan-e2e.yml", encoding="utf-8") as handle:
+                  data = yaml.safe_load(handle)
+              assert isinstance(data, dict) and "jobs" in data and "scan-e2e" in data["jobs"]
+              triggers = data.get("on", data.get(True))
+              assert isinstance(triggers, dict) and list(triggers.keys()) == ["workflow_dispatch"], triggers
+              assert "push" not in triggers and "pull_request" not in triggers
+              print("workflow YAML parsed; dispatch-only; jobs:", ", ".join(data["jobs"]))
+          PY
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Android SDK packages for the app build
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$(command -v sdkmanager)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+
+      - name: Start local WordPress + MySQL (Apache)
+        run: docker compose -f scripts/e2e/compose.apache.yml up -d db wp
+
+      - name: Install WordPress, activate real v4 plugin, install CI OTP helper + mock, configure remote_ai
+        run: |
+          set -euo pipefail
+          export COMPOSE_FILE=scripts/e2e/compose.apache.yml
+          wpcli() { docker compose -f "$COMPOSE_FILE" run --rm -T --no-deps --entrypoint wp cli "$@"; }
+          mkdir -p evidence/v4-scan-e2e/logs
+
+          for _ in $(seq 1 80); do
+            if wpcli core is-installed >/dev/null 2>&1; then break; fi
+            if wpcli core version >/dev/null 2>&1; then
+              wpcli core install --url=http://127.0.0.1:8080 --title="Azin E2E" \
+                --admin_user=admin --admin_password='E2eAdminPass!2026' \
+                --admin_email=admin@example.test --skip-email >/dev/null 2>&1 && break
+            fi
+            sleep 3
+          done
+          wpcli core is-installed
+          wpcli option update permalink_structure '/%postname%/' >/dev/null || true
+          wpcli plugin activate azin-proforma-api >/dev/null 2>&1 || true
+          wpcli plugin is-active azin-proforma-api
+          wpcli eval 'echo "plugin_version=" . ( defined( "AZIN_PROFORMA_VERSION" ) ? AZIN_PROFORMA_VERSION : "unknown" ) . "\n";' \
+            | tee evidence/v4-scan-e2e/logs/plugin-version.txt
+
+          # CI-only mu-plugin (OTP read helper) + deterministic mock upstream.
+          docker compose -f "$COMPOSE_FILE" exec -T wp bash -c 'mkdir -p /var/www/html/wp-content/mu-plugins /var/www/html/wp-content/uploads/azin-proforma /tmp/azin-e2e-mock'
+          docker compose -f "$COMPOSE_FILE" cp scripts/e2e/azin-e2e-otp.php wp:/var/www/html/wp-content/mu-plugins/azin-e2e-otp.php
+          docker compose -f "$COMPOSE_FILE" cp scripts/e2e/azin-e2e-mock-ai.php wp:/tmp/azin-e2e-mock/azin-e2e-mock-ai.php
+
+          # PHP lint the mock and the REAL v4 gateway files inside the same PHP 8.1 image.
+          docker compose -f "$COMPOSE_FILE" exec -T wp sh -c '
+            set -e
+            php -l /tmp/azin-e2e-mock/azin-e2e-mock-ai.php
+            for f in class-azin-ai.php config.php class-azin-rest.php class-azin-invoices.php class-azin-auth.php; do
+              php -l "/var/www/html/wp-content/plugins/azin-proforma-api/includes/$f"
+            done
+          ' | tee evidence/v4-scan-e2e/logs/php-lint.txt
+
+          # Configure the REAL plugin: loopback mock URL, dummy bearer key (not a
+          # secret), primary/fallback/verifier/allowlist and auto-verification.
+          wpcli eval '
+            $s = get_option( "azin_settings", array() );
+            if ( ! is_array( $s ) ) { $s = array(); }
+            $s = array_merge( $s, array(
+              "remote_ai_url" => "http://127.0.0.1:9999/v1",
+              "remote_ai_key" => "dummy-e2e-key",
+              "remote_ai_session" => "",
+              "remote_ai_model" => "deepseek-v4.1-flash",
+              "remote_ai_fallback_models" => "glm-5.4,gemini-4-argon",
+              "remote_ai_verifier_model" => "gemini-4-argon",
+              "remote_ai_available_models" => "deepseek-v4.1-flash,glm-5.4,gemini-4-argon,glm-5.3-flash",
+              "remote_ai_verify_threshold" => 0.85,
+              "remote_ai_max_attempts" => 4,
+              "remote_ai_max_tokens" => 12000,
+              "remote_ai_thinking" => "disabled"
+            ) );
+            update_option( "azin_settings", $s );
+            $eff = Azin_Config::get_settings();
+            echo wp_json_encode( array(
+              "remote_ai_url" => $eff["remote_ai_url"],
+              "remote_ai_model" => $eff["remote_ai_model"],
+              "remote_ai_fallback_models" => Azin_Config::remote_ai_fallback_models( $eff ),
+              "remote_ai_verifier_model" => Azin_Config::remote_ai_verifier_model( $eff ),
+              "remote_ai_available_models" => Azin_Config::remote_ai_available_models( $eff ),
+              "remote_ai_verify_threshold" => Azin_Config::remote_ai_verify_threshold( $eff ),
+              "remote_ai_max_attempts" => Azin_Config::remote_ai_max_attempts( $eff ),
+              "remote_ai_max_tokens" => $eff["remote_ai_max_tokens"],
+              "remote_ai_configured" => Azin_Config::remote_ai_configured( $eff )
+            ) ) . "\n";
+          ' | tee evidence/v4-scan-e2e/logs/wp-settings-effective.json
+
+          # Start the mock on loopback INSIDE the wp container (same network
+          # namespace as the PHP that serves the gateway).
+          docker compose -f "$COMPOSE_FILE" exec -d wp sh -c 'rm -f /tmp/azin-e2e-mock-requests.log /tmp/azin-e2e-mock-state.json /tmp/azin-e2e-mock-server.log; exec php -S 127.0.0.1:9999 /tmp/azin-e2e-mock/azin-e2e-mock-ai.php >> /tmp/azin-e2e-mock-server.log 2>&1'
+          mock_ok=""
+          for _ in $(seq 1 30); do
+            if docker compose -f "$COMPOSE_FILE" exec -T wp php -r 'exit( @file_get_contents( "http://127.0.0.1:9999/__health" ) === false ? 1 : 0 );' 2>/dev/null; then mock_ok=1; break; fi
+            sleep 1
+          done
+          if [ "$mock_ok" != "1" ]; then
+            echo "::error::mock upstream did not become healthy on 127.0.0.1:9999 inside the wp container"
+            docker compose -f "$COMPOSE_FILE" exec -T wp sh -c 'cat /tmp/azin-e2e-mock-server.log 2>/dev/null || true'
+            exit 1
+          fi
+          docker compose -f "$COMPOSE_FILE" exec -T wp php -r 'echo file_get_contents( "http://127.0.0.1:9999/__health" ), "\n";' \
+            | tee evidence/v4-scan-e2e/logs/mock-health.json
+
+          # Verify the public config the app receives (no secrets are printed).
+          curl -fsS -m 15 http://127.0.0.1:8080/wp-json/azin/v1/app/config > evidence/v4-scan-e2e/logs/wp-app-config.json
+          python3 - <<'PY'
+          import json
+          with open("evidence/v4-scan-e2e/logs/wp-app-config.json", encoding="utf-8") as handle:
+              cfg = json.load(handle)
+          remote = cfg["models"]["remote_ai"]
+          assert remote["enabled"] is True, remote
+          assert remote["provider"] == "openai_compatible", remote
+          assert remote["model"] == "deepseek-v4.1-flash", remote
+          assert remote["fallback_models"] == ["glm-5.4", "gemini-4-argon"], remote
+          assert remote["verifier_model"] == "gemini-4-argon", remote
+          ids = [m["id"] for m in remote["models"]]
+          for want in ("deepseek-v4.1-flash", "glm-5.4", "gemini-4-argon", "glm-5.3-flash"):
+              assert want in ids, (want, ids)
+          assert "remote_ai_key" not in json.dumps(cfg) and "dummy-e2e-key" not in json.dumps(cfg)
+          print("app/config remote_ai OK:", remote["model"], "->", remote["fallback_models"], "verifier", remote["verifier_model"], "models", ids)
+          PY
+
+          # OTP helper smoke probe + WP REST index.
+          otp_probe="$(curl -sS -m 10 -H 'X-E2E-Key: e2e-ci-only-key' 'http://127.0.0.1:8080/wp-json/azin-e2e/v1/otp?mobile=09125550001')"
+          echo "OTP helper probe: $otp_probe"
+          printf '%s' "$otp_probe" | grep -q '"code"'
+          curl -fsS -o /dev/null -w 'WP REST index HTTP %{http_code}\n' http://127.0.0.1:8080/wp-json/
+
+      - name: Run V4 scan E2E on Android emulator (real app + real local gateway + mock upstream)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          AZIN_E2E_ALT_MODEL_ENABLED: ${{ inputs.include_alternate_model && 'true' || 'false' }}
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash scripts/e2e/android_scan_e2e.sh
+
+      - name: Collect WordPress stack + mock logs
+        if: always()
+        run: |
+          mkdir -p evidence/v4-scan-e2e/logs
+          docker compose -f scripts/e2e/compose.apache.yml logs --no-color --timestamps \
+            > evidence/v4-scan-e2e/logs/docker-compose.log 2>&1 || true
+          docker compose -f scripts/e2e/compose.apache.yml exec -T wp sh -c \
+            'cat /tmp/azin-e2e-mock-requests.log 2>/dev/null || true' \
+            > evidence/v4-scan-e2e/logs/mock-ai-requests.jsonl 2>/dev/null || true
+          docker compose -f scripts/e2e/compose.apache.yml exec -T wp sh -c \
+            'cat /tmp/azin-e2e-mock-state.json 2>/dev/null || true' \
+            > evidence/v4-scan-e2e/logs/mock-ai-state.json 2>/dev/null || true
+          docker compose -f scripts/e2e/compose.apache.yml exec -T wp sh -c \
+            'cat /tmp/azin-e2e-mock-server.log 2>/dev/null || true' \
+            > evidence/v4-scan-e2e/logs/mock-ai-server.log 2>/dev/null || true
+          echo "mock request lines: $(wc -l < evidence/v4-scan-e2e/logs/mock-ai-requests.jsonl 2>/dev/null || echo 0)"
+          ls -la evidence/v4-scan-e2e evidence/v4-scan-e2e/logs 2>/dev/null || true
+
+      - name: Upload V4 scan E2E evidence (logs, mock requests, screenshots, sequence check)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v4-scan-e2e-evidence
+          path: evidence/v4-scan-e2e/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop local stack
+        if: always()
+        run: docker compose -f scripts/e2e/compose.apache.yml down -v

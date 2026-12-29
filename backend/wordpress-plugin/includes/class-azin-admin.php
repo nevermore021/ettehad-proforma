@@ -135,6 +135,46 @@ class Azin_Admin {
 			'azin_remote_ai',
 			array( 'label_for' => 'azin_remote_ai_thinking' )
 		);
+		add_settings_field(
+			'azin_remote_ai_fallback_models',
+			'مدل‌های جایگزین (CSV)',
+			array( __CLASS__, 'field_remote_ai_fallback_models' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_fallback_models' )
+		);
+		add_settings_field(
+			'azin_remote_ai_verifier_model',
+			'مدل بازبین (Verifier)',
+			array( __CLASS__, 'field_remote_ai_verifier_model' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_verifier_model' )
+		);
+		add_settings_field(
+			'azin_remote_ai_available_models',
+			'مدل‌های قابل انتخاب (CSV)',
+			array( __CLASS__, 'field_remote_ai_available_models' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_available_models' )
+		);
+		add_settings_field(
+			'azin_remote_ai_verify_threshold',
+			'آستانه بازبینی خودکار',
+			array( __CLASS__, 'field_remote_ai_verify_threshold' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_verify_threshold' )
+		);
+		add_settings_field(
+			'azin_remote_ai_max_attempts',
+			'حداکثر تلاش مدل‌ها',
+			array( __CLASS__, 'field_remote_ai_max_attempts' ),
+			self::PAGE_SLUG,
+			'azin_remote_ai',
+			array( 'label_for' => 'azin_remote_ai_max_attempts' )
+		);
 
 		add_settings_section(
 			'azin_otp_delivery',
@@ -385,6 +425,71 @@ class Azin_Admin {
 	}
 
 	/**
+	 * Fallback model chain (CSV). Applied only when the primary fails.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_fallback_models() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="text" id="azin_remote_ai_fallback_models" name="azin_settings[remote_ai_fallback_models]" value="<?php echo esc_attr( (string) $settings['remote_ai_fallback_models'] ); ?>" class="large-text code" dir="ltr" placeholder="glm-5.4,gemini-4-argon" autocomplete="off" />
+		<p class="description">فهرست شناسه مدل‌ها با کاما، به ترتیب تلاش. برای OpenCode Go پیش‌فرض <code dir="ltr">glm-5.4,gemini-4-argon</code> است (GLM سریع‌تر، سپس Gemini). برای غیرفعال‌کردن جایگزینی این فیلد را خالی کنید. برای ارائه‌دهنده غیر OpenCode پیش‌فرض خالی است و هیچ شناسه OpenCode ارسال نمی‌شود.</p>
+		<?php
+	}
+
+	/**
+	 * Verifier model id (flag-only second opinion).
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_verifier_model() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="text" id="azin_remote_ai_verifier_model" name="azin_settings[remote_ai_verifier_model]" value="<?php echo esc_attr( (string) $settings['remote_ai_verifier_model'] ); ?>" class="regular-text code" dir="ltr" placeholder="gemini-4-argon" autocomplete="off" />
+		<p class="description">مدل بازبین فقط برای مقایسه و علامت‌گذاری اختلاف استفاده می‌شود و هرگز جایگزین خروجی اصلی نمی‌شود. پیش‌فرض OpenCode Go: <code dir="ltr">gemini-4-argon</code> (کند و گران اما دقیق‌تر؛ فقط برای اسناد مشکوک/اجباری). اگر خالی باشد بازبینی غیرفعال است.</p>
+		<?php
+	}
+
+	/**
+	 * Allowlist of models the app may select.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_available_models() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="text" id="azin_remote_ai_available_models" name="azin_settings[remote_ai_available_models]" value="<?php echo esc_attr( (string) $settings['remote_ai_available_models'] ); ?>" class="large-text code" dir="ltr" placeholder="deepseek-v4.1-flash,gemini-4-argon,glm-5.4,glm-5.3-flash,kimi-k3.2-flash,qwen3.8-max,minimax-m3" autocomplete="off" />
+		<p class="description">مدل‌های مجاز برای انتخاب در اپ (CSV). مدل اصلی، جایگزین‌ها و بازبین به‌طور خودکار به این فهرست اضافه می‌شوند. مدل‌های متنی (بدون ورودی تصویر) را اضافه نکنید. پیش‌فرض OpenCode Go: هفت مدل بینایی‌سنجی‌شده V4؛ برای غیر OpenCode خالی است.</p>
+		<?php
+	}
+
+	/**
+	 * Auto-verification confidence threshold.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_verify_threshold() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="number" id="azin_remote_ai_verify_threshold" name="azin_settings[remote_ai_verify_threshold]" value="<?php echo esc_attr( (string) $settings['remote_ai_verify_threshold'] ); ?>" class="small-text" min="0" max="1" step="0.01" dir="ltr" />
+		<p class="description">اگر اطمینان مدل کمتر از این مقدار (۰ تا ۱؛ پیش‌فرض ۰٫۸۵) باشد، بازبینی خودکار اجرا می‌شود. بازبینی همچنین با هر هشدار، هر ردیف نیازمند بازبینی، خروجی خالی یا استفاده از مدل جایگزین فعال می‌شود.</p>
+		<?php
+	}
+
+	/**
+	 * Maximum primary/fallback candidate attempts.
+	 *
+	 * @return void
+	 */
+	public static function field_remote_ai_max_attempts() {
+		$settings = Azin_Config::get_settings();
+		?>
+		<input type="number" id="azin_remote_ai_max_attempts" name="azin_settings[remote_ai_max_attempts]" value="<?php echo esc_attr( (string) $settings['remote_ai_max_attempts'] ); ?>" class="small-text" min="1" max="6" step="1" dir="ltr" />
+		<p class="description">حداکثر تعداد تلاش مدل اصلی/جایگزین در هر درخواست (۱ تا ۶؛ پیش‌فرض ۴). تلاش مجدد برای پاسخ بریده‌شده (length) و یک تماس بازبین جدا از این سقف‌اند.</p>
+		<?php
+	}
+
+	/**
 	 * Sanitize the settings option.
 	 *
 	 * @param mixed $input Raw submitted value.
@@ -403,9 +508,11 @@ class Azin_Admin {
 		if ( '' !== $raw_url ) {
 			$clean  = esc_url_raw( $raw_url, array( 'http', 'https' ) );
 			$scheme = $clean ? strtolower( (string) wp_parse_url( $clean, PHP_URL_SCHEME ) ) : '';
-			$host   = $clean ? (string) wp_parse_url( $clean, PHP_URL_HOST ) : '';
-			if ( '' === $clean || '' === $host || ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
-				add_settings_error( 'azin_settings', 'azin_remote_ai_url_invalid', 'آدرس سرویس هوش مصنوعی نامعتبر است. آدرس معتبر با http:// یا https:// وارد کنید.', 'error' );
+			$host   = $clean ? strtolower( trim( (string) wp_parse_url( $clean, PHP_URL_HOST ), '[]' ) ) : '';
+			$is_loopback = in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true );
+			$valid  = '' !== $clean && '' !== $host && ( 'https' === $scheme || ( 'http' === $scheme && $is_loopback ) );
+			if ( ! $valid ) {
+				add_settings_error( 'azin_settings', 'azin_remote_ai_url_invalid', 'آدرس سرویس هوش مصنوعی باید با https:// باشد (http فقط برای localhost/127.0.0.1 مجاز است).', 'error' );
 				$url = (string) $old['remote_ai_url'];
 			} else {
 				$url = $clean;
@@ -466,6 +573,47 @@ class Azin_Admin {
 			$raw_thinking = is_scalar( $input['remote_ai_thinking'] ) ? (string) $input['remote_ai_thinking'] : '';
 			if ( in_array( $raw_thinking, array( '', 'disabled' ), true ) ) {
 				$new['remote_ai_thinking'] = $raw_thinking;
+			}
+		}
+
+		// v4 gateway: fallback chain, verifier, picker allowlist, threshold,
+		// maximum attempts. Lists are CSV; IDs are sanitized and de-duplicated.
+		if ( array_key_exists( 'remote_ai_fallback_models', $input ) ) {
+			$new['remote_ai_fallback_models'] = implode( ',', Azin_Config::sanitize_model_list( $input['remote_ai_fallback_models'] ) );
+		}
+		if ( array_key_exists( 'remote_ai_available_models', $input ) ) {
+			$new['remote_ai_available_models'] = implode( ',', Azin_Config::sanitize_model_list( $input['remote_ai_available_models'] ) );
+		}
+		if ( array_key_exists( 'remote_ai_verifier_model', $input ) ) {
+			$raw_verifier = $input['remote_ai_verifier_model'];
+			if ( ! is_scalar( $raw_verifier ) ) {
+				add_settings_error( 'azin_settings', 'azin_remote_ai_verifier_invalid', 'شناسه مدل بازبین نامعتبر است.', 'error' );
+			} elseif ( '' === trim( (string) $raw_verifier ) ) {
+				// Explicit empty clears verification (allowed for every provider).
+				$new['remote_ai_verifier_model'] = '';
+			} else {
+				$clean_verifier = Azin_Config::sanitize_model_id( $raw_verifier );
+				if ( '' === $clean_verifier ) {
+					add_settings_error( 'azin_settings', 'azin_remote_ai_verifier_invalid', 'شناسه مدل بازبین نامعتبر است (فقط حروف/ارقام لاتین، نقطه، خط تیره، دونقطه و اسلش؛ حداکثر ۱۲۰ کاراکتر).', 'error' );
+				} else {
+					$new['remote_ai_verifier_model'] = $clean_verifier;
+				}
+			}
+		}
+		if ( array_key_exists( 'remote_ai_verify_threshold', $input ) ) {
+			$raw_threshold = $input['remote_ai_verify_threshold'];
+			if ( is_scalar( $raw_threshold ) && is_numeric( $raw_threshold ) && (float) $raw_threshold >= 0 && (float) $raw_threshold <= 1 ) {
+				$new['remote_ai_verify_threshold'] = round( (float) $raw_threshold, 4 );
+			} else {
+				add_settings_error( 'azin_settings', 'azin_remote_ai_verify_threshold_invalid', 'آستانه بازبینی باید عددی بین ۰ و ۱ باشد.', 'error' );
+			}
+		}
+		if ( array_key_exists( 'remote_ai_max_attempts', $input ) ) {
+			$raw_attempts = $input['remote_ai_max_attempts'];
+			if ( is_scalar( $raw_attempts ) && is_numeric( $raw_attempts ) && (int) $raw_attempts == (float) $raw_attempts && (int) $raw_attempts >= 1 && (int) $raw_attempts <= 6 ) {
+				$new['remote_ai_max_attempts'] = (int) $raw_attempts;
+			} else {
+				add_settings_error( 'azin_settings', 'azin_remote_ai_max_attempts_invalid', 'حداکثر تلاش مدل‌ها باید عدد صحیحی بین ۱ و ۶ باشد.', 'error' );
 			}
 		}
 

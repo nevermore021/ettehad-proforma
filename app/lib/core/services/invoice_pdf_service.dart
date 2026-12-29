@@ -70,6 +70,15 @@ class InvoicePdfService {
   static const int maxSpecChars = 400;
   static const int maxNoteChars = 320;
   static const int maxShortFieldChars = 120;
+  static const int maxUnitChars = 50;
+
+  /// Display-only ceilings for buyer fields. The invoice snapshot keeps the
+  /// complete values (the API accepts a 2000-char multi-line address); the PDF
+  /// shows a flattened, bounded subject so the buyer/document row can never
+  /// grow past one page.
+  static const int maxCustomerNameChars = 190;
+  static const int maxCustomerPhoneChars = 60;
+  static const int maxCustomerAddressChars = 400;
 
   static const _navy = PdfColor.fromInt(0xFF06142E);
   static const _navySoft = PdfColor.fromInt(0xFF0D2850);
@@ -237,10 +246,55 @@ class InvoicePdfService {
     return '${value < 0 ? '-' : ''}$buffer';
   }
 
+  /// Collapses every whitespace run (including newlines and tabs) to one space
+  /// and enforces a character ceiling.
+  ///
+  /// Table rows are atomic in the pdf package: a cell with embedded line
+  /// breaks could otherwise grow a single row past a page and make the whole
+  /// document hit the max-pages guard (a 319-char note with 160 lines did
+  /// exactly that). All table cells and bounded buyer fields use this helper,
+  /// so source line breaks can never grow one of those widgets unbounded.
   static String _clip(String value, int max) {
-    final text = value.trim();
+    final text = value.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (text.length <= max) return text;
-    return '${text.substring(0, max).trimRight()}…';
+    var end = max;
+    // Never split a UTF-16 surrogate pair at the ceiling.
+    if (end > 0 && end < text.length) {
+      final unit = text.codeUnitAt(end - 1);
+      if (unit >= 0xD800 && unit <= 0xDBFF) end -= 1;
+    }
+    return '${text.substring(0, end).trimRight()}…';
+  }
+
+  /// Whether the document prints Rial or Toman labels. Backend issuance
+  /// currently forces `IRT`, but the PDF must never relabel an `IRR` snapshot
+  /// as Tomans (the value is not converted; only the unit word is chosen).
+  /// Unknown/empty currencies keep the historical Toman labels.
+  static ({String word, String code}) currencyLabels(String currency) {
+    final raw = currency.trim();
+    final upper = raw.toUpperCase();
+    if (upper == 'IRR' ||
+        upper == 'RIAL' ||
+        raw.contains('ریال') ||
+        raw.contains('ريال')) {
+      return (word: 'ریال', code: 'IRR');
+    }
+    return (word: 'تومان', code: 'IRT');
+  }
+
+  /// Tax percentage label consistent with [InvoiceTotals]' two-decimal
+  /// basis-point arithmetic. `formatPercent` rounds to one decimal, which
+  /// would print «۸٫۳٪» while the amount was calculated at 8.25%.
+  static String taxPercentLabel(double taxPercent) {
+    final normalized = InvoiceTotals.normalizeTaxPercent(taxPercent);
+    final isWhole = normalized == normalized.roundToDouble();
+    final text = isWhole
+        ? normalized.toInt().toString()
+        : normalized
+              .toStringAsFixed(2)
+              .replaceFirst(RegExp(r'0+$'), '')
+              .replaceFirst(RegExp(r'\.$'), '');
+    return '${faDigits(text)}٪';
   }
 
   // ---------------------------------------------------------------------------
@@ -288,6 +342,15 @@ class InvoicePdfService {
     final sourceLabel = snapshotActiveSource(invoice);
     final sourceHash = snapshotSourceHash(invoice);
     final issuedAt = snapshotIssuedAt(invoice);
+    final currency = currencyLabels(invoice.currency);
+    final currencyWord = currency.word;
+    final currencyCode = currency.code;
+    final buyerName = _clip(invoice.customer.name, maxCustomerNameChars);
+    final buyerPhone = _clip(invoice.customer.phone, maxCustomerPhoneChars);
+    final buyerAddress = _clip(
+      invoice.customer.address,
+      maxCustomerAddressChars,
+    );
     final archived = !invoice.isCurrent;
     final statusLabel = archived
         ? 'بایگانی‌شده'
@@ -647,22 +710,16 @@ class InvoicePdfService {
           pw.SizedBox(height: 3),
           labelValue(
             'خریدار',
-            invoice.customer.name.trim().isEmpty
-                ? '—'
-                : invoice.customer.name.trim(),
+            buyerName.isEmpty ? '—' : buyerName,
           ),
           labelValue(
             'تلفن',
-            invoice.customer.phone.trim().isEmpty
-                ? '—'
-                : invoice.customer.phone.trim(),
+            buyerPhone.isEmpty ? '—' : buyerPhone,
             ltr: true,
           ),
           labelValue(
             'نشانی',
-            invoice.customer.address.trim().isEmpty
-                ? '—'
-                : invoice.customer.address.trim(),
+            buyerAddress.isEmpty ? '—' : buyerAddress,
           ),
         ],
       ),
@@ -806,7 +863,7 @@ class InvoicePdfService {
         repeat: true,
         decoration: pw.BoxDecoration(color: _navySoft),
         children: [
-          headerCell('مبلغ (تومان)'),
+          headerCell('مبلغ ($currencyWord)'),
           headerCell('قیمت واحد'),
           headerCell('واحد'),
           headerCell('تعداد'),
@@ -832,6 +889,7 @@ class InvoicePdfService {
       final specText = _clip(item.spec, maxSpecChars);
       final catalogText = _clip(item.catalogId, maxShortFieldChars);
       final noteText = _clip(item.note, maxNoteChars);
+      final unitText = _clip(item.unit, maxUnitChars);
 
       final details = <String>[
         if (item.productCode.trim().isNotEmpty)
@@ -875,7 +933,7 @@ class InvoicePdfService {
                 vertical: 4,
               ),
               child: rtlText(
-                item.unit.trim().isEmpty ? 'عدد' : item.unit.trim(),
+                unitText.isEmpty ? 'عدد' : unitText,
                 size: 8.2,
                 align: pw.TextAlign.center,
                 lineHeight: 1.35,
@@ -1051,29 +1109,29 @@ class InvoicePdfService {
     );
 
     final summary = <pw.Widget>[
-      summaryRow('جمع اقلام', '${formatNumber(invoice.subtotal)} تومان'),
+      summaryRow('جمع اقلام', '${formatNumber(invoice.subtotal)} $currencyWord'),
       if (invoice.discountAmount > 0)
         summaryRow(
           invoice.discountType == 'percent'
               ? 'تخفیف (${formatPercent(invoice.discountValue.toDouble())})'
               : 'تخفیف',
-          '− ${formatNumber(invoice.discountAmount)} تومان',
+          '− ${formatNumber(invoice.discountAmount)} $currencyWord',
           accent: true,
         ),
       if (invoice.shipping > 0)
-        summaryRow('هزینه حمل', '${formatNumber(invoice.shipping)} تومان'),
+        summaryRow('هزینه حمل', '${formatNumber(invoice.shipping)} $currencyWord'),
       if (invoice.taxAmount > 0)
         summaryRow(
-          'مالیات بر ارزش افزوده (${formatPercent(invoice.taxPercent)})',
-          '${formatNumber(invoice.taxAmount)} تومان',
+          'مالیات بر ارزش افزوده (${taxPercentLabel(invoice.taxPercent)})',
+          '${formatNumber(invoice.taxAmount)} $currencyWord',
         ),
       pw.SizedBox(height: 4),
       summaryRow(
         'مبلغ قابل پرداخت',
-        '${formatNumber(invoice.total)} تومان',
+        '${formatNumber(invoice.total)} $currencyWord',
         total: true,
-        hint: 'قیمت‌ها به تومان است',
-        latinHint: 'Total: ${latinAmount(invoice.total)} IRT',
+        hint: 'قیمت‌ها به $currencyWord است',
+        latinHint: 'Total: ${latinAmount(invoice.total)} $currencyCode',
       ),
     ];
 
