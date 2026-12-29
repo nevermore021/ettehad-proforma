@@ -1905,6 +1905,7 @@ class UpdateStatus {
     this.available = false,
     this.forced = false,
     this.error,
+    this.fromCache = false,
   });
 
   final String currentVersion;
@@ -1914,6 +1915,10 @@ class UpdateStatus {
   final bool forced;
   final String? error;
 
+  /// True when this status came from the last verified signed manifest because
+  /// the server could not be reached.
+  final bool fromCache;
+
   bool get hasUpdate => available && latest != null;
 
   Map<String, dynamic> toJson() => {
@@ -1921,6 +1926,7 @@ class UpdateStatus {
     'current_build': currentBuild,
     'available': available,
     'forced': forced,
+    'from_cache': fromCache,
     'latest': latest == null ? null : _updateToJson(latest!),
   };
 
@@ -1929,6 +1935,7 @@ class UpdateStatus {
     currentBuild: _int(json['current_build']),
     available: json['available'] == true,
     forced: json['forced'] == true,
+    fromCache: json['from_cache'] == true,
     latest: json['latest'] is Map
         ? UpdateInfo.fromJson(_map(json['latest']))
         : null,

@@ -14,6 +14,7 @@ import '../api/api_client.dart';
 import '../models/models.dart';
 import 'update_exception.dart';
 import 'update_manifest_verifier.dart';
+import 'update_manifest_store.dart';
 
 export 'update_exception.dart';
 
@@ -64,6 +65,7 @@ class UpdateService {
     Future<OpenResult> Function(String path)? opener,
     UpdateManifestVerifier? manifestVerifier,
     bool? allowUnsignedManifest,
+    UpdateManifestStore? manifestStore,
   }) : _api = api,
        _http = httpClient ?? http.Client(),
        _versionProvider = versionProvider ?? _readPackageVersion,
@@ -71,7 +73,8 @@ class UpdateService {
        _opener = opener ?? ((path) => OpenFilex.open(path)),
        _manifestVerifier = manifestVerifier ?? UpdateManifestVerifier(),
        _allowUnsignedManifest =
-           allowUnsignedManifest ?? !_kRequireSignedUpdateByDefault;
+           allowUnsignedManifest ?? !_kRequireSignedUpdateByDefault,
+       _manifestStore = manifestStore;
 
   final AzinApi _api;
   final http.Client _http;
@@ -80,6 +83,7 @@ class UpdateService {
   final Future<OpenResult> Function(String path) _opener;
   final UpdateManifestVerifier _manifestVerifier;
   final bool _allowUnsignedManifest;
+  final UpdateManifestStore? _manifestStore;
 
   /// Monotonic cancellation epoch. Each download captures the epoch at start
   /// and stops when [cancel] advances it, so a cancellation stays effective
@@ -106,45 +110,79 @@ class UpdateService {
 
   Future<UpdateStatus> check() async {
     final current = await _versionProvider();
-    final json = await _api.get(
-      'app/update',
-      query: {
-        'platform': 'android',
-        'version_code': '${current.buildNumber}',
-        'abi': 'arm64-v8a',
-      },
-    );
-    final latestRaw = json['latest'];
-    final UpdateInfo? latest;
-    if (latestRaw is Map) {
-      // Signed manifests: only the signed payload is trusted. In debug/test
-      // builds unsigned legacy manifests are still accepted by default; in
-      // release builds a missing/invalid signature throws UpdateException.
-      latest = await _manifestVerifier.verifyLatest(
-        Map<String, dynamic>.from(latestRaw),
-        allowUnsigned: _allowUnsignedManifest,
+    try {
+      final json = await _api.get(
+        'app/update',
+        query: {
+          'platform': 'android',
+          'version_code': '${current.buildNumber}',
+          'abi': 'arm64-v8a',
+        },
       );
-    } else {
-      latest = null;
+      final latestRaw = json['latest'];
+      final UpdateInfo? latest;
+      if (latestRaw is Map) {
+        final envelope = Map<String, dynamic>.from(latestRaw);
+        // Signed manifests: only the signed payload is trusted. In debug/test
+        // builds unsigned legacy manifests are still accepted by default; in
+        // release builds a missing/invalid signature throws UpdateException.
+        latest = await _manifestVerifier.verifyLatest(
+          envelope,
+          allowUnsigned: _allowUnsignedManifest,
+        );
+        // Only persist a real signed envelope; debug-only unsigned legacy
+        // manifests must never become an offline policy.
+        final signed =
+            envelope['signature'] is String &&
+            envelope['signature_algorithm'] is String &&
+            envelope['signed_payload'] is String;
+        if (signed) {
+          await _manifestStore?.save(envelope);
+        } else {
+          await _manifestStore?.clear();
+        }
+      } else {
+        latest = null;
+        await _manifestStore?.clear();
+      }
+      return _buildStatus(current, latest);
+    } on ApiException {
+      // Network/HTTP failure: if a previously verified signed manifest exists,
+      // re-verify it offline and apply its policy. A cached mandatory policy
+      // keeps the update gate locked even when the server is unreachable.
+      final cachedRaw = await _manifestStore?.load();
+      if (cachedRaw != null) {
+        try {
+          final cached = await _manifestVerifier.verifyLatest(
+            cachedRaw,
+            allowUnsigned: false,
+          );
+          return _buildStatus(current, cached, fromCache: true);
+        } catch (_) {
+          // Invalid/tampered cache is ignored; surface the original network
+          // error rather than silently trusting or using it.
+        }
+      }
+      rethrow;
     }
+  }
+
+  UpdateStatus _buildStatus(
+    AppVersionInfo current,
+    UpdateInfo? latest, {
+    bool fromCache = false,
+  }) {
     final offer =
         latest != null &&
         UpdateLogic.canOffer(latest, current.buildNumber, 'android');
-    final available =
-        offer &&
-        (json['update_available'] == true ||
-            UpdateLogic.isNewer(
-              latest.effectiveVersionCode,
-              current.buildNumber,
-            ));
-    final forced =
-        available && UpdateLogic.isForced(latest, current.buildNumber);
+    final forced = offer && UpdateLogic.isForced(latest, current.buildNumber);
     return UpdateStatus(
       currentVersion: current.version,
       currentBuild: current.buildNumber,
       latest: latest,
-      available: available,
+      available: offer,
       forced: forced,
+      fromCache: fromCache,
     );
   }
 

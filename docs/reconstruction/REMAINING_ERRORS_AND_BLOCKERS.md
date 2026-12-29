@@ -52,6 +52,16 @@ Still open (do not claim mandatory-update completion):
    Release dry-run `52525757893`: signed APK/AAB, no publish). Evidence:
    `RELEASE_APPROVAL_V6.md`. Open items 1–6 above are unchanged.
 
+### V7 (4.3.0+8) — offline cache progress
+
+The last verified signed manifest is now persisted and re-verified with the
+pinned key on every load; a cached mandatory policy keeps the gate locked when
+the server is unreachable, and tampered caches are rejected. 4 cache tests pass.
+Still open: a fresh install that has never fetched a signed manifest online has
+no cache (startup error "continue" remains), plus APK cert pre-check,
+backup/rollback, mandatory E2E, signing secret, WP-admin policy editing, and
+the AI/OCR/real-data gaps.
+
 ## 0.1 V5 iteration (4.1.0+6 / plugin 2.2.0) — historical, superseded by V6
 
 This iteration adds `payment_terms`, client-side TIFF file input, live

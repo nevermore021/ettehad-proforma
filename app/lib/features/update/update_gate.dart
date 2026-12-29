@@ -256,6 +256,16 @@ class _MandatoryUpdateScreen extends ConsumerWidget {
                       ?.copyWith(color: AppColors.warning),
                 ),
               ],
+              if (ui.status!.fromCache) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'سرور در دسترس نیست؛ آخرین مانیفست امضاشدهٔ ذخیره‌شده روی '
+                  'دستگاه اعمال می‌شود.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: AppColors.info),
+                ),
+              ],
               const SizedBox(height: 18),
               if (!canInstall)
                 Container(

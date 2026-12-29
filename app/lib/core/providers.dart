@@ -11,6 +11,7 @@ import 'services/pdf_import_service.dart';
 import 'services/scan_history_store.dart';
 import 'services/scan_service.dart';
 import 'services/update_service.dart';
+import 'services/update_manifest_store.dart';
 import 'state/app_controller.dart';
 import 'state/app_state.dart';
 import 'storage/token_store.dart';
@@ -99,7 +100,12 @@ final invoicePdfServiceProvider = Provider<InvoicePdfService>(
 );
 
 final updateServiceProvider = Provider<UpdateService>((ref) {
-  return UpdateService(api: ref.watch(apiClientProvider));
+  return UpdateService(
+    api: ref.watch(apiClientProvider),
+    manifestStore: SharedPreferencesUpdateManifestStore(
+      ref.watch(sharedPreferencesProvider),
+    ),
+  );
 });
 
 final updateControllerProvider =
