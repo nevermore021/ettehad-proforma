@@ -96,8 +96,18 @@ export function verifyReleaseSignature({ apk, aab = '', apksigner, runImpl = run
       `apksigner verify failed for ${apk}: ${describeFailure(verified)}. Refusing to publish.`,
     );
   }
-  const got = parseApksignerCertSha256(verified.stdout || '');
-  if (!got) throw new Error('Could not read the APK signer certificate; refusing to publish.');
+  // apksigner has printed the certificate to stderr on some Android
+  // build-tools/Linux combinations (and stdout on others). Parse both streams;
+  // a non-zero exit, tool error, missing digest or a different digest still
+  // refuses the release below.
+  const got = parseApksignerCertSha256(
+    `${verified.stdout || ''}\n${verified.stderr || ''}`,
+  );
+  if (!got) {
+    throw new Error(
+      `Could not read the APK signer certificate; refusing to publish. ${describeFailure(verified)}`,
+    );
+  }
   if (got !== expected) {
     throw new Error(
       `APK signer certificate mismatch: got ${got}, expected ${expected}. Refusing to publish a debug-signed or foreign-signed build.`,
@@ -121,7 +131,9 @@ export function verifyReleaseSignature({ apk, aab = '', apksigner, runImpl = run
     if (keytool.status !== 0) {
       throw new Error(`keytool failed for ${aab}: ${describeFailure(keytool)}. Refusing to publish.`);
     }
-    aabSha = parseKeytoolCertSha256(keytool.stdout || '');
+    aabSha = parseKeytoolCertSha256(
+      `${keytool.stdout || ''}\n${keytool.stderr || ''}`,
+    );
     if (!aabSha) throw new Error('Could not read the AAB signer certificate; refusing to publish.');
     if (aabSha !== expected) {
       throw new Error(
