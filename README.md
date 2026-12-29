@@ -2,6 +2,12 @@
 
 اپلیکیشن اندروید و سامانهٔ وردپرسی «پیش‌فاکتور» برای **آذین نیو پایپ ایران**: قیمت‌نامهٔ رسمی سه برند، پردازش تصویر با OCR داخلی و مدل بینایی آنلاین، ساخت و صدور پیش‌فاکتور با PDF فارسی، و پنل مدیریت.
 
+> **نسخهٔ منتشرشده و پروداکشن (دست‌نخورده):** `3.0.0+4` (Version Code 4) • افزونهٔ 2.0.0 / API 2 / DB 2.3.0 روی `mohsenfathiai.ir`.
+>
+> **نسخهٔ بعدی (Release Candidate روی شاخه):** `4.0.0+5` (Version Code 5، افزونهٔ 2.1.0، DB 2.3.0) روی `feature/v4-scan-reconstruction` ساخته و آزمایش شده اما **هنوز منتشر/مستقر نشده**؛ نیازمند تأیید مالک است. خلاصه: [`docs/RELEASE_NOTES_4.0.0.md`](docs/RELEASE_NOTES_4.0.0.md)، معماری: [`docs/reconstruction/ARCHITECTURE_V4.md`](docs/reconstruction/ARCHITECTURE_V4.md)، شواهد/بلاکرها: [`docs/reconstruction/RELEASE_APPROVAL_V4.md`](docs/reconstruction/RELEASE_APPROVAL_V4.md)، [`docs/reconstruction/REMAINING_ERRORS_AND_BLOCKERS.md`](docs/reconstruction/REMAINING_ERRORS_AND_BLOCKERS.md).
+>
+> **مهم:** تست ۱۰۰۰ نمونهٔ دست‌نویس واقعی **BLOCKED** است (نمونه‌ای در دسترس نبود)؛ اعداد بنچمارک روی تصاویر مصنوعی، دقت دست‌نویس واقعی نیستند — [`docs/reconstruction/HANDWRITTEN_1000_REPORT.md`](docs/reconstruction/HANDWRITTEN_1000_REPORT.md).
+
 > **نسخهٔ جاری:** `3.0.0+4` (Version Code 4، arm64-v8a، Android 11+) • **بک‌اند زنده:** افزونهٔ 2.0.0 / API 2 / DB 2.3.0 روی `mohsenfathiai.ir` • آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۸.
 
 ## پیوندها

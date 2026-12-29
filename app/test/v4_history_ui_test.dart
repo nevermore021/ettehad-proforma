@@ -1122,6 +1122,11 @@ void main() {
 
         expect(find.byKey(const Key('editor-issue-gate-dialog')), findsNothing);
         expect(controller.savedDrafts, hasLength(1));
+        expect(
+          controller.savedDrafts.single.id,
+          isNull,
+          reason: 'a scanned/new draft must be created with POST /invoices, never PUT /invoices/0',
+        );
         expect(controller.savedDrafts.single.status, 'draft');
         expect(controller.savedDrafts.single.items.first.needsReview, isTrue);
 
@@ -1348,6 +1353,11 @@ void main() {
         await settle(tester);
 
         expect(controller.savedDrafts, hasLength(1));
+        expect(
+          controller.savedDrafts.single.id,
+          isNull,
+          reason: 'issuing a new scan document must create it with POST /invoices, never PUT /invoices/0',
+        );
         expect(controller.savedDrafts.single.status, 'issued');
         expect(controller.savedDrafts.single.items.first.needsReview, isTrue);
         final updated = (await store.get(entryId))!;

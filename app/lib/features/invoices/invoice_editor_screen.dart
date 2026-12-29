@@ -87,6 +87,13 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
         meta: initial.meta,
       ),
     );
+    // A new scan/blank document has no server id. The Invoice model requires
+    // an int id, so the bridge above produces 0; never send that as an
+    // existing id. saveInvoice() uses POST only when draft.id == null, while
+    // an id of 0 became `PUT /invoices/0` (404) and no invoice was created.
+    if ((_draft.id ?? 0) <= 0) {
+      _draft.id = null;
+    }
     final rawDiscount = initial.discountValue;
     _discountType = initial.discountType == 'percent' ? 'percent' : 'amount';
     _numberCtrl = TextEditingController(text: initial.number);

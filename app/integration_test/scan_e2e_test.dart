@@ -801,6 +801,10 @@ void main() {
       timeout: const Duration(seconds: 30),
       label: 'invoice editor',
     );
+    // The field exists while the MaterialPageRoute push transition is still
+    // running; ModalRoute ignores pointer events until the transition settles,
+    // so wait before tapping the issue button.
+    await tester.pump(const Duration(milliseconds: 700));
     expect(
       _fieldText(tester, 'editor-customer-name'),
       kScanE2eCustomerName,
@@ -820,7 +824,10 @@ void main() {
     _note('editor prefilled from scan: customer/phone/number verified');
     pass('editor opens from review with extracted customer, phone and number');
 
-    await tester.tap(find.byKey(const Key('editor-issue-pdf')));
+    final issueButton = find.byKey(const Key('editor-issue-pdf'));
+    await tester.ensureVisible(issueButton);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(issueButton);
     await tester.pump(const Duration(milliseconds: 500));
 
     // Clean results should issue directly; if the app still asks for explicit
