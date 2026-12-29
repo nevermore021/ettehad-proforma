@@ -28,7 +28,11 @@
 ### تأیید/تست
 - PHP: `run.php` 447/447، `ai_v5_run.php` 24/24، `php -l` تمیز.
 - Flutter: تست‌های هدفمند `v4_parser_fields_test` + `v5_extraction_tiff_test`
-  33/33؛ نتایج کامل CI در `docs/RELEASE_VERIFICATION.md`.
+  33/33؛ CI `52519460156` (commit `3c9b411`): **698/698 PASS**، analyze
+  0 error؛ E2E `52519460142`: **15/15** و **34/34** mock checks با پلاگین
+  2.2.0؛ Release dry-run `52519484610`: APK
+  `a1eb6c5c…6287` / AAB `f2dfafc4…10c5`، هر دو با گواهی production. جزئیات:
+  `docs/RELEASE_VERIFICATION.md` و `RELEASE_APPROVAL_V5.md`.
 
 ### تحقق‌نیافته (صادقانه)
 - امضای مانیفست در اپ/انتشار، سیاست اجباری سرور، گیت استارتاپ، periodic/

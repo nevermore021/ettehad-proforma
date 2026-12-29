@@ -31,9 +31,11 @@ mission:
   benchmarked. They are not compatible with the shared PHP host or bundled
   in the Android app. Tesseract remains optional. Real engine accuracy and
   speed on Persian invoices are unmeasured. `docs/OCR_ENGINE_EVALUATION_V5.md`.
-- 4.1.0+6 is built/verified only after the CI and release dry-run on its final
-  commit succeed; until then the last validated artifacts remain 4.0.0+5
-  from `bbf1be6`. Production/release stay untouched.
+- 4.1.0+6 is now built and verified on commit `3c9b411`: CI `52519460156`
+  (698/698), E2E `52519460142` (15/15, 34/34) and Release dry-run
+  `52519484610` (signed APK/AAB, no publish) all succeeded. These remain
+  approval artifacts only; production/release stay untouched and explicit
+  owner approval is required before any install/tag/publication.
 
 ## 1. Hard blockers (cannot be completed from this environment)
 

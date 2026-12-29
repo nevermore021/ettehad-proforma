@@ -78,3 +78,77 @@
 - اجرای `51584014597` روی `main` (commit `a279a2d`) در لحظه نگارش: lint و analyze/tests سبز؛ job اندروید در حال ساخت بود (لینک: <https://github.com/nevermore021/ettehad-proforma/actions/runs/51584014597>).
 - Workflow انتشار (`release.yml`) پس از اصلاح، دیگر اجرا نشد؛ انتشار واقعی این نسخه با `scripts/publish-release.mjs` از محیط محلی انجام شد. اسرار CI (کلید WPCC، keystore امضا، توکن GitHub، بات تلگرام) فقط در GitHub Secrets هستند.
 - workflow اطلاع‌رسانی تلگرام (`notify.yml`) با موفقیت اجرا شد: ربات `@Trendyadminbot`، ارسال ۱ پیام، `message_id=4452` برای چت مدیر. (اجرای `51584020071` — success)
+
+---
+
+# بررسی نامزد نسخه ۴٫۱٫۰ (build 6) — V5
+
+تاریخ: ۲۰۲۶-۱۲-۲۹. این بخش **فقط نامزد انتشار روی شاخه** است؛ هیچ tag،
+GitHub Release، آپلود سایت یا استقرار production انجام نشد. پروداکشن همچنان
+دست‌نخورده است. جزئیات دامنه/شکاف‌ها: `docs/reconstruction/RELEASE_APPROVAL_V5.md`.
+
+## Commit و اجراهای CI/CD
+
+- Commit کد/بک‌اند/تست: `3c9b411` روی `feature/v4-scan-reconstruction`
+  (به‌روزرسانی‌های مستندات پس از ساخت در commit مستندات آمده‌اند).
+- **CI** — run [`52519460156`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52519460156):
+  **success**.
+  - Backend lint (PHP/Node/Python): success، همه فایل‌های PHP `No syntax errors`.
+  - Flutter analyze + tests: **698/698 PASS** (`+698: All tests passed!`)؛
+    analyze **0 error**، ۲۶ warning و ۱۹۰ info (جمع ۲۱۶ issue؛ warningهای
+    موجود قبلی در کدهای دست‌نخورده).
+  - Android release APK + AAB: success.
+- **V4 Scan E2E** — run [`52519460142`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52519460142):
+  **success**؛ **15/15 assertion groups**، **34/34 mock checks**
+  (`alternate=no`)، `plugin_version=2.2.0`، دو تاریخچه، PDF واقعی
+  **588,113 بایت** با magic `%PDF-`. Artifact
+  `v4-scan-e2e-evidence` id `18144218861` (24,676,646 بایت) در
+  `_helpers/v5-e2e`.
+- **Release dry-run** — run [`52519484610`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52519484610):
+  **success**، `DRY_RUN=true TAG=`؛ تست‌ها ۶۹۸/۶۹۸؛ artifact
+  `release-artifacts` id `18144223677` (94,903,395 بایت) در
+  `_helpers/v5-release`؛ **هیچ انتشار/تگی انجام نشد**.
+
+## مصنوعات امضاشده (تأیید محلی)
+
+| فایل | اندازه (بایت) | SHA-256 | گواهی امضا (SHA-256) |
+|---|---:|---|---|
+| `app-release.apk` | 76,124,523 | `a1eb6c5c6c2b7c8b9d9e1ea64d97e4c5618e3a03b0b1ca42444a543edf586287` | `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` |
+| `app-release.aab` | 60,329,259 | `f2dfafc49a22916e90ab1d334c1e6c3afff16a6d34279d260cf83be5e06a10c5` | `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` |
+
+- هش محاسبه‌شده محلی با `SHA256SUMS.txt` و لاگ workflow یکسان است.
+- `apksigner verify --print-certs` روی APK گواهی production را نشان می‌دهد؛
+  `keytool -printcert -jarfile` روی AAB همان گواهی را نشان می‌دهد.
+- `aapt2 dump badging`: `ir.mohsenfathiai.azin_proforma`، `versionCode=6`،
+  `versionName=4.1.0`، minSdk 30، target/compileSdk 36، `native-code:
+  arm64-v8a`، مجوزها INTERNET/ACCESS_NETWORK_STATE/REQUEST_INSTALL_PACKAGES/
+  READ_MEDIA_IMAGES.
+- پلاگین: ZIP با ۲۹ فایل، ۳۰۰,۱۰۳ بایت، SHA-256
+  `cc99c7ef3d2248b77061647aead2174eff4efe8461c3ec4f80d808163ee37bee`،
+  نسخه ۲٫۲٫۰.
+
+## تست‌های محلی/زنده
+
+- PHP: `run.php` **447/447**، `ai_v5_run.php` **24/24**.
+- Flutter هدفمند: `v4_parser_fields_test` + `v5_extraction_tiff_test`
+  **33/33**.
+- `node scripts/update-manifest-sign.mjs --self-test`: **19/19** (ابزار
+  مستقل؛ متصل به انتشار/اپ نیست).
+- Probe زنده `GET /models`: HTTP 200، auth accepted، 42 مدل، latency
+  1116 ms؛ همه ۷ مدل مجاز موجود؛ شواهد:
+  `docs/ocr/evidence/v5-connectivity/models-discovery.json`.
+- اسکن secret: ۶۷۸ فایل، ۰ یافته.
+
+## آنچه تأیید نشده (نباید به‌عنوان PASS گزارش شود)
+
+- به‌روزرسانی اجباری/امن (امضا در اپ، سیاست سرور، گیت استارتاپ، periodic/
+  resume، سرعت/زمان، گواهی APK pre-check، backup/rollback) تحویل نشد.
+- E2E پنل ادمین جدید (تست اتصال/سلامت) روی WordPress واقعی انجام نشد؛ فقط
+  تست واحد PHP و probe Node.
+- اتصال مستقیم OpenAI/Anthropic/Gemini/Qwen/DeepSeek/GLM/Ollama تست نشد
+  (کلید مستقیم/Ollama موجود نبود)؛ cache/idempotency و آداپتور Anthropic
+  بومی پیاده‌سازی نشد.
+- نصب/بنچمارک PaddleOCR/Docling/MinerU/Surya/EasyOCR انجام نشد.
+- دقت روی ۱۰۰۰ دست‌نویس واقعی، ۲۰۰ عکس واقعی و ۱۰۰ PDF واقعی چندصفحه‌ای
+  اندازه‌گیری نشد (BLOCKED)؛ دستگاه فیزیکی arm64 و تست نفوذ مستقل انجام نشد.
+- Release/AAB فقط dry-run است؛ برای نصب/انتشار به تأیید صریح مالک نیاز دارد.

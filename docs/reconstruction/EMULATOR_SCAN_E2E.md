@@ -257,29 +257,51 @@ after the checks; nothing outside the task-16 file list was left in the repo.
   transitions; they are supporting evidence, while the authoritative assertions
   are in the test log + mock request JSONL + backend API checks.
 
-## 8. Run evidence (filled after dispatch)
+## 8. Run evidence
 
-No CI run has been executed at authoring time. Record the real run here when
-the lead dispatches the workflow — do not fabricate results.
+### 8.1 Validated V4.0.0+5 baseline
 
-* Workflow run URL / ID: _(pending)_
-* Branch/ref: `feature/v4-scan-reconstruction`
-* Workflow inputs: `include_alternate_model` = _(pending)_
-* Result: _(pending)_
-* `logs/mock-sequence-check.txt`: _(pending)_
-* `logs/flutter-scan-e2e.log` key lines (`E2E_V4_SCAN`): _(pending)_
-* Artifact name: `v4-scan-e2e-evidence`
-* Failures found + follow-up fixes: _(pending)_
+* Workflow run: [`52492307307`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52492307307)
+  (push, commit `bbf1be6`, branch `feature/v4-scan-reconstruction`).
+* Result: **success** — **15/15 assertion groups** (`E2E_V4_SCAN: [1]…[15]`)
+  and **34/34 mock-sequence checks** (`alternate=no`).
+* Artifact: `v4-scan-e2e-evidence`, id `18131114902`, downloaded and extracted
+  to `_helpers/v4-e2e-final` (85 files, 38.5 MB).
+* `logs/mock-sequence-check.txt`: `mock sequence check: 34/34 passed (alternate=no)`.
+  Upstream sequence: #1 DeepSeek HTTP 500 → #2 GLM fallback HTTP 200
+  (degraded) → #3 Gemini verifier HTTP 200 (agrees) → #4 DeepSeek clean
+  primary HTTP 200; real JPEG data URI sent, vision-first with no OCR text.
+* `logs/flutter-scan-e2e.log` key lines: `[8] rescan B is clean: no fallback,
+  verifier not needed, compare card shown`; `[12] real backend persisted
+  issued invoice + uploaded PDF`; `[13] history contains 2 entries (no rescan
+  erased earlier ones)`; `[15] oldest history entry preserves fallback +
+  verification agreed metadata`.
+* Environment: local WordPress/MySQL + real plugin **2.1.0** + deterministic
+  loopback mock upstream; emulator x86_64 debug build. The workflow is
+  plumbing/UI evidence, **not model-accuracy evidence** and not production.
+* Failures found + follow-ups: earlier E2E runs exposed the editor draft id
+  bug (`PUT /invoices/0`) and verifier-count timing expectations; both were
+  fixed before `bbf1be6` and the run above passed.
+* Static analysis/compile: integration test compiled and ran in CI; the
+  earlier authoring-time "not analyzed" concern is closed for this run.
 
-### Static analysis result (local, authoring time)
+### 8.2 V5 candidate 4.1.0+6
 
-Not obtained. `dart analyze` on the two new integration-test files did not
-finish locally (still running after >20 minutes under host load) and a bounded
-`dart format --output=none` parse check was killed after 120 seconds, so both
-were skipped per the lead's instruction. This means the integration test's
-Dart types/imports have **not** been verified by the analyzer locally; the
-first compile check will be the CI job. The test uses only public app APIs and
-UI keys that were cross-checked against the landed sources (see §6), and the
-fixture/string checks passed, so remaining risk is compile/type-level only.
-If CI reports an analyzer/compile error, fix the test and push the fix — the
-scoped feature-branch push reruns the workflow.
+Push-triggered run [`52519460142`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52519460142)
+on commit `3c9b411` (extraction `payment_terms`, TIFF input, backend 2.2.0
+admin connectivity/health): **success**.
+
+* **15/15 assertion groups PASS**, **34/34 mock sequence checks PASS**
+  (`alternate=no`); `plugin_version=2.2.0`; mock host checks passed.
+* Artifact `v4-scan-e2e-evidence`, id `18144218861` (24,676,646 bytes),
+  downloaded/extracted to `_helpers/v5-e2e`.
+* Upstream sequence: #1 DeepSeek HTTP 500 → #2 GLM fallback 200 (degraded) →
+  #3 Gemini verifier 200 (agrees) → #4 DeepSeek clean primary 200. Vision
+  request JPEG 74,637 bytes; system prompt 5,660 chars (now includes
+  `payment_terms`).
+* Real invoice + PDF persisted; uploaded/downloaded PDF **588,113 bytes** with
+  `%PDF-` magic; 2 history entries (fallback/verifier and clean scan).
+* Failures: none in this run. Note this is still plumbing/UI evidence with a
+  mocked upstream and emulator x86_64 debug build — not real-model accuracy,
+  not a physical arm64 device and not production.
+* Details and signed artifact hashes: `RELEASE_APPROVAL_V5.md`.

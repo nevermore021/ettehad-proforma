@@ -45,12 +45,21 @@
   `docs/reconstruction/REMAINING_ERRORS_AND_BLOCKERS.md`.
 - شواهد probe زنده: `docs/ocr/evidence/v5-connectivity/models-discovery.json`.
 - نتایج CI/امضا/هش/قرارداد و E2E این نسخه پس از تکمیل پایپ‌لاین در
-  `docs/RELEASE_VERIFICATION.md` و `docs/reconstruction/RELEASE_APPROVAL_V4.md`
+  `docs/RELEASE_VERIFICATION.md` و `docs/reconstruction/RELEASE_APPROVAL_V5.md`
   ثبت می‌شود.
+  - CI `52519460156` روی `3c9b411`: **success**، Flutter **698/698**، analyze
+    0 error، backend lint و Android build سبز.
+  - E2E `52519460142`: **success**، 15/15 assertion groups، 34/34 mock
+    checks، plugin 2.2.0.
+  - Release dry-run `52519484610`: **success** (بدون انتشار/تگ)؛ APK 76,124,523
+    بایت SHA-256 `a1eb6c5c6c2b7c8b9d9e1ea64d97e4c5618e3a03b0b1ca42444a543edf586287`؛
+    AAB 60,329,259 بایت SHA-256
+    `f2dfafc49a22916e90ab1d334c1e6c3afff16a6d34279d260cf83be5e06a10c5`؛
+    هر دو با گواهی production. بستهٔ تحویل:
+    `D:\myproject\azin-deliverables\v4.1.0-rc`.
 
 ## محدودیت‌های شناخته‌شده
 
 - دقت استخراج روی دادهٔ واقعی/دست‌نویس همچنان اندازه‌گیری نشده (BLOCKED).
 - تست ادمین جدید روی WordPress واقعی/مرورگر انجام نشده؛ فقط تست واحد PHP.
 - 4.1.0+6 فقط پس از موفقیت CI/ساخت/امضای همان commit «تأییدشده» تلقی می‌شود.
-
