@@ -4,6 +4,49 @@
 
 این گزارش فقط نتایج **اجرا‌شده** را ثبت می‌کند. موارد اجرانشده در انتهای سند با صراحت آمده‌اند.
 
+## به‌روزرسانی V4٫۰٫۰ (۲۹ دسامبر ۲۰۲۶ / شاخهٔ `feature/v4-scan-reconstruction` — Release Candidate، هنوز منتشر/مستقر نشده)
+
+این بخش نتایج واقعی بازسازی V4 را ثبت می‌کند. پروداکشن و نسخهٔ منتشرشدهٔ ۳٫۰٫۰
+تغییر نکردند. مستندات تفصیلی:
+[`reconstruction/ARCHITECTURE_V4.md`](reconstruction/ARCHITECTURE_V4.md)،
+[`reconstruction/GATEWAY_IMPLEMENTATION.md`](reconstruction/GATEWAY_IMPLEMENTATION.md)،
+[`reconstruction/LIVE_PROBE_REPORT.md`](reconstruction/LIVE_PROBE_REPORT.md)،
+[`reconstruction/PDF_50_SCENARIOS.md`](reconstruction/PDF_50_SCENARIOS.md)،
+[`reconstruction/DATASET_AND_SAMPLES_AUDIT.md`](reconstruction/DATASET_AND_SAMPLES_AUDIT.md).
+
+| مجموعه | تعداد | نتیجه | نحوهٔ اجرا / مدرک |
+|---|---:|---|---|
+| PHP unit suite (شامل ۶۲ assert جدید V4) | ۴۴۷ | **۴۴۷ PASS / ۰ FAIL** | PHP 8.3، `scripts/php-unit/run.php`، پس از نهایی‌شدن نسخهٔ افزونه ۲٫۱٫۰؛ `reconstruction/evidence/local_php_unit_run.log` |
+| Flutter full suite در CI | ۶۹۵ | **۶۹۵/۶۹۵ PASS** | GitHub Actions CI run `52480482742` روی commit `034a3f0`؛ گزارش `flutter test`: `+695: All tests passed!`؛ analyze: ۲۱۵ info/warning، ۰ error |
+| Local — scan core/parser/history/PDF import | ۹۳ | **۹۳/۹۳ PASS** | `flutter test --concurrency=2 test/v4_parser_fields_test.dart test/v4_history_test.dart test/v4_scan_core_test.dart test/v4_pdf_import_test.dart`؛ `evidence/local_v4_core_tests.log` |
+| Local — scan/review/history UI | ۳۸ | **۳۸/۳۸ PASS** | `test/v4_scan_ui_test.dart test/v4_history_ui_test.dart`؛ شامل گیت تأیید صدور، ویرایش ردیف، bbox، rescan/compare، تاریخچه و RTL؛ `evidence/local_v4_ui_tests.log` |
+| Local — PDF generation scenarios | ۶۴ | **۶۴/۶۴ PASS** | ۵۳ سناریوی PDF + ۱۱ تست کمکی/قطعیت/ذخیره/گارد opt-in؛ `evidence/local_v4_pdf_tests.log` |
+| PHP lint / Backend lint CI | همهٔ فایل‌ها | **PASS** | job `Backend lint` در CI run `52480482742` |
+| Benchmark واقعی OpenCode Go | ۱۰ مدل vision تلاش، ۷ امتیاز | نتایج کامل ثبت شد؛ ۳ خطای provider | `docs/ocr/evidence/v4-benchmark/REPORT.md` و `docs/ocr/V4_MODEL_COMPARISON.md` (تصاویر مصنوعی، prompt بنچمارک) |
+| Live probe واقعی با prompt/schema تولیدی | ۵ اجرا / ۹ تلاش upstream (۷×HTTP 200، ۲×HTTP 400 پیش از رفع باگ) | DeepSeek 4/4 ردیف درست در دو سند؛ Gemini مستقیم ۴۲/۴۲ فیلد در سند تمیز؛ verifier اختلاف‌ها را پرچم کرد | `reconstruction/LIVE_PROBE_REPORT.md` و `docs/ocr/evidence/v4-live-gateway/` (کلید/نشست در فایل‌ها نیست) |
+| Emulator V4 scan E2E | در انتظار تکمیل workflow | mock upstream برای پاسخ مدل؛ gateway/DB/UI واقعی | `reconstruction/EMULATOR_SCAN_E2E.md` و artifact `v4-scan-e2e-evidence` (نتیجهٔ اجرا پس از تکمیل ثبت می‌شود) |
+| Release dry-run امضاشده | در انتظار تکمیل workflow | APK/AAB + گواهی + SHA-256؛ **هیچ انتشار/تگ/سایت** | workflow run `52480372464` (نتیجه و هش‌ها در `RELEASE_APPROVAL_V4.md`) |
+| ۱۰۰۰ نمونه دست‌نویس واقعی | ۰ از ۱۰۰۰ | **BLOCKED** | نمونهٔ مالک/ZIP یافت نشد؛ `reconstruction/HANDWRITTEN_1000_REPORT.md` |
+| ۲۰۰ تصویر واقعی با شرایط نوری مختلف | ۰ | **اجرا نشد** | فقط تصاویر مصنوعی/تخریبی آزمایش شدند |
+| ۱۰۰ PDF چندصفحه‌ای واقعی ورودی | ۰ نمونهٔ واقعی | **اجرا نشد** | PDFهای تولیدی/آزمایشی و ورودی‌های ساختگی تست شدند |
+| دستگاه واقعی arm64 / تست نفوذ مستقل جدید | ۰ | **اجرا نشد** | امولاتور CI و تحلیل/تست‌های ماشینی جای آن را نمی‌گیرند |
+
+**موارد شکست‌خوردهٔ واقعی که در مسیر رفع شدند (پنهان نمی‌شوند):**
+- ممیزی V3: ۷ باگ Flutter (شامل ذخیرهٔ دوبارهٔ آفلاین High)، باگ‌های backend/updater، و ۲ شکاف باز (F-08 گزارش ورود، F-09 صف آفلاین ردشده) — `docs/final-audit/workstreams/`.
+- Live probe: Gemini verifier با HTTP 400 مواجه شد (payload نامتناسب: `temperature`/`thinking`)؛ model-aware payload اصلاح شد و Gemini direct/verifier با HTTP 200 تأیید شد. همچنین دو خطای header توسط DeepSeek (شمارهٔ فاکتور/تلفن) در ابتدا پرچم نمی‌شد؛ مقایسهٔ فیلدهای هویتی و RTL invoice-number اضافه شد.
+- PDF: کرش یادداشت چندخطی و آدرس چندخطی خریدار (High)، برچسب ارز IRR و دقت برچسب مالیات (Low) کشف و اصلاح شد. ۱۲ شکست اولیهٔ تست PDF ناشی از ترتیب استخراج RTL/LTR و فرض‌های تست بود؛ با رندر واقعی PDF بررسی و تست‌ها تصحیح شدند؛ محدودیت bidi عبارات ترکیبی خاص ثبت شد.
+- تست‌های نسخهٔ ممیزی که `۳.۰.۰` را hardcode می‌کردند پس از ارتقای نسخه به ۴٫۰٫۰ در CI شکستند؛ به `kAppVersion` وابسته شدند و CI نهایی سبز شد.
+
+**Blockers و محدودیت‌های اصلی:** ۱۰۰۰ نمونه دست‌نویس واقعی (BLOCKED)، نبود
+نمونه‌های واقعی برای ۲۰۰ عکس/۱۰۰ PDF، عدم استقرار backend 2.1.0 روی staging/production
+و تأیید مالک هنوز گرفته نشده، امضای manifest آپدیت و PDF عمومی از ریسک‌های باز
+ممیزی هستند. فهرست کامل: `reconstruction/REMAINING_ERRORS_AND_BLOCKERS.md`.
+
+بخش‌های تاریخی زیر مربوط به نسخه‌های ۱٫۰٫۰/۲٫۰٫۰ هستند و برای V4 بازنویسی
+نشده‌اند؛ اعداد V4 در جدول بالا و مستندات reconstruction ملاک است.
+
+---
+
 ## ۱. خلاصه اجرا
 
 | مجموعه | تعداد | نتیجه | نحوه اجرا |

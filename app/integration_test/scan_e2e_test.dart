@@ -699,6 +699,7 @@ void main() {
       timeout: const Duration(seconds: 120),
     );
     final usedB = _textOfKey(tester, 'scan-model-used');
+    var lastUsed = usedB;
     expect(usedB, contains(kScanE2ePrimaryModel));
     expect(find.byKey(const Key('scan-fallback-badge')), findsNothing);
     expect(find.textContaining('بررسی مجدد لازم نبود'), findsWidgets);
@@ -773,6 +774,7 @@ void main() {
         timeout: const Duration(seconds: 120),
       );
       final usedC = _textOfKey(tester, 'scan-model-used');
+      lastUsed = usedC;
       expect(usedC, contains(_alternateModel));
       expect(find.byKey(const Key('scan-fallback-badge')), findsNothing);
       expect(find.textContaining('تأییدشده توسط مدل بازبین'), findsWidgets);
@@ -785,8 +787,11 @@ void main() {
     // 7) Open the real invoice editor from the (clean) review and issue the
     //    invoice: save -> PDF -> upload -> preview.
     // -----------------------------------------------------------------------
+    // Use the value captured on the settled review rather than re-reading a
+    // lazily built ListView child (it may be out of the viewport/cache after
+    // the alternate-model rerun scrolled the review).
     expect(
-      _textOfKey(tester, 'scan-model-used'),
+      lastUsed,
       contains(_runAlternateModel ? _alternateModel : kScanE2ePrimaryModel),
     );
     await tester.tap(find.byKey(const Key('scan-open-editor')));

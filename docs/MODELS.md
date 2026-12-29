@@ -17,6 +17,64 @@ The machine-readable manifest is [`assets/models/models.json`](../assets/models/
 
 ---
 
+## V4 update — server-side remote vision gateway (app 4.0.0 / plugin 2.1.0, 2026-12-29)
+
+On-device Tesseract/Gemma remain **optional offline fallbacks**. In V4 the
+primary scan engine is the server-side multi-model vision gateway configured
+through OpenCode Go; no local OCR model is required when remote AI is enabled.
+Full architecture: [`reconstruction/ARCHITECTURE_V4.md`](reconstruction/ARCHITECTURE_V4.md);
+live probe: [`reconstruction/LIVE_PROBE_REPORT.md`](reconstruction/LIVE_PROBE_REPORT.md);
+model benchmark: [`ocr/V4_MODEL_COMPARISON.md`](ocr/V4_MODEL_COMPARISON.md).
+
+### V4 remote model routing (defaults for OpenCode hosts)
+
+| Role | Model | Measured synthetic evidence | Notes |
+|---|---|---|---|
+| Primary | `deepseek-v4.1-flash` | 92.00% invoice, 97.33% price list (94.67% mean); 6.1 s mean; 0 ungrounded on invoice | Live production-prompt probe: all 4 clean rows/totals exact, but misread invoice number + one phone digit; verifier caught both. Kept as primary. |
+| Fallback 1 | `glm-5.4` | 76.50% invoice, 89.67% price list (83.09% mean); 9.6 s mean; 2 ungrounded money fields on invoice | Fast fallback only; **not** a verifier. On fallback success the Gemini verifier runs. |
+| Fallback 2 / Verifier | `gemini-4-argon` | 100.00% invoice on the clean synthetic image, 4/4 rows, 0 ungrounded; 32.4 s; $0.079 list/call | Strongest read; expensive/slow, so used as fallback/escalation and only as verifier when a result is suspicious/forced/fallback or by user selection. Live production-prompt probe: 42/42 fields on clean invoice. |
+| Optional picker | `glm-5.3-flash`, `kimi-k3.2-flash`, `qwen3.8-max`, `minimax-m3` | See benchmark | Benchmarked vision models, selectable per scan; not defaults (latency/hallucination caveats). |
+| Excluded from image engine | `deepseek-v4-pro`, `glm-5.3`, `glm-5.3-fast` | text-only metadata / previous HTTP 400 image probes | Never used for image extraction; could only assist text-side checks in future. |
+| Unavailable here | `gpt-6-luna`, `grok-4.7` (403 region), `claude-haiku-5-5` (503 endpoint) | no model output | Vision quality unmeasured; excluded from defaults. |
+
+Benchmark prompt caveat: the V4 benchmark used the V3 **benchmark** prompt on two
+synthetic images, not the production Azin prompt. It is a relative model
+comparison, not real-handwriting accuracy. The live gateway probe used the real
+production prompt/schema and real gateway; it tested two synthetic documents
+(clean + degraded) and found/fixed two integration defects (model-specific
+`temperature`/`thinking` support; missing header comparison). **No real
+handwritten invoice accuracy is claimed** — the 1000-sample benchmark is
+BLOCKED (`reconstruction/HANDWRITTEN_1000_REPORT.md`).
+
+### V4 settings
+
+Admin → AI settings: `remote_ai_fallback_models` (`glm-5.4,gemini-4-argon`),
+`remote_ai_verifier_model` (`gemini-4-argon`), `remote_ai_available_models`
+(the seven usable benchmarked vision models), `remote_ai_verify_threshold`
+(`0.85`), `remote_ai_max_attempts` (`4`) in addition to base URL/key/model/
+session/max tokens/thinking. OpenCode defaults apply only to OpenCode hosts;
+explicit stored values (including empty) win. The API key/session stay
+server-side; `/app/config` exposes only enabled/provider/model/roles/limits.
+
+Gateway behaviour: candidates ordered requested/primary → primary if different →
+fallbacks; failover on network/timeout/non-2xx/empty/invalid JSON/truncation;
+one same-model length retry with larger token budget; ~120 s total budget;
+20 requests/hour/user (one hit per extraction request, even with multiple
+upstream calls); optional verifier with critical-field comparison; verifier
+never overwrites primary values; disagreement/unavailable verifier flags all
+rows for review. `temperature` omitted for Gemini/Kimi/Claude; `thinking` only
+for GLM/DeepSeek; all other models use provider defaults.
+
+The on-device sections below remain valid for offline/no-remote mode and are
+unchanged except that the vision JPEG preparation bound was raised to 2048 px
+(quality 88, colour) for better small-digit/handwriting detail; the untouched
+original is preserved for review/history. No local OCR is run on the remote
+path. Advanced local preprocessing (document bounds/perspective/table-line
+detection/deskew/shadow removal) is not implemented; see
+`reconstruction/REMAINING_ERRORS_AND_BLOCKERS.md`.
+
+---
+
 ## 1. Model files
 
 ### 1.1 Tesseract OCR (`tessdata_best`, Apache-2.0)
