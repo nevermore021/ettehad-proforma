@@ -75,6 +75,11 @@ can only enforce the build-time policy until it first reaches the server, and
 APK cert pre-check, backup/rollback, mandatory E2E, signing secret and WP-admin
 policy editing remain open. Evidence will be recorded in `RELEASE_APPROVAL_V8.md`.
 
+V8 (4.4.0+9, commit `e72843e`) CI `52538703579` (721/721), E2E `52538703485`
+(15/15, 34/34) and Release dry-run `52538708534` all succeeded. Bundled signed
+bootstrap policy and release fail-closed error screen are implemented; all
+other open items remain. Evidence: `RELEASE_APPROVAL_V8.md`.
+
 ## 0.1 V5 iteration (4.1.0+6 / plugin 2.2.0) — historical, superseded by V6
 
 This iteration adds `payment_terms`, client-side TIFF file input, live
