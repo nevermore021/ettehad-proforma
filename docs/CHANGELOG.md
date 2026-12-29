@@ -2,6 +2,41 @@
 
 پروژه از [Semantic Versioning](https://semver.org/lang/fa/) پیروی می‌کند.
 
+## [4.1.0] — 2026-12-29 (build 6، `versionCode=6`، Release Candidate — هنوز منتشر/مستقر نشده)
+
+گام استخراج/AI روی پایهٔ 4.0.0+5؛ **به‌روزرسانی اجباری/امن کامل نشد**. گزارش:
+[`RELEASE_NOTES_4.1.0.md`](RELEASE_NOTES_4.1.0.md)،
+[`AI_CONNECTIVITY_V5.md`](AI_CONNECTIVITY_V5.md)،
+[`OCR_ENGINE_EVALUATION_V5.md`](OCR_ENGINE_EVALUATION_V5.md)،
+[`update/MANDATORY_UPDATE_V5_STATUS.md`](update/MANDATORY_UPDATE_V5_STATUS.md).
+
+### افزوده شد
+- `payment_terms` در prompt/schema/normalize سرور و ExtractionResult/کلاینت/
+  draft metadata؛ نمایش کارت شرایط پرداخت در بازبینی.
+- ورودی فایل تصویر (JPG/JPEG/PNG/WEBP/TIF/TIFF) و تبدیل TIFF به JPEG برای
+  گیت‌وی vision؛ برچسب منبع «فایل تصویر».
+- پلاگین 2.2.0: تست اتصال/کشف مدل ادمین با `GET /models` (nonce و
+  manage_options، بدون نمایش کلید) و خلاصهٔ sanitized ذخیره‌شده؛
+  `Azin_AI::models_endpoint/summarize_models_discovery/discover_models`.
+- سلامت تجمعی per-model (`Azin_AI::record_health/health_summary`) از
+  `gateway.attempts` و جدول سلامت در پنل؛ بدون کلید/پرامپت/تصویر.
+- ابزار مستقل امضای Ed25519 (`scripts/update-manifest-sign.mjs`، self-test
+  19/19) و قرارداد + سند وضعیت به‌روزرسانی اجباری (فقط groundwork).
+- گزارش ارزیابی موتورهای OCR از snapshot گیت‌هاب/PyPI و شواهد probe زنده
+  (`docs/ocr/evidence/v5-connectivity/`).
+
+### تأیید/تست
+- PHP: `run.php` 447/447، `ai_v5_run.php` 24/24، `php -l` تمیز.
+- Flutter: تست‌های هدفمند `v4_parser_fields_test` + `v5_extraction_tiff_test`
+  33/33؛ نتایج کامل CI در `docs/RELEASE_VERIFICATION.md`.
+
+### تحقق‌نیافته (صادقانه)
+- امضای مانیفست در اپ/انتشار، سیاست اجباری سرور، گیت استارتاپ، periodic/
+  resume، سرعت/زمان، پیش‌بررسی گواهی APK، پشتیبان/بازیابی و rollback.
+- cache/idempotency، آداپتور بومی Anthropic، تست مستقیم ارائه‌دهنده‌های
+  بدون کلید/کلید کاربر.
+- نصب/بنچمارک PaddleOCR/Docling/MinerU/Surya/EasyOCR و دقت روی داده واقعی.
+
 ## [4.0.0] — 2026-12-29 (build 5، `versionCode=5`، Release Candidate — هنوز منتشر/مستقر نشده)
 
 نسخهٔ بعدی روی شاخهٔ مستقل `feature/v4-scan-reconstruction` ساخته و تست شد؛

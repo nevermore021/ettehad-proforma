@@ -1,8 +1,39 @@
-# Azin Proforma v4 — remaining errors, gaps and blockers
+# Azin Proforma v4/v5 — remaining errors, gaps and blockers
 
 Status: working register for the reconstruction branch. Final acceptance and
 exact evidence links are in `RELEASE_APPROVAL_V4.md`. Nothing in this file is
 waived silently; a blocker is not a pass.
+
+## 0. V5 iteration (4.1.0+6 / plugin 2.2.0) — open items, 2026-12-29
+
+This iteration adds `payment_terms`, client-side TIFF file input, live
+model-discovery evidence, and admin-only connectivity test/model discovery +
+aggregate health code in the plugin. It does **not** complete the mandatory-update
+mission:
+
+- Signed update manifest is implemented only as a standalone signer/contract
+  (`scripts/update-manifest-sign.mjs`, 19/19 self-test) and is **not wired**
+  into publish/CI or verified by the app.
+- No startup-before-MainShell mandatory gate, server-side force policy,
+  periodic/resume check, speed/time display, APK cert pre-check, data
+  backup/restore or rollback. The attempted prototype broke 13 existing
+  updater tests and was removed from the branch (archived externally under
+  `_helpers/v5-update-wip`). `docs/update/MANDATORY_UPDATE_V5_STATUS.md`.
+- AI: OpenCode `/models` live discovery passed (HTTP 200, 42 models, 1.1 s;
+  2026-12-29T12:17Z); no direct-provider keys/Ollama were available, so
+  direct OpenAI/Anthropic/Gemini/Qwen/DeepSeek/GLM connectivity was not
+  tested. No request cache/idempotency, no native Anthropic adapter, and the
+  new admin connect/health UI is unit-tested but not deployed/E2E-tested.
+  Only the plugin settings admin can enter the key; per-user keys are not
+  implemented. `docs/AI_CONNECTIVITY_V5.md`.
+- OCR engines: PaddleOCR/Docling/MinerU/Surya/EasyOCR were evaluated from
+  GitHub/PyPI metadata only (snapshot 2026-12-29T10:08Z); none installed or
+  benchmarked. They are not compatible with the shared PHP host or bundled
+  in the Android app. Tesseract remains optional. Real engine accuracy and
+  speed on Persian invoices are unmeasured. `docs/OCR_ENGINE_EVALUATION_V5.md`.
+- 4.1.0+6 is built/verified only after the CI and release dry-run on its final
+  commit succeed; until then the last validated artifacts remain 4.0.0+5
+  from `bbf1be6`. Production/release stay untouched.
 
 ## 1. Hard blockers (cannot be completed from this environment)
 
@@ -31,7 +62,8 @@ Consequences:
 Production `mohsenfathiai.ir`, its plugin 2.0.0 settings/DB, the v3.0.0 release
 and its assets were not modified. A new backend ZIP, APK and AAB are built on
 the branch for approval; installing/deploying or publishing is an explicit
-owner decision. Until the new plugin (2.1.0) is installed, the v4 app can only
+  owner decision. Until the new plugin (2.1.0 for the V4 artifacts / 2.2.0 for
+  the V5 iteration) is installed, the v4 app can only
 fall back to v3-compatible single-model extraction; it must not be described
 as having the multi-model gateway in production.
 
@@ -151,4 +183,3 @@ based on measured synthetic performance; real handwriting remains unmeasured.
    device in addition to the emulator.
 4. Re-run the 15-20+ minute quiet full suites and record final counts from the
    exact release commit (not from a dirty/contended tree).
-

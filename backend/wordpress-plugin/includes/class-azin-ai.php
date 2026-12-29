@@ -60,7 +60,7 @@ class Azin_AI {
 	 * @return string
 	 */
 	protected static function system_prompt() {
-		$schema = '{"seller_name": string|null, "seller_phone": string|null, "seller_address": string|null, "customer_name": string|null, "customer_phone": string|null, "customer_address": string|null, "brand": string|null, "invoice_number": string|null, "date": string|null, "currency": "IRT"|"IRR"|null, "items": [{"raw_name": string|null, "description": string, "product_code": string|null, "brand": string|null, "size": string|null, "spec": string|null, "quantity": number, "unit": string, "unit_price": number|null, "total": number|null, "discount": number|null, "tax": number|null, "confidence": number|null, "needs_review": boolean, "bbox": {"x": number, "y": number, "w": number, "h": number}|null}], "subtotal": number|null, "discount": number|null, "discount_type": "amount"|"percent"|null, "shipping": number|null, "tax_percent": number|null, "total": number|null, "payable": number|null, "valid_until": string|null, "notes": string|null, "warnings": [string], "confidence": number}';
+		$schema = '{"seller_name": string|null, "seller_phone": string|null, "seller_address": string|null, "customer_name": string|null, "customer_phone": string|null, "customer_address": string|null, "brand": string|null, "invoice_number": string|null, "date": string|null, "currency": "IRT"|"IRR"|null, "items": [{"raw_name": string|null, "description": string, "product_code": string|null, "brand": string|null, "size": string|null, "spec": string|null, "quantity": number, "unit": string, "unit_price": number|null, "total": number|null, "discount": number|null, "tax": number|null, "confidence": number|null, "needs_review": boolean, "bbox": {"x": number, "y": number, "w": number, "h": number}|null}], "subtotal": number|null, "discount": number|null, "discount_type": "amount"|"percent"|null, "shipping": number|null, "tax_percent": number|null, "total": number|null, "payable": number|null, "valid_until": string|null, "payment_terms": string|null, "notes": string|null, "warnings": [string], "confidence": number}';
 
 		return implode(
 			"\n",
@@ -87,6 +87,7 @@ class Azin_AI {
 				'- discount is a number or null. When discount_type is "percent", discount MUST be the percentage value itself (e.g. 5 for ۵٪), NOT the computed Toman amount. When discount_type is "amount", discount is the fixed Toman amount. Never mix the two; if the type cannot be determined, set discount and discount_type to null and mark all items needs_review=true. total is the final payable total (مبلغ قابل پرداخت) if stated or null; payable is the same value when explicitly printed.',
 				'- If two printed rows are identical, return both rows exactly as printed; never merge, drop or invent rows.',
 				'- subtotal is the sum of rows before discount/tax if stated; tax_percent is the VAT percentage (e.g. 10), not the tax amount.',
+				'- payment_terms is the printed payment condition (e.g. نقدی، ۳۰ روزه، ۵۰٪ پیش‌پرداخت) exactly as written; null when not printed. Never infer payment terms from the invoice type.',
 				'- List any uncertainty or unreadable row in warnings as short Persian sentences.',
 				'- confidence is a number between 0 and 1 expressing overall extraction confidence.',
 				'- If the image/text is unreadable or contains no invoice data, return the schema with nulls, an empty items array and a low confidence.',
@@ -353,6 +354,7 @@ class Azin_AI {
 			'total'            => self::nullable_money( isset( $data['total'] ) ? $data['total'] : null ),
 			'payable'          => self::nullable_money( isset( $data['payable'] ) ? $data['payable'] : null ),
 			'valid_until'      => self::nullable_text( isset( $data['valid_until'] ) ? $data['valid_until'] : null ),
+			'payment_terms'    => self::nullable_text( isset( $data['payment_terms'] ) ? $data['payment_terms'] : null, true ),
 			'notes'            => self::nullable_text( isset( $data['notes'] ) ? $data['notes'] : null, true ),
 			'warnings'         => $warnings,
 			'confidence'       => $confidence,
@@ -1862,6 +1864,18 @@ class Azin_AI {
 		}
 		$params = Azin_Util::json_params( $request );
 		$result = self::gateway_extract( $params );
+		// Persist aggregate health from the per-attempt telemetry that is
+		// already returned to the client (no keys, prompts or image data).
+		if ( ! empty( $result['ok'] ) ) {
+			self::record_health( isset( $result['payload']['gateway']['attempts'] ) ? $result['payload']['gateway']['attempts'] : array() );
+		} else {
+			$extra_attempts = isset( $result['extra']['gateway']['attempts'] ) && is_array( $result['extra']['gateway']['attempts'] )
+				? $result['extra']['gateway']['attempts']
+				: array();
+			if ( ! empty( $extra_attempts ) ) {
+				self::record_health( $extra_attempts );
+			}
+		}
 		if ( ! empty( $result['ok'] ) ) {
 			return new WP_REST_Response( $result['payload'], 200 );
 		}
@@ -1871,6 +1885,326 @@ class Azin_AI {
 			isset( $result['message'] ) ? (string) $result['message'] : 'سرویس هوش مصنوعی پاسخ نامعتبری برگرداند.',
 			isset( $result['http_status'] ) ? (int) $result['http_status'] : 502,
 			$extra
+		);
+	}
+
+	/* ---------------------------------------------------------------------
+	 * Admin diagnostics: model discovery + aggregate health (V5)
+	 * ------------------------------------------------------------------ */
+
+	const HEALTH_OPTION = 'azin_ai_health';
+	const HEALTH_MAX_MODELS = 30;
+
+	/**
+	 * Build the `/models` URL from the configured chat base URL.
+	 *
+	 * Supports a base (`.../v1`), a full chat endpoint, or an explicit
+	 * `/models` URL. Never includes credentials.
+	 *
+	 * @param string $url Configured remote AI URL.
+	 * @return string
+	 */
+	public static function models_endpoint( $url ) {
+		$url = rtrim( trim( (string) $url ), '/' );
+		if ( '' === $url ) {
+			return '';
+		}
+		if ( preg_match( '#/models$#i', $url ) ) {
+			return $url;
+		}
+		$url = (string) preg_replace( '#/chat/completions$#i', '', $url );
+		return rtrim( $url, '/' ) . '/models';
+	}
+
+	/**
+	 * Summarize a `/models` response without exposing auth/headers.
+	 *
+	 * @param int    $status     HTTP status (0 = transport failure).
+	 * @param int    $latency_ms Measured round-trip.
+	 * @param string $body       Raw response body.
+	 * @param array  $settings   Plugin settings.
+	 * @return array<string, mixed>
+	 */
+	public static function summarize_models_discovery( $status, $latency_ms, $body, $settings ) {
+		$status     = (int) $status;
+		$latency_ms = max( 0, (int) $latency_ms );
+		$decoded    = json_decode( (string) $body, true );
+		$data       = is_array( $decoded ) && isset( $decoded['data'] ) && is_array( $decoded['data'] ) ? $decoded['data'] : array();
+		$models     = array();
+		foreach ( $data as $entry ) {
+			if ( ! is_array( $entry ) || empty( $entry['id'] ) || ! is_scalar( $entry['id'] ) ) {
+				continue;
+			}
+			$id = Azin_Util::str_cut( sanitize_text_field( (string) $entry['id'] ), 120 );
+			if ( '' === $id || isset( $models[ $id ] ) ) {
+				continue;
+			}
+			$modalities = array();
+			if ( isset( $entry['architecture']['input_modalities'] ) && is_array( $entry['architecture']['input_modalities'] ) ) {
+				$modalities = array_values( array_filter( array_map( 'sanitize_key', $entry['architecture']['input_modalities'] ) ) );
+			} elseif ( isset( $entry['input_modalities'] ) && is_array( $entry['input_modalities'] ) ) {
+				$modalities = array_values( array_filter( array_map( 'sanitize_key', $entry['input_modalities'] ) ) );
+			}
+			$models[ $id ] = array(
+				'id'         => $id,
+				'modalities' => array_values( array_slice( $modalities, 0, 8 ) ),
+			);
+		}
+		ksort( $models );
+		$ids = array_keys( $models );
+
+		$configured = array();
+		foreach ( Azin_Config::remote_ai_models_public( $settings ) as $model ) {
+			if ( ! empty( $model['id'] ) ) {
+				$configured[ $model['id'] ] = array(
+					'role'      => isset( $model['role'] ) ? (string) $model['role'] : '',
+					'available' => in_array( $model['id'], $ids, true ),
+				);
+			}
+		}
+		$expected = array_values( Azin_Config::OPENCODE_AVAILABLE_MODELS );
+		$missing_expected = array_values( array_diff( $expected, $ids ) );
+
+		if ( 0 === $status ) {
+			$auth  = 'unreachable';
+			$error = 'network_or_timeout';
+		} elseif ( $status >= 200 && $status < 300 ) {
+			$auth  = 'accepted';
+			$error = null;
+		} elseif ( 401 === $status || 403 === $status ) {
+			$auth  = 'rejected';
+			$error = 'http_' . $status;
+		} else {
+			$auth  = 'unknown';
+			$error = 'http_' . $status;
+		}
+
+		return array(
+			'provider'            => Azin_Config::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible',
+			'endpoint'            => '/models',
+			'http_status'         => $status,
+			'auth'                => $auth,
+			'error'               => $error,
+			'latency_ms'          => $latency_ms,
+			'models_count'        => count( $ids ),
+			'vision_models_count' => count(
+				array_filter(
+					$models,
+					static function ( $model ) {
+						return in_array( 'image', $model['modalities'], true );
+					}
+				)
+			),
+			'configured'          => $configured,
+			'configured_missing'  => array_values(
+				array_keys(
+					array_filter(
+						$configured,
+						static function ( $model ) {
+							return empty( $model['available'] );
+						}
+					)
+				)
+			),
+			'expected_missing'    => $missing_expected,
+			'models'              => array_values( $models ),
+			'checked_at'          => gmdate( 'c' ),
+			'key_exposed'         => false,
+		);
+	}
+
+	/**
+	 * Live discovery for the admin panel (GET /models). Read-only; no
+	 * completions are requested and no tokens are billed.
+	 *
+	 * @param array<string, mixed>|null $settings Optional settings.
+	 * @return array<string, mixed>
+	 */
+	public static function discover_models( $settings = null ) {
+		if ( null === $settings ) {
+			$settings = Azin_Config::get_settings();
+		}
+		if ( ! Azin_Config::remote_ai_configured( $settings ) ) {
+			return array(
+				'provider'            => 'unconfigured',
+				'endpoint'            => '/models',
+				'http_status'         => 0,
+				'auth'                => 'unconfigured',
+				'error'               => 'not_configured',
+				'latency_ms'          => 0,
+				'models_count'        => 0,
+				'vision_models_count' => 0,
+				'configured'          => array(),
+				'configured_missing'  => array(),
+				'expected_missing'    => array(),
+				'models'              => array(),
+				'checked_at'          => gmdate( 'c' ),
+				'key_exposed'         => false,
+			);
+		}
+		$endpoint = self::models_endpoint( (string) $settings['remote_ai_url'] );
+		if ( ! function_exists( 'wp_remote_get' ) ) {
+			return array(
+				'provider'            => Azin_Config::remote_ai_is_opencode( $settings ) ? 'opencode_go' : 'openai_compatible',
+				'endpoint'            => '/models',
+				'http_status'         => 0,
+				'auth'                => 'unreachable',
+				'error'               => 'wp_http_unavailable',
+				'latency_ms'          => 0,
+				'models_count'        => 0,
+				'vision_models_count' => 0,
+				'configured'          => array(),
+				'configured_missing'  => array(),
+				'expected_missing'    => array(),
+				'models'              => array(),
+				'checked_at'          => gmdate( 'c' ),
+				'key_exposed'         => false,
+			);
+		}
+		$started  = microtime( true );
+		$response = wp_remote_get(
+			$endpoint,
+			array(
+				'timeout'     => 20,
+				'redirection' => 0,
+				'sslverify'   => true,
+				'headers'     => array(
+					'Authorization' => 'Bearer ' . (string) $settings['remote_ai_key'],
+					'Accept'        => 'application/json',
+					'User-Agent'    => 'azin-proforma/4.1-admin-discovery',
+				),
+			)
+		);
+		$latency = (int) round( ( microtime( true ) - $started ) * 1000 );
+		if ( is_wp_error( $response ) ) {
+			return self::summarize_models_discovery( 0, $latency, '', $settings );
+		}
+		$status = function_exists( 'wp_remote_retrieve_response_code' )
+			? (int) wp_remote_retrieve_response_code( $response )
+			: (int) ( $response['response']['code'] ?? 0 );
+		$body   = function_exists( 'wp_remote_retrieve_body' )
+			? (string) wp_remote_retrieve_body( $response )
+			: (string) ( $response['body'] ?? '' );
+		$summary = self::summarize_models_discovery( $status, $latency, $body, $settings );
+		// Persist only the sanitized latest discovery for the admin page.
+		update_option( 'azin_ai_last_discovery', $summary, false );
+		return $summary;
+	}
+
+	/**
+	 * Update aggregate per-model latency/success/failure counters from one
+	 * gateway extraction's attempts. Bounded in size; never stores prompts,
+	 * images, headers or the API key.
+	 *
+	 * @param array<int, array<string, mixed>> $attempts Gateway attempts.
+	 * @return array<string, mixed> Updated summary.
+	 */
+	public static function record_health( $attempts ) {
+		$health = get_option( self::HEALTH_OPTION, array() );
+		if ( ! is_array( $health ) ) {
+			$health = array();
+		}
+		if ( ! isset( $health['models'] ) || ! is_array( $health['models'] ) ) {
+			$health['models'] = array();
+		}
+		if ( ! isset( $health['totals'] ) || ! is_array( $health['totals'] ) ) {
+			$health['totals'] = array(
+				'requests' => 0,
+				'ok'       => 0,
+				'failed'   => 0,
+			);
+		}
+		if ( ! is_array( $attempts ) || empty( $attempts ) ) {
+			return self::health_summary();
+		}
+		$now = gmdate( 'c' );
+		foreach ( $attempts as $attempt ) {
+			if ( ! is_array( $attempt ) || empty( $attempt['model'] ) || ! is_scalar( $attempt['model'] ) ) {
+				continue;
+			}
+			$model = Azin_Util::str_cut( sanitize_text_field( (string) $attempt['model'] ), 120 );
+			if ( '' === $model ) {
+				continue;
+			}
+			if ( ! isset( $health['models'][ $model ] ) ) {
+				$health['models'][ $model ] = array(
+					'attempts'        => 0,
+					'ok'              => 0,
+					'failed'          => 0,
+					'last_ok_at'      => null,
+					'last_failure_at' => null,
+					'last_latency_ms' => 0,
+					'last_error'      => null,
+				);
+			}
+			$row = &$health['models'][ $model ];
+			$ok  = isset( $attempt['status'] ) && 'ok' === (string) $attempt['status'];
+			++$row['attempts'];
+			if ( $ok ) {
+				++$row['ok'];
+				$row['last_ok_at'] = $now;
+				$row['last_error'] = null;
+			} else {
+				++$row['failed'];
+				$row['last_failure_at'] = $now;
+				$error                  = isset( $attempt['error'] ) && is_scalar( $attempt['error'] ) ? (string) $attempt['error'] : 'unknown';
+				$row['last_error']      = Azin_Util::str_cut( $error, 80 );
+			}
+			$row['last_latency_ms'] = max( 0, (int) ( $attempt['latency_ms'] ?? 0 ) );
+			unset( $row );
+		}
+		++$health['totals']['requests'];
+		$request_ok = true;
+		foreach ( $attempts as $attempt ) {
+			if ( is_array( $attempt ) && isset( $attempt['status'] ) && 'ok' === (string) $attempt['status'] ) {
+				$request_ok = true;
+				break;
+			}
+			$request_ok = false;
+		}
+		if ( $request_ok ) {
+			++$health['totals']['ok'];
+		} else {
+			++$health['totals']['failed'];
+		}
+		if ( count( $health['models'] ) > self::HEALTH_MAX_MODELS ) {
+			uasort(
+				$health['models'],
+				static function ( $a, $b ) {
+					return (int) ( $b['attempts'] ?? 0 ) <=> (int) ( $a['attempts'] ?? 0 );
+				}
+			);
+			$health['models'] = array_slice( $health['models'], 0, self::HEALTH_MAX_MODELS, true );
+		}
+		$health['updated_at'] = $now;
+		update_option( self::HEALTH_OPTION, $health, false );
+		return $health;
+	}
+
+	/**
+	 * Sanitized aggregate health summary for the admin panel.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function health_summary() {
+		$health = get_option( self::HEALTH_OPTION, array() );
+		if ( ! is_array( $health ) ) {
+			$health = array();
+		}
+		return array(
+			'updated_at' => isset( $health['updated_at'] ) ? (string) $health['updated_at'] : null,
+			'totals'     => isset( $health['totals'] ) && is_array( $health['totals'] )
+				? array(
+					'requests' => (int) ( $health['totals']['requests'] ?? 0 ),
+					'ok'       => (int) ( $health['totals']['ok'] ?? 0 ),
+					'failed'   => (int) ( $health['totals']['failed'] ?? 0 ),
+				)
+				: array(
+					'requests' => 0,
+					'ok'       => 0,
+					'failed'   => 0,
+				),
+			'models'     => isset( $health['models'] ) && is_array( $health['models'] ) ? $health['models'] : array(),
 		);
 	}
 }

@@ -1,0 +1,123 @@
+{
+  "schema": "azin-ai-connectivity-probe/1",
+  "generated_at": "2026-12-29T12:17:26.918Z",
+  "provider": {
+    "kind": "openai_compatible",
+    "host": "opencode.ai",
+    "auth": "accepted",
+    "endpoint": "/models",
+    "key_written": false
+  },
+  "http_status": 200,
+  "error_code": null,
+  "latency_ms": 1116,
+  "models_count": 42,
+  "models": [
+    "beam-contributor",
+    "claude-haiku-5-5",
+    "deepseek-v4-pro",
+    "deepseek-v4.1-flash",
+    "deepseek-v4.1-flash-fast",
+    "gemini-4-argon",
+    "gemini-decision-1",
+    "gemini-decision-2",
+    "gemini-embedding-2",
+    "glm-5.3",
+    "glm-5.3-fast",
+    "glm-5.3-flash",
+    "glm-5.4",
+    "gpt-5.6-luna",
+    "gpt-6-luna",
+    "gpt-6-luna-decision",
+    "grok-4.7",
+    "hy4",
+    "hy4-flash",
+    "iceman-contributor-free",
+    "jev-1.14",
+    "jev-1.16",
+    "kimi-k3",
+    "kimi-k3.1-pro",
+    "kimi-k3.1-pro-fast",
+    "kimi-k3.2-flash",
+    "longcat-2.5",
+    "mimo-v2.6-flash",
+    "mimo-v2.6-pro",
+    "minimax-m3",
+    "minimax-m3.1-flash",
+    "minimax-m4",
+    "muse-ember-1.1",
+    "qwen3-embedding-8b",
+    "qwen3.7-plus",
+    "qwen3.8-flash",
+    "qwen3.8-max",
+    "qwen4-max",
+    "step-5",
+    "subq-savant-1.4",
+    "subq-savant-1.5",
+    "text-embedding-3-small"
+  ],
+  "preferred": {
+    "primary": "deepseek-v4.1-flash",
+    "fallbacks": [
+      "glm-5.4",
+      "gemini-4-argon"
+    ],
+    "verifier": "gemini-4-argon",
+    "optional": [
+      "glm-5.3-flash",
+      "kimi-k3.2-flash",
+      "qwen3.8-max",
+      "minimax-m3"
+    ],
+    "present": {
+      "primary": true,
+      "glm-5.4": true,
+      "gemini-4-argon": true,
+      "verifier": true,
+      "glm-5.3-flash": true,
+      "kimi-k3.2-flash": true,
+      "qwen3.8-max": true,
+      "minimax-m3": true
+    }
+  },
+  "selected_model_metadata": {
+    "deepseek-v4.1-flash": {
+      "input_modalities": null,
+      "provider": "opencode"
+    },
+    "gemini-4-argon": {
+      "input_modalities": null,
+      "provider": "opencode"
+    },
+    "glm-5.4": {
+      "input_modalities": null,
+      "provider": "opencode"
+    },
+    "glm-5.3-flash": {
+      "input_modalities": null,
+      "provider": "opencode"
+    },
+    "kimi-k3.2-flash": {
+      "input_modalities": null,
+      "provider": "opencode"
+    },
+    "qwen3.8-max": {
+      "input_modalities": null,
+      "provider": "opencode"
+    },
+    "minimax-m3": {
+      "input_modalities": null,
+      "provider": "opencode"
+    }
+  },
+  "direct_providers": {
+    "note": "No direct provider keys were available in this environment. The aggregator was tested; direct OpenAI/Anthropic/Gemini/Qwen/DeepSeek/GLM and a local Ollama server remain unverified and are documented as experimental/unavailable.",
+    "openai": "not tested (no direct key)",
+    "anthropic": "not tested (no direct key; native Messages API adapter not implemented)",
+    "gemini_direct": "not tested (no direct key; OpenAI-compatible endpoint supported by configurable base URL)",
+    "qwen_direct": "not tested (no direct key; OpenAI-compatible base URL supported if account offers it)",
+    "deepseek_direct": "not tested (no direct key)",
+    "glm_direct": "not tested (no direct key)",
+    "ollama": "not tested (no local Ollama server running)"
+  }
+}

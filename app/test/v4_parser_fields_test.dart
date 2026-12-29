@@ -61,6 +61,7 @@ Map<String, dynamic> _payload({
   String? sellerName,
   String? sellerPhone,
   String? sellerAddress,
+  String? paymentTerms,
   Object? verification,
   bool includeConfidence = true,
 }) {
@@ -86,6 +87,7 @@ Map<String, dynamic> _payload({
     if (page != null) 'page': page,
     if (totalPages != null) 'total_pages': totalPages,
     if (verification != null) 'verification': verification,
+    if (paymentTerms != null) 'payment_terms': paymentTerms,
     if (includeConfidence) 'confidence': confidence,
   };
   return map;
@@ -132,6 +134,28 @@ void main() {
       expect(r.totalPages, 0);
       expect(r.needsReview, isFalse);
     });
+
+    test(
+      'payment_terms is extracted, serialized and preserved in draft meta',
+      () {
+        final r = parser.fromAiJson(
+          _payload(paymentTerms: 'نقدی — ۳۰ روزه'),
+          preferredBrandId: 'iran-ettehad',
+        );
+        expect(r.paymentTerms, 'نقدی — ۳۰ روزه');
+        final round = ExtractionResult.fromJson(
+          jsonDecode(jsonEncode(r.toJson())) as Map<String, dynamic>,
+        );
+        expect(round.paymentTerms, 'نقدی — ۳۰ روزه');
+        final draft = r.toDraft(fallbackBrand: brands.first);
+        expect(draft.meta['payment_terms'], 'نقدی — ۳۰ روزه');
+        final missing = parser.fromAiJson(
+          _payload(),
+          preferredBrandId: 'iran-ettehad',
+        );
+        expect(missing.paymentTerms, isEmpty);
+      },
+    );
 
     test('explicit truthy top-level needs_review is preserved', () {
       for (final raw in [true, 'true', '1', 'yes']) {

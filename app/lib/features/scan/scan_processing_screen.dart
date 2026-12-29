@@ -1477,6 +1477,31 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
             ),
           ),
         ],
+        if (result.paymentTerms.trim().isNotEmpty) ...[
+          const SizedBox(height: 2),
+          GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            radius: 16,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.payments_outlined,
+                  size: 17,
+                  color: AppColors.cyan,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    'شرایط پرداخت: ${result.paymentTerms}',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 11, height: 1.7),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         if ((outcome.rawOutput ?? '').trim().isNotEmpty) ...[
           _RawExpandable(

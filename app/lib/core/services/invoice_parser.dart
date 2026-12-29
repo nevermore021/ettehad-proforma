@@ -38,6 +38,7 @@ class ExtractionResult {
     this.shipping = 0,
     this.extractedTotal,
     this.notes = '',
+    this.paymentTerms = '',
     this.confidence = 0,
     this.needsAi = false,
     this.engine = 'ocr',
@@ -66,6 +67,10 @@ class ExtractionResult {
   final int shipping;
   final int? extractedTotal;
   final String notes;
+
+  /// Payment terms / conditions printed on the document (e.g. «نقدی»،
+  /// «۳۰ روزه»، «۵۰٪ پیش‌پرداخت»). Kept as extracted; never invented.
+  final String paymentTerms;
   final double confidence;
   final bool needsAi;
   final String engine;
@@ -136,6 +141,7 @@ class ExtractionResult {
     String? documentDate,
     DateTime? validUntil,
     String? notes,
+    String? paymentTerms,
     String? rawText,
     String? sellerName,
     String? sellerPhone,
@@ -157,6 +163,7 @@ class ExtractionResult {
     shipping: shipping ?? this.shipping,
     extractedTotal: extractedTotal ?? this.extractedTotal,
     notes: notes ?? this.notes,
+    paymentTerms: paymentTerms ?? this.paymentTerms,
     confidence: confidence ?? this.confidence,
     needsAi: needsAi ?? this.needsAi,
     engine: engine ?? this.engine,
@@ -189,6 +196,7 @@ class ExtractionResult {
     'shipping': shipping,
     'extracted_total': extractedTotal,
     'notes': notes,
+    'payment_terms': paymentTerms,
     'confidence': confidence,
     'needs_ai': needsAi,
     'engine': engine,
@@ -234,6 +242,7 @@ class ExtractionResult {
       shipping: _jsonIntOrNull(json['shipping']) ?? 0,
       extractedTotal: _jsonIntOrNull(json['extracted_total']),
       notes: _jsonText(json['notes']),
+      paymentTerms: _jsonText(json['payment_terms']),
       confidence: _jsonDouble(json['confidence']),
       needsAi: json['needs_ai'] == true,
       engine: _jsonText(json['engine']).isEmpty
@@ -297,6 +306,7 @@ class ExtractionResult {
         if (sellerName.trim().isNotEmpty) 'seller_name': sellerName,
         if (sellerPhone.trim().isNotEmpty) 'seller_phone': sellerPhone,
         if (sellerAddress.trim().isNotEmpty) 'seller_address': sellerAddress,
+        if (paymentTerms.trim().isNotEmpty) 'payment_terms': paymentTerms,
         if (currency.trim().isNotEmpty) 'currency': currency,
         if (needsReview) 'needs_review': true,
         if (verification != null) 'verification': verification,
@@ -2042,6 +2052,7 @@ class InvoiceTextParser {
       validUntil: DateTime.tryParse(validUntilText),
       extractedTotal: extractedTotal,
       notes: text(json['notes']),
+      paymentTerms: text(json['payment_terms']),
       confidence: confidence,
       needsAi: needsAi,
       engine: engine,
@@ -2107,6 +2118,7 @@ JSON schema:
   "total": integer|null,
   "payable": integer|null,
   "valid_until": string|null,
+  "payment_terms": string|null,
   "warnings": [string],
   "notes": string|null,
   "confidence": number
@@ -2139,6 +2151,8 @@ Rules:
   percentage (e.g. 10), not the tax amount.
 - Add short Persian warnings when a row or a number is unclear.
 - valid_until is the offer validity date in ISO yyyy-mm-dd if printed.
+- payment_terms is the printed payment condition (e.g. نقدی، ۳۰ روزه،
+  ۵۰٪ پیش‌پرداخت) exactly as stated; null when not printed.
 - Confidence is 0..1 reflecting how legible the source is.
 - Ignore letterhead slogans, phone numbers of the seller, and marketing text.
 ''';

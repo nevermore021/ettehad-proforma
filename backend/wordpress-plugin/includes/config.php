@@ -13,7 +13,7 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( ! defined( 'AZIN_PROFORMA_VERSION' ) ) {
-	define( 'AZIN_PROFORMA_VERSION', '2.1.0' );
+	define( 'AZIN_PROFORMA_VERSION', '2.2.0' );
 }
 if ( ! defined( 'AZIN_PROFORMA_API_VERSION' ) ) {
 	define( 'AZIN_PROFORMA_API_VERSION', 2 );

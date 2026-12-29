@@ -35,6 +35,7 @@ class Azin_Admin {
 		add_action( 'admin_post_azin_lead_update', array( __CLASS__, 'handle_lead_update' ) );
 		add_action( 'admin_post_azin_lead_csv', array( __CLASS__, 'handle_lead_csv' ) );
 		add_action( 'admin_post_azin_notification_create', array( __CLASS__, 'handle_notification_create' ) );
+		add_action( 'admin_post_azin_ai_discover', array( __CLASS__, 'handle_ai_discover' ) );
 		add_action( 'admin_post_azin_price_version_form', array( 'Azin_Price_Versions', 'handle_admin_form' ) );
 		add_action( 'admin_post_azin_price_version_action', array( 'Azin_Price_Versions', 'handle_admin_action' ) );
 		add_action( 'admin_post_azin_price_version_csv', array( 'Azin_Price_Versions', 'handle_admin_csv' ) );
@@ -778,6 +779,8 @@ class Azin_Admin {
 			'lead_invalid'         => array( 'error', 'ذخیره سرنخ ناموفق بود؛ شناسه یا وضعیت را بررسی کنید.' ),
 			'notification_created' => array( 'success', 'اعلان عمومی ثبت شد.' ),
 			'notification_invalid' => array( 'error', 'ثبت اعلان ناموفق بود؛ عنوان و متن را بررسی کنید.' ),
+			'ai_discovered'        => array( 'success', 'تست اتصال انجام شد؛ فهرست مدل‌های سرویس دریافت و ذخیره شد.' ),
+			'ai_discover_failed'   => array( 'error', 'تست اتصال به سرویس هوش مصنوعی ناموفق بود؛ جزئیات زیر را بررسی کنید. کلید یا آدرس را در تنظیمات اصلاح و ذخیره کنید.' ),
 			'price_preview'        => array( 'info', 'پیش‌نمایش (dry-run) آماده شد؛ نتیجه را در بخش «نسخه‌های لیست قیمت» ببینید. هنوز چیزی ذخیره یا منتشر نشده است.' ),
 			'price_created'        => array( 'success', 'نسخهٔ پیش‌نویس لیست قیمت ایجاد شد.' ),
 			'price_published'      => array( 'success', 'نسخهٔ لیست قیمت منتشر شد؛ کاتالوگ فعال از پایگاه داده خوانده می‌شود.' ),
@@ -929,6 +932,24 @@ class Azin_Admin {
 		self::redirect_back( is_wp_error( $result ) ? 'notification_invalid' : 'notification_created', 'azin-notifications' );
 	}
 
+	/**
+	 * Admin-only connection test + model discovery. Read-only against the
+	 * provider (`GET /models`); never displays or returns the API key.
+	 *
+	 * @return void
+	 */
+	public static function handle_ai_discover() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html( 'شما دسترسی لازم برای این عملیات را ندارید.' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'azin_ai_discover' );
+		$settings = Azin_Config::get_settings();
+		$result   = Azin_AI::discover_models( $settings );
+		set_transient( 'azin_ai_discovery_' . get_current_user_id(), $result, 15 * MINUTE_IN_SECONDS );
+		$ok = isset( $result['auth'] ) && 'accepted' === $result['auth'];
+		self::redirect_back( $ok ? 'ai_discovered' : 'ai_discover_failed', 'azin-ai-connectivity' );
+	}
+
 	/* ---------------------------------------------------------------------
 	 * Page render
 	 * ------------------------------------------------------------------ */
@@ -959,6 +980,11 @@ class Azin_Admin {
 		$api_base     = rest_url( AZIN_PROFORMA_REST_NS . '/' );
 		$options_url  = admin_url( 'options.php' );
 		$admin_post   = admin_url( 'admin-post.php' );
+		$ai_discovery = get_transient( 'azin_ai_discovery_' . get_current_user_id() );
+		if ( ! is_array( $ai_discovery ) ) {
+			$ai_discovery = null;
+		}
+		$ai_health    = Azin_AI::health_summary();
 
 		// Brands & catalog.
 		$brands = Azin_Catalog::brand_objects();
@@ -1508,6 +1534,103 @@ class Azin_Admin {
 				<?php do_settings_sections( self::PAGE_SLUG ); ?>
 				<?php submit_button( 'ذخیره تنظیمات' ); ?>
 			</form>
+
+			<!-- ==================== AI CONNECTIVITY (V5) ==================== -->
+			<h2 id="azin-ai-connectivity">تست اتصال، کشف مدل‌ها و سلامت سرویس هوش مصنوعی</h2>
+			<p>ابتدا تنظیمات بالا را ذخیره کنید؛ سپس دکمه زیر فقط با <code dir="ltr">GET /models</code> اتصال، احراز هویت و فهرست مدل‌های موجود را بررسی می‌کند. هیچ پیام تکمیل/تصویری ارسال نمی‌شود و هزینه‌ای ایجاد نمی‌کند. کلید API نه در نتیجه و نه در این صفحه نمایش داده نمی‌شود.</p>
+			<form method="post" action="<?php echo esc_url( $admin_post ); ?>" style="margin-bottom:12px">
+				<input type="hidden" name="action" value="azin_ai_discover" />
+				<?php wp_nonce_field( 'azin_ai_discover' ); ?>
+				<?php submit_button( 'تست اتصال و دریافت فهرست مدل‌ها', 'secondary', 'submit', false ); ?>
+			</form>
+			<?php if ( null !== $ai_discovery ) : ?>
+				<?php
+				$disc_ok = isset( $ai_discovery['auth'] ) && 'accepted' === $ai_discovery['auth'];
+				?>
+				<div class="notice notice-<?php echo $disc_ok ? 'success' : 'error'; ?> inline" style="max-width:1000px;padding:10px 14px">
+					<p>
+						<strong>آخرین تست:</strong>
+						<code dir="ltr"><?php echo esc_html( (string) ( $ai_discovery['auth'] ?? 'نامشخص' ) ); ?></code>
+						&nbsp;|&nbsp; کد HTTP: <code dir="ltr"><?php echo esc_html( (string) (int) ( $ai_discovery['http_status'] ?? 0 ) ); ?></code>
+						&nbsp;|&nbsp; زمان پاسخ: <code dir="ltr"><?php echo esc_html( (string) (int) ( $ai_discovery['latency_ms'] ?? 0 ) ); ?> ms</code>
+						&nbsp;|&nbsp; مدل‌ها: <strong><?php echo esc_html( (string) (int) ( $ai_discovery['models_count'] ?? 0 ) ); ?></strong>
+						(تصویری: <?php echo esc_html( (string) (int) ( $ai_discovery['vision_models_count'] ?? 0 ) ); ?>)
+						&nbsp;|&nbsp; زمان تست: <code dir="ltr"><?php echo esc_html( (string) ( $ai_discovery['checked_at'] ?? '' ) ); ?></code>
+					</p>
+					<?php if ( ! empty( $ai_discovery['error'] ) ) : ?>
+						<p><strong>خطا:</strong> <code dir="ltr"><?php echo esc_html( (string) $ai_discovery['error'] ); ?></code></p>
+					<?php endif; ?>
+					<?php if ( ! empty( $ai_discovery['configured'] ) ) : ?>
+						<p><strong>مدل‌های پیکربندی‌شده:</strong></p>
+						<ul style="margin-top:0;list-style:disc;padding-right:22px">
+							<?php foreach ( $ai_discovery['configured'] as $model_id => $model_info ) : ?>
+								<li>
+									<code dir="ltr"><?php echo esc_html( (string) $model_id ); ?></code>
+									— نقش: <code dir="ltr"><?php echo esc_html( (string) ( $model_info['role'] ?? '' ) ); ?></code>
+									— <?php echo ! empty( $model_info['available'] ) ? 'موجود ✅' : 'در فهرست سرویس دیده نشد ⚠️'; ?>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+					<?php if ( ! empty( $ai_discovery['expected_missing'] ) ) : ?>
+						<p><strong>مدل‌های پیش‌فرض OpenCode که الان در فهرست نیستند:</strong>
+							<?php foreach ( $ai_discovery['expected_missing'] as $missing_id ) : ?>
+								<code dir="ltr"><?php echo esc_html( (string) $missing_id ); ?></code>&nbsp;
+							<?php endforeach; ?>
+						</p>
+					<?php endif; ?>
+					<?php if ( ! empty( $ai_discovery['models'] ) ) : ?>
+						<details>
+							<summary>نمایش کامل مدل‌های دریافتی (<?php echo esc_html( (string) count( $ai_discovery['models'] ) ); ?> مدل)</summary>
+							<p style="max-height:220px;overflow:auto;direction:ltr;text-align:left;margin-top:6px">
+								<?php foreach ( $ai_discovery['models'] as $model_entry ) : ?>
+									<code><?php echo esc_html( (string) ( $model_entry['id'] ?? '' ) ); ?></code><?php echo ! empty( $model_entry['modalities'] ) ? ' [' . esc_html( implode( ',', array_map( 'strval', $model_entry['modalities'] ) ) ) . ']' : ''; ?><br />
+								<?php endforeach; ?>
+							</p>
+						</details>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
+			<h3>سلامت تجمعی مدل‌ها (از درخواست‌های واقعی استخراج)</h3>
+			<p class="description">این جدول فقط از تلاش‌های واقعی مسیر <code dir="ltr">POST /ai/extract</code> پر می‌شود؛ شامل مدل، موفق/ناموفق، آخرین تأخیر و آخرین خطاست (بدون کلید، پرامپت یا تصویر).</p>
+			<table class="widefat striped" style="max-width:1000px">
+				<thead>
+					<tr>
+						<th>مدل</th>
+						<th>تلاش</th>
+						<th>موفق</th>
+						<th>ناموفق</th>
+						<th>آخرین تأخیر</th>
+						<th>آخرین خطا</th>
+						<th>آخرین موفقیت</th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php if ( empty( $ai_health['models'] ) ) : ?>
+						<tr><td colspan="7">هنوز درخواست واقعی ثبت نشده است (یا پس از استقرار نسخه 2.2.0 هنوز استخراجی انجام نشده).</td></tr>
+					<?php else : ?>
+						<?php foreach ( $ai_health['models'] as $model_id => $row ) : ?>
+							<tr>
+								<td><code dir="ltr"><?php echo esc_html( (string) $model_id ); ?></code></td>
+								<td><?php echo esc_html( (string) (int) ( $row['attempts'] ?? 0 ) ); ?></td>
+								<td><?php echo esc_html( (string) (int) ( $row['ok'] ?? 0 ) ); ?></td>
+								<td><?php echo esc_html( (string) (int) ( $row['failed'] ?? 0 ) ); ?></td>
+								<td><code dir="ltr"><?php echo esc_html( (string) (int) ( $row['last_latency_ms'] ?? 0 ) ); ?> ms</code></td>
+								<td><code dir="ltr"><?php echo esc_html( (string) ( $row['last_error'] ?? '—' ) ); ?></code></td>
+								<td><?php echo esc_html( (string) ( $row['last_ok_at'] ?? '—' ) ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</tbody>
+			</table>
+			<p class="description">
+				جمع کل درخواست‌ها: <?php echo esc_html( (string) (int) $ai_health['totals']['requests'] ); ?>
+				— موفق: <?php echo esc_html( (string) (int) $ai_health['totals']['ok'] ); ?>
+				— ناموفق: <?php echo esc_html( (string) (int) $ai_health['totals']['failed'] ); ?>
+				<?php if ( ! empty( $ai_health['updated_at'] ) ) : ?>
+					— آخرین به‌روزرسانی: <code dir="ltr"><?php echo esc_html( (string) $ai_health['updated_at'] ); ?></code>
+				<?php endif; ?>
+			</p>
 
 			<hr />
 

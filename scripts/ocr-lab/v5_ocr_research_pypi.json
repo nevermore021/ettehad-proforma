@@ -1,0 +1,1038 @@
+{
+  "schema": "azin-ocr-research/package-snapshot/v1",
+  "note": "Latest published package metadata at retrieval time. Dependency names and sizes are install-footprint indicators only; no package was installed for this snapshot and no runtime/accuracy is claimed. Model weights are downloaded separately by most engines.",
+  "retrieved_at_utc": "2026-12-29T10:10:27.948Z",
+  "pypi": {
+    "paddleocr": {
+      "version": "3.8.0",
+      "uploaded_at": "2026-12-03T06:06:53.973882Z",
+      "requires_python": ">=3.9",
+      "license": "Apache License 2.0",
+      "summary": "Awesome multilingual OCR and document parsing toolkits based on PaddlePaddle",
+      "project_urls": {
+        "documentation": "https://github.com/PaddlePaddle/PaddleOCR/blob/main/README.md",
+        "homepage": "https://github.com/PaddlePaddle/PaddleOCR",
+        "issues": "https://github.com/PaddlePaddle/PaddleOCR/issues",
+        "repository": "https://github.com/PaddlePaddle/PaddleOCR.git"
+      },
+      "homepage": "https://pypi.org/project/paddleocr/",
+      "dependencies": {
+        "count": 9,
+        "extra_groups": [
+          "all",
+          "doc-parser",
+          "doc2md",
+          "ie",
+          "trans"
+        ],
+        "highlight": [
+          "paddlex"
+        ],
+        "all": [
+          "paddlex",
+          "pyyaml",
+          "requests",
+          "aiohttp",
+          "typing-extensions",
+          "python-docx",
+          "python-pptx",
+          "openpyxl",
+          "pylatexenc"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 147595,
+        "largest_wheel": {
+          "filename": "paddleocr-3.8.0-py3-none-any.whl",
+          "size": 147595,
+          "requires_python": ">=3.9"
+        },
+        "sdists": 1
+      }
+    },
+    "paddlepaddle": {
+      "version": "3.3.1",
+      "uploaded_at": "2026-03-26T11:18:52.670408Z",
+      "requires_python": null,
+      "license": "Apache Software License",
+      "summary": "Parallel Distributed Deep Learning",
+      "project_urls": {
+        "Download": "https://github.com/paddlepaddle/paddle",
+        "Homepage": "https://www.paddlepaddle.org.cn/"
+      },
+      "homepage": "https://www.paddlepaddle.org.cn/",
+      "dependencies": {
+        "count": 9,
+        "extra_groups": [],
+        "highlight": [],
+        "all": [
+          "httpx",
+          "numpy",
+          "protobuf",
+          "pillow",
+          "opt_einsum",
+          "networkx",
+          "typing_extensions",
+          "safetensors",
+          "setuptools"
+        ]
+      },
+      "latest_files": {
+        "wheels": 15,
+        "total_wheel_bytes": 2020491040,
+        "largest_wheel": {
+          "filename": "paddlepaddle-3.3.1-cp312-cp312-manylinux1_x86_64.whl",
+          "size": 194839332,
+          "requires_python": null
+        },
+        "sdists": 0
+      }
+    },
+    "paddlex": {
+      "version": "3.8.0",
+      "uploaded_at": "2026-12-02T11:28:23.185646Z",
+      "requires_python": ">=3.9",
+      "license": "Apache-2.0",
+      "summary": "Low-code development tool based on PaddlePaddle.",
+      "project_urls": {},
+      "homepage": "https://pypi.org/project/paddlex/",
+      "dependencies": {
+        "count": 72,
+        "extra_groups": [
+          "cv",
+          "multimodal",
+          "ie",
+          "trans",
+          "ocr-core",
+          "ocr",
+          "speech",
+          "ts",
+          "video",
+          "base",
+          "genai-client",
+          "genai-sglang-server",
+          "genai-vllm-server",
+          "paddle2onnx",
+          "serving"
+        ],
+        "highlight": [
+          "huggingface-hub",
+          "torch",
+          "transformers",
+          "vllm"
+        ],
+        "all": [
+          "aistudio-sdk",
+          "chardet",
+          "colorlog",
+          "filelock",
+          "huggingface-hub",
+          "modelscope",
+          "numpy",
+          "packaging",
+          "pandas",
+          "pillow",
+          "prettytable",
+          "py-cpuinfo",
+          "pydantic",
+          "pyyaml",
+          "requests",
+          "ruamel.yaml",
+          "typing-extensions",
+          "ujson",
+          "faiss-cpu",
+          "matplotlib",
+          "opencv-contrib-python",
+          "pycocotools",
+          "pypdfium2",
+          "scikit-image",
+          "einops",
+          "ftfy",
+          "gputil",
+          "jinja2",
+          "regex",
+          "safetensors",
+          "sentencepiece",
+          "tiktoken",
+          "imagesize",
+          "langchain",
+          "langchain-community",
+          "langchain-core",
+          "langchain-openai",
+          "langchain-text-splitters",
+          "lxml",
+          "openai",
+          "openpyxl",
+          "premailer",
+          "pyclipper",
+          "scikit-learn",
+          "scipy",
+          "shapely",
+          "tokenizers",
+          "beautifulsoup4",
+          "python-docx",
+          "python-bidi",
+          "latex2mathml",
+          "jieba",
+          "opencc",
+          "pypinyin",
+          "soundfile",
+          "tqdm",
+          "chinese-calendar",
+          "joblib",
+          "decord",
+          "sglang",
+          "torch",
+          "transformers",
+          "uvloop",
+          "vllm",
+          "paddle2onnx",
+          "aiohttp",
+          "bce-python-sdk",
+          "fastapi",
+          "filetype",
+          "starlette",
+          "uvicorn",
+          "yarl"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 2602306,
+        "largest_wheel": {
+          "filename": "paddlex-3.8.0-py3-none-any.whl",
+          "size": 2602306,
+          "requires_python": ">=3.9"
+        },
+        "sdists": 1
+      }
+    },
+    "docling": {
+      "version": "2.159.2",
+      "uploaded_at": "2026-12-23T16:23:48.672340Z",
+      "requires_python": "<4.0,>=3.10",
+      "license": "MIT",
+      "summary": "SDK and CLI for parsing PDF, DOCX, HTML, and more, to a unified document representation for powering downstream workflows such as gen AI applications.",
+      "project_urls": {
+        "changelog": "https://github.com/docling-project/docling/blob/main/CHANGELOG.md",
+        "homepage": "https://github.com/docling-project/docling",
+        "issues": "https://github.com/docling-project/docling/issues",
+        "repository": "https://github.com/docling-project/docling"
+      },
+      "homepage": "https://pypi.org/project/docling/",
+      "dependencies": {
+        "count": 1,
+        "extra_groups": [
+          "asr",
+          "audio",
+          "easyocr",
+          "htmlrender",
+          "ocrmac",
+          "onnxruntime",
+          "rapidocr",
+          "remote-serving",
+          "tesserocr",
+          "vlm",
+          "xbrl"
+        ],
+        "highlight": [],
+        "all": [
+          "docling-slim"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 5366,
+        "largest_wheel": {
+          "filename": "docling-2.159.2-py3-none-any.whl",
+          "size": 5366,
+          "requires_python": "<4.0,>=3.10"
+        },
+        "sdists": 1
+      }
+    },
+    "mineru": {
+      "version": "4.5.6",
+      "uploaded_at": "2026-12-26T20:15:32.882387Z",
+      "requires_python": "<3.15,>=3.11",
+      "license": "LicenseRef-MinerU-Open-Source-License",
+      "summary": "A practical document parsing tool for converting PDF, OFD, EPUB, HTML, images, CSV, RTF, OOXML, and OpenDocument files into Markdown and JSON",
+      "project_urls": {
+        "License": "https://github.com/opendatalab/MinerU/blob/master/LICENSE.md",
+        "documentation": "https://opendatalab.github.io/MinerU/",
+        "homepage": "https://mineru.net/",
+        "issues": "https://github.com/opendatalab/MinerU/issues",
+        "repository": "https://github.com/opendatalab/MinerU"
+      },
+      "homepage": "https://pypi.org/project/mineru/",
+      "dependencies": {
+        "count": 57,
+        "extra_groups": [
+          "dev",
+          "test",
+          "torch",
+          "full",
+          "webui",
+          "all"
+        ],
+        "highlight": [
+          "mineru",
+          "huggingface-hub",
+          "onnxruntime",
+          "torch",
+          "torchvision",
+          "transformers",
+          "vllm"
+        ],
+        "all": [
+          "docvortex",
+          "mineru",
+          "mineru-vl-utils",
+          "mineru-llama-cpp",
+          "click",
+          "loguru",
+          "numpy",
+          "tqdm",
+          "requests",
+          "httpx",
+          "pillow",
+          "pypdfium2",
+          "pyyaml",
+          "packaging",
+          "modelscope",
+          "huggingface-hub",
+          "filelock",
+          "json-repair",
+          "openai",
+          "aiosqlite",
+          "watchfiles",
+          "fastapi",
+          "fastapi-offline",
+          "python-multipart",
+          "uvicorn",
+          "pydantic",
+          "typing_extensions",
+          "typer",
+          "rich",
+          "jieba",
+          "onnx",
+          "onnxruntime-windowsml",
+          "psutil",
+          "onnxruntime",
+          "onnxruntime-ep-webgpu",
+          "ftfy",
+          "shapely",
+          "pyclipper",
+          "tokenizers",
+          "lxml-stubs",
+          "pypdf",
+          "reportlab",
+          "lxml",
+          "pytest",
+          "pytest-cov",
+          "pytest-xdist",
+          "coverage",
+          "fuzzywuzzy",
+          "torch",
+          "torchvision",
+          "transformers",
+          "accelerate",
+          "safetensors",
+          "vllm",
+          "lmdeploy",
+          "qwen-vl-utils",
+          "mineru-webui"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 1179880,
+        "largest_wheel": {
+          "filename": "mineru-4.5.6-py3-none-any.whl",
+          "size": 1179880,
+          "requires_python": "<3.15,>=3.11"
+        },
+        "sdists": 0
+      }
+    },
+    "magic-pdf": {
+      "version": "1.3.12",
+      "uploaded_at": "2025-05-24T08:09:43.259460Z",
+      "requires_python": "<3.14,>=3.10",
+      "license": "AGPL-3.0",
+      "summary": "A practical tool for converting PDF to Markdown",
+      "project_urls": {
+        "Home": "https://mineru.net/",
+        "Repository": "https://github.com/opendatalab/MinerU"
+      },
+      "homepage": "https://pypi.org/project/magic-pdf/",
+      "dependencies": {
+        "count": 28,
+        "extra_groups": [
+          "full",
+          "full-old-linux",
+          "lite"
+        ],
+        "highlight": [
+          "torch",
+          "torchvision",
+          "transformers",
+          "paddlepaddle"
+        ],
+        "all": [
+          "brotli",
+          "pymupdf",
+          "boto3",
+          "click",
+          "fast-langdetect",
+          "loguru",
+          "numpy",
+          "pdfminer.six",
+          "pydantic",
+          "scikit-learn",
+          "torch",
+          "torchvision",
+          "tqdm",
+          "transformers",
+          "pyyaml",
+          "dill",
+          "doclayout-yolo",
+          "ftfy",
+          "matplotlib",
+          "omegaconf",
+          "openai",
+          "pyclipper",
+          "rapid-table",
+          "shapely",
+          "ultralytics",
+          "albumentations",
+          "paddleocr",
+          "paddlepaddle"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 11312914,
+        "largest_wheel": {
+          "filename": "magic_pdf-1.3.12-py3-none-any.whl",
+          "size": 11312914,
+          "requires_python": "<3.14,>=3.10"
+        },
+        "sdists": 0
+      }
+    },
+    "surya-ocr": {
+      "version": "0.24.1",
+      "uploaded_at": "2026-12-04T22:53:19.713306Z",
+      "requires_python": "<4,>=3.10",
+      "license": "Apache-2.0",
+      "summary": "OCR, layout, reading order, and table recognition in 90+ languages.",
+      "project_urls": {
+        "Community": "https://www.datalab.to/community?utm_source=pypi-surya-ocr&utm_medium=project-urls",
+        "Repository": "https://github.com/datalab-to/surya"
+      },
+      "homepage": "https://pypi.org/project/surya-ocr/",
+      "dependencies": {
+        "count": 17,
+        "extra_groups": [
+          "build"
+        ],
+        "highlight": [
+          "huggingface-hub",
+          "torch",
+          "transformers"
+        ],
+        "all": [
+          "beautifulsoup4",
+          "click",
+          "filelock",
+          "filetype",
+          "httpx",
+          "huggingface-hub",
+          "numpy",
+          "openai",
+          "pillow",
+          "platformdirs",
+          "pydantic-settings",
+          "pydantic",
+          "pypdfium2",
+          "python-dotenv",
+          "tqdm",
+          "torch",
+          "transformers"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 104783,
+        "largest_wheel": {
+          "filename": "surya_ocr-0.24.1-py3-none-any.whl",
+          "size": 104783,
+          "requires_python": "<4,>=3.10"
+        },
+        "sdists": 1
+      }
+    },
+    "easyocr": {
+      "version": "1.7.2",
+      "uploaded_at": "2024-09-24T11:34:43.554913Z",
+      "requires_python": null,
+      "license": "Apache License 2.0",
+      "summary": "End-to-End Multi-Lingual Optical Character Recognition (OCR) Solution",
+      "project_urls": {
+        "Download": "https://github.com/jaidedai/easyocr.git",
+        "Homepage": "https://github.com/jaidedai/easyocr"
+      },
+      "homepage": "https://github.com/jaidedai/easyocr",
+      "dependencies": {
+        "count": 12,
+        "extra_groups": [],
+        "highlight": [
+          "torch",
+          "torchvision",
+          "opencv-python-headless"
+        ],
+        "all": [
+          "torch",
+          "torchvision",
+          "opencv-python-headless",
+          "scipy",
+          "numpy",
+          "pillow",
+          "scikit-image",
+          "python-bidi",
+          "pyyaml",
+          "shapely",
+          "pyclipper",
+          "ninja"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 2870178,
+        "largest_wheel": {
+          "filename": "easyocr-1.7.2-py3-none-any.whl",
+          "size": 2870178,
+          "requires_python": null
+        },
+        "sdists": 0
+      }
+    },
+    "pytesseract": {
+      "version": "0.3.13",
+      "uploaded_at": "2024-08-16T02:36:10.090408Z",
+      "requires_python": ">=3.8",
+      "license": "Apache License 2.0",
+      "summary": "Python-tesseract is a python wrapper for Google's Tesseract-OCR",
+      "project_urls": {
+        "Homepage": "https://github.com/madmaze/pytesseract"
+      },
+      "homepage": "https://github.com/madmaze/pytesseract",
+      "dependencies": {
+        "count": 2,
+        "extra_groups": [],
+        "highlight": [],
+        "all": [
+          "packaging",
+          "pillow"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 14705,
+        "largest_wheel": {
+          "filename": "pytesseract-0.3.13-py3-none-any.whl",
+          "size": 14705,
+          "requires_python": ">=3.8"
+        },
+        "sdists": 1
+      }
+    },
+    "rapidocr": {
+      "version": "3.10.1",
+      "uploaded_at": "2026-12-08T02:15:59.910431Z",
+      "requires_python": "<4,>=3.8",
+      "license": "Apache-2.0",
+      "summary": "Awesome OCR Library",
+      "project_urls": {
+        "Changelog": "https://github.com/RapidAI/RapidOCR/releases",
+        "Documentation": "https://rapidai.github.io/RapidOCRDocs"
+      },
+      "homepage": "https://pypi.org/project/rapidocr/",
+      "dependencies": {
+        "count": 13,
+        "extra_groups": [
+          "rtl"
+        ],
+        "highlight": [
+          "opencv-python-headless"
+        ],
+        "all": [
+          "pyclipper",
+          "opencv-python-headless",
+          "numpy",
+          "six",
+          "shapely",
+          "pyyaml",
+          "pillow",
+          "tqdm",
+          "omegaconf",
+          "requests",
+          "colorlog",
+          "python-bidi",
+          "khatt"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 27292350,
+        "largest_wheel": {
+          "filename": "rapidocr-3.10.1-py3-none-any.whl",
+          "size": 27292350,
+          "requires_python": "<4,>=3.8"
+        },
+        "sdists": 0
+      }
+    },
+    "rapidocr-onnxruntime": {
+      "version": "1.4.4",
+      "uploaded_at": "2025-01-17T01:48:25.104374Z",
+      "requires_python": "<3.13,>=3.6",
+      "license": "Apache-2.0",
+      "summary": "A cross platform OCR Library based on OnnxRuntime.",
+      "project_urls": {
+        "Changelog": "https://github.com/RapidAI/RapidOCR/releases",
+        "Documentation": "https://rapidai.github.io/RapidOCRDocs",
+        "Homepage": "https://github.com/RapidAI/RapidOCR"
+      },
+      "homepage": "https://github.com/RapidAI/RapidOCR",
+      "dependencies": {
+        "count": 9,
+        "extra_groups": [],
+        "highlight": [
+          "opencv-python",
+          "onnxruntime"
+        ],
+        "all": [
+          "pyclipper",
+          "opencv-python",
+          "numpy",
+          "six",
+          "shapely",
+          "pyyaml",
+          "pillow",
+          "onnxruntime",
+          "tqdm"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 14915192,
+        "largest_wheel": {
+          "filename": "rapidocr_onnxruntime-1.4.4-py3-none-any.whl",
+          "size": 14915192,
+          "requires_python": "<3.13,>=3.6"
+        },
+        "sdists": 0
+      }
+    },
+    "torch": {
+      "version": "2.16.0",
+      "uploaded_at": "2026-12-17T15:35:05.532755Z",
+      "requires_python": ">=3.11",
+      "license": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
+      "summary": "Tensors and Dynamic neural networks in Python with strong GPU acceleration",
+      "project_urls": {
+        "Documentation": "https://pytorch.org/docs",
+        "Forum": "https://discuss.pytorch.org",
+        "Homepage": "https://pytorch.org",
+        "Issue Tracker": "https://github.com/pytorch/pytorch/issues",
+        "Repository": "https://github.com/pytorch/pytorch"
+      },
+      "homepage": "https://pypi.org/project/torch/",
+      "dependencies": {
+        "count": 19,
+        "extra_groups": [
+          "optree",
+          "opt-einsum",
+          "pyyaml"
+        ],
+        "highlight": [],
+        "all": [
+          "filelock",
+          "typing-extensions",
+          "setuptools",
+          "sympy",
+          "networkx",
+          "jinja2",
+          "fsspec",
+          "cuda-toolkit",
+          "nvidia-cublas",
+          "nvidia-cusolver",
+          "cuda-bindings",
+          "nvidia-cudnn-cu13",
+          "nvidia-cusparselt-cu13",
+          "nvidia-nccl-cu13",
+          "nvidia-nvshmem-cu13",
+          "triton",
+          "optree",
+          "opt-einsum",
+          "pyyaml"
+        ]
+      },
+      "latest_files": {
+        "wheels": 28,
+        "total_wheel_bytes": 9065835094,
+        "largest_wheel": {
+          "filename": "torch-2.16.0-cp315-cp315-manylinux_2_28_x86_64.whl",
+          "size": 547198097,
+          "requires_python": ">=3.11"
+        },
+        "sdists": 0
+      }
+    },
+    "transformers": {
+      "version": "5.27.1",
+      "uploaded_at": "2026-12-11T15:38:14.535678Z",
+      "requires_python": ">=3.11.0",
+      "license": "Apache 2.0 License",
+      "summary": "Transformers: the model-definition framework for state-of-the-art machine learning models in text, vision, audio, and multimodal models, for both inference and training.",
+      "project_urls": {
+        "Homepage": "https://github.com/huggingface/transformers"
+      },
+      "homepage": "https://github.com/huggingface/transformers",
+      "dependencies": {
+        "count": 77,
+        "extra_groups": [
+          "torch",
+          "vision",
+          "audio",
+          "video",
+          "timm",
+          "quality",
+          "docs",
+          "kernels",
+          "sentencepiece",
+          "tiktoken",
+          "mistral-common",
+          "chat-template",
+          "sklearn",
+          "accelerate",
+          "retrieval",
+          "sagemaker",
+          "deepspeed",
+          "optuna",
+          "integrations",
+          "ray",
+          "codecarbon",
+          "serving",
+          "num2words",
+          "benchmark",
+          "ja",
+          "testing",
+          "deepspeed-testing",
+          "all",
+          "dev"
+        ],
+        "highlight": [
+          "huggingface-hub",
+          "torch",
+          "torchvision"
+        ],
+        "all": [
+          "huggingface-hub",
+          "numpy",
+          "packaging",
+          "pyyaml",
+          "regex",
+          "tokenizers",
+          "typer",
+          "safetensors",
+          "tqdm",
+          "kernels",
+          "torch",
+          "accelerate",
+          "torchvision",
+          "pillow",
+          "torchaudio",
+          "soundfile",
+          "soxr",
+          "av",
+          "timm",
+          "datasets",
+          "ruff",
+          "gitpython",
+          "urllib3",
+          "libcst",
+          "rich",
+          "ty",
+          "transformers-mlinter",
+          "hf-doc-builder",
+          "sentencepiece",
+          "protobuf",
+          "tiktoken",
+          "blobfile",
+          "mistral-common",
+          "jinja2",
+          "scikit-learn",
+          "faiss-cpu",
+          "sagemaker",
+          "deepspeed",
+          "optuna",
+          "codecarbon",
+          "ray",
+          "openai",
+          "pydantic",
+          "uvicorn",
+          "fastapi",
+          "starlette",
+          "num2words",
+          "optimum-benchmark",
+          "fugashi",
+          "ipadic",
+          "unidic_lite",
+          "unidic",
+          "rhoknp",
+          "sudachipy",
+          "sudachidict_core",
+          "pytest",
+          "pytest-asyncio",
+          "pytest-random-order",
+          "pytest-rich",
+          "pytest-xdist",
+          "pytest-order",
+          "pytest-rerunfailures",
+          "pytest-timeout",
+          "pytest-env",
+          "timeout-decorator",
+          "transformers-mic",
+          "parameterized",
+          "psutil",
+          "diffusers",
+          "librosa",
+          "phonemizer",
+          "nltk",
+          "sacremoses",
+          "rjieba",
+          "beautifulsoup4",
+          "tensorboard",
+          "filelock"
+        ]
+      },
+      "latest_files": {
+        "wheels": 1,
+        "total_wheel_bytes": 14024846,
+        "largest_wheel": {
+          "filename": "transformers-5.27.1-py3-none-any.whl",
+          "size": 14024846,
+          "requires_python": ">=3.11.0"
+        },
+        "sdists": 1
+      }
+    },
+    "onnxruntime": {
+      "version": "1.32.0",
+      "uploaded_at": "2026-11-13T11:07:15.734964Z",
+      "requires_python": ">=3.11",
+      "license": "MIT License",
+      "summary": "ONNX Runtime is a runtime accelerator for Machine Learning models",
+      "project_urls": {
+        "Download": "https://github.com/microsoft/onnxruntime/tags",
+        "Homepage": "https://onnxruntime.ai"
+      },
+      "homepage": "https://onnxruntime.ai",
+      "dependencies": {
+        "count": 6,
+        "extra_groups": [
+          "symbolic",
+          "quantization"
+        ],
+        "highlight": [],
+        "all": [
+          "flatbuffers",
+          "numpy",
+          "packaging",
+          "protobuf",
+          "sympy",
+          "ml_dtypes"
+        ]
+      },
+      "latest_files": {
+        "wheels": 24,
+        "total_wheel_bytes": 527757386,
+        "largest_wheel": {
+          "filename": "onnxruntime-1.32.0-cp314-cp314t-manylinux_2_28_x86_64.whl",
+          "size": 27798510,
+          "requires_python": ">=3.11"
+        },
+        "sdists": 0
+      }
+    },
+    "vllm": {
+      "version": "0.36.0",
+      "uploaded_at": "2026-12-25T10:19:39.597678Z",
+      "requires_python": "<3.15,>=3.11",
+      "license": "Apache-2.0",
+      "summary": "A high-throughput and memory-efficient inference and serving engine for LLMs",
+      "project_urls": {
+        "Documentation": "https://docs.vllm.ai/en/latest/",
+        "Homepage": "https://github.com/vllm-project/vllm",
+        "Slack": "https://slack.vllm.ai/"
+      },
+      "homepage": "https://pypi.org/project/vllm/",
+      "dependencies": {
+        "count": 95,
+        "extra_groups": [
+          "zen",
+          "bench",
+          "tensorizer",
+          "fastsafetensors",
+          "instanttensor",
+          "runai",
+          "audio",
+          "deepstream",
+          "cvcuda",
+          "helion",
+          "grpc",
+          "otel",
+          "extra-quant"
+        ],
+        "highlight": [
+          "transformers",
+          "opencv-python-headless",
+          "torch",
+          "torchvision"
+        ],
+        "all": [
+          "regex",
+          "cachetools",
+          "psutil",
+          "sentencepiece",
+          "numpy",
+          "requests",
+          "urllib3",
+          "certifi",
+          "tqdm",
+          "blake3",
+          "py-cpuinfo",
+          "transformers",
+          "huggingface_hub",
+          "tokenizers",
+          "safetensors",
+          "protobuf",
+          "fastapi",
+          "starlette",
+          "aiohttp",
+          "multidict",
+          "openai",
+          "pydantic",
+          "meteorjson",
+          "prometheus_client",
+          "pillow",
+          "prometheus-fastapi-instrumentator",
+          "tiktoken",
+          "llguidance",
+          "outlines_core",
+          "lark",
+          "xgrammar",
+          "typing_extensions",
+          "filelock",
+          "partial-json-parser",
+          "jsonschema",
+          "pyzmq",
+          "msgspec",
+          "mistral_common",
+          "opencv-python-headless",
+          "pyyaml",
+          "six",
+          "setuptools",
+          "einops",
+          "compressed-tensors",
+          "depyf",
+          "cloudpickle",
+          "watchfiles",
+          "python-json-logger",
+          "ninja",
+          "pybase64",
+          "cbor2",
+          "ijson",
+          "setproctitle",
+          "oss-harmony",
+          "anthropic",
+          "model-hosting-container-standards",
+          "mcp",
+          "opentelemetry-sdk",
+          "opentelemetry-api",
+          "opentelemetry-exporter-otlp",
+          "opentelemetry-semantic-conventions-ai",
+          "numba",
+          "torch",
+          "torchaudio",
+          "torchvision",
+          "torchcodec",
+          "pynvvideocodec",
+          "flashinfer-python",
+          "apache-tvm-ffi",
+          "tilelang",
+          "nvidia-cudnn-frontend",
+          "nvtx",
+          "fastsafetensors",
+          "instanttensor",
+          "nvidia-cutlass-dsl",
+          "quack-kernels",
+          "tokenspeed-mla",
+          "humming-kernels",
+          "zentorch",
+          "pandas",
+          "matplotlib",
+          "seaborn",
+          "datasets",
+          "scipy",
+          "plotly",
+          "tensorizer",
+          "runai-model-streamer",
+          "av",
+          "soundfile",
+          "soxr",
+          "nvidia-deepstream-videodecode-cu13",
+          "cvcuda-cu13",
+          "helion",
+          "smg-grpc-servicer",
+          "vllm-gguf-plugin"
+        ]
+      },
+      "latest_files": {
+        "wheels": 2,
+        "total_wheel_bytes": 435195419,
+        "largest_wheel": {
+          "filename": "vllm-0.36.0-cp311-abi3-manylinux_2_28_aarch64.whl",
+          "size": 217917700,
+          "requires_python": "<3.15,>=3.11"
+        },
+        "sdists": 1
+      }
+    }
+  },
+  "npm": {
+    "tesseract.js": {
+      "version": "7.0.0",
+      "license": "Apache-2.0",
+      "dependencies": [
+        "bmp-js",
+        "is-url",
+        "zlibjs",
+        "idb-keyval",
+        "node-fetch",
+        "tesseract.js-core",
+        "regenerator-runtime",
+        "wasm-feature-detect",
+        "opencollective-postinstall"
+      ],
+      "dist_unpacked_size": 1411341,
+      "dist_tarball_size": 1411341,
+      "repository": "git+https://github.com/naptha/tesseract.js.git"
+    }
+  },
+  "finished_at_utc": "2026-12-29T10:10:42.077Z"
+}

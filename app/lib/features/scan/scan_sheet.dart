@@ -169,6 +169,19 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
             ),
             const SizedBox(height: 10),
             _ScanOption(
+              key: const Key('scan-image-file'),
+              icon: Icons.image_outlined,
+              title: 'انتخاب فایل تصویر (JPG/PNG/WEBP/TIFF)',
+              subtitle: 'برای فایل‌های ذخیره‌شده یا اسناد TIFF؛ تصویر روی دستگاه بررسی و در صورت نیاز به JPEG تبدیل می‌شود.',
+              tint: AppColors.blue300,
+              onTap: () => _pick(
+                context,
+                source: 'file',
+                model: remoteEnabled ? selectedModel : null,
+              ),
+            ),
+            const SizedBox(height: 10),
+            _ScanOption(
               key: const Key('scan-pdf'),
               icon: Icons.picture_as_pdf_outlined,
               title: 'بارگذاری فایل PDF',
@@ -376,6 +389,21 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
         final result = await FilePicker.pickFile(
           type: FileType.custom,
           allowedExtensions: const ['pdf'],
+        );
+        final path = result?.path;
+        if (path == null) return;
+        paths = [path];
+      } else if (source == 'file') {
+        final result = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: const [
+            'jpg',
+            'jpeg',
+            'png',
+            'webp',
+            'tif',
+            'tiff',
+          ],
         );
         final path = result?.path;
         if (path == null) return;

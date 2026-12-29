@@ -35,6 +35,7 @@ String scanSourceLabel(String source) {
   return switch (source) {
     'camera' => 'دوربین',
     'gallery' => 'گالری',
+    'file' => 'فایل تصویر',
     'pdf' => 'PDF',
     _ => source.trim().isEmpty ? 'نامشخص' : source,
   };

@@ -5,5 +5,5 @@
 /// test (`test/v3_audit_flutter_regression_test.dart`) parses the pubspec and
 /// fails if these constants drift. `UpdateService`/`PackageInfo` remains the
 /// runtime source once a check has completed.
-const String kAppVersion = '4.0.0';
-const int kAppBuild = 5;
+const String kAppVersion = '4.1.0';
+const int kAppBuild = 6;

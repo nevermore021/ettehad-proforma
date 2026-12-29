@@ -1,0 +1,748 @@
+{
+  "schema": "azin-ocr-research/github-metadata/v1",
+  "note": "Public GitHub REST API snapshots for the V5 OCR engine evaluation. Stars/commits change; every number is an as-retrieved snapshot, not a quality claim.",
+  "repo": {
+    "path": "D:/myproject/ettehad-proforma",
+    "branch": "feature/v4-scan-reconstruction"
+  },
+  "retrieved_at_utc": "2026-12-29T10:08:52.733Z",
+  "window_30d_since_utc": "2026-11-29T10:08:52.733Z",
+  "endpoints_used": [
+    "GET /repos/{owner}/{repo}",
+    "GET /repos/{owner}/{repo}/releases?per_page=5",
+    "GET /repos/{owner}/{repo}/commits?since={30d}&per_page=100",
+    "GET /repos/{owner}/{repo}/tags?per_page=5 (only when releases are empty)"
+  ],
+  "repos": {
+    "paddleocr": {
+      "repo": "PaddlePaddle/PaddleOCR",
+      "errors": [],
+      "metadata": {
+        "full_name": "PaddlePaddle/PaddleOCR",
+        "html_url": "https://github.com/PaddlePaddle/PaddleOCR",
+        "description": "Turn any PDF or image document into structured data for your AI. A powerful, lightweight OCR toolkit that bridges the gap between images/PDFs and LLMs. Supports 100+ languages.",
+        "homepage": "https://www.paddleocr.com",
+        "stars": 95136,
+        "forks": 11858,
+        "open_issues_and_prs": 363,
+        "subscribers": 569,
+        "license": {
+          "spdx_id": "Apache-2.0",
+          "name": "Apache License 2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "language": "Python",
+        "created_at": "2020-05-08T10:38:16Z",
+        "updated_at": "2026-12-29T09:56:11Z",
+        "pushed_at": "2026-12-03T07:14:18Z",
+        "default_branch": "main",
+        "archived": false,
+        "topics": [
+          "ai4science",
+          "chineseocr",
+          "document-parsing",
+          "document-translation",
+          "kie",
+          "ocr",
+          "paddleocr-vl",
+          "pdf-extractor-rag",
+          "pdf-parser",
+          "pdf2markdown",
+          "pp-ocr",
+          "pp-structure",
+          "rag"
+        ]
+      },
+      "releases_recent": [
+        {
+          "tag_name": "v3.8.0",
+          "name": "v3.8.0",
+          "published_at": "2026-12-03T06:06:06Z",
+          "created_at": "2026-12-03T05:53:21Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.8.0"
+        },
+        {
+          "tag_name": "v3.7.0",
+          "name": "v3.7.0",
+          "published_at": "2026-06-11T12:09:14Z",
+          "created_at": "2026-06-11T11:27:04Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.7.0"
+        },
+        {
+          "tag_name": "v3.6.0",
+          "name": "v3.6.0",
+          "published_at": "2026-05-28T11:42:29Z",
+          "created_at": "2026-05-28T11:41:07Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.6.0"
+        },
+        {
+          "tag_name": "v3.5.0",
+          "name": "v3.5.0",
+          "published_at": "2026-04-21T08:40:47Z",
+          "created_at": "2026-04-21T08:37:51Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.5.0"
+        },
+        {
+          "tag_name": "v3.4.1",
+          "name": "v3.4.1",
+          "published_at": "2026-04-14T05:47:27Z",
+          "created_at": "2026-04-13T13:12:01Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.4.1"
+        }
+      ],
+      "latest_release": {
+        "tag_name": "v3.8.0",
+        "name": "v3.8.0",
+        "published_at": "2026-12-03T06:06:06Z",
+        "created_at": "2026-12-03T05:53:21Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/PaddlePaddle/PaddleOCR/releases/tag/v3.8.0"
+      },
+      "commits_last_30d": 1,
+      "latest_commit": {
+        "sha": "5cf92330404ea5860077b488557bdce2268e980e",
+        "date": "2026-12-03T05:53:21Z",
+        "message": "vl 1.8 (#18444)"
+      }
+    },
+    "docling": {
+      "repo": "docling-project/docling",
+      "errors": [],
+      "metadata": {
+        "full_name": "docling-project/docling",
+        "html_url": "https://github.com/docling-project/docling",
+        "description": "Get your documents ready for gen AI",
+        "homepage": "https://docling-project.github.io/docling",
+        "stars": 72558,
+        "forks": 5833,
+        "open_issues_and_prs": 1614,
+        "subscribers": 215,
+        "license": {
+          "spdx_id": "MIT",
+          "name": "MIT License",
+          "url": "https://api.github.com/licenses/mit"
+        },
+        "language": "Python",
+        "created_at": "2024-07-09T07:50:26Z",
+        "updated_at": "2026-12-29T09:33:03Z",
+        "pushed_at": "2026-12-28T13:49:08Z",
+        "default_branch": "main",
+        "archived": false,
+        "topics": [
+          "ai",
+          "convert",
+          "document-parser",
+          "document-parsing",
+          "documents",
+          "docx",
+          "html",
+          "markdown",
+          "pdf",
+          "pdf-converter",
+          "pdf-to-json",
+          "pdf-to-text",
+          "pptx",
+          "tables",
+          "xlsx"
+        ]
+      },
+      "releases_recent": [
+        {
+          "tag_name": "v2.159.2",
+          "name": null,
+          "published_at": "2026-12-23T16:20:21Z",
+          "created_at": "2026-12-23T16:20:18Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/docling-project/docling/releases/tag/v2.159.2"
+        },
+        {
+          "tag_name": "v2.159.1",
+          "name": null,
+          "published_at": "2026-12-16T13:10:20Z",
+          "created_at": "2026-12-16T13:10:16Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/docling-project/docling/releases/tag/v2.159.1"
+        },
+        {
+          "tag_name": "v2.159.0",
+          "name": null,
+          "published_at": "2026-12-14T09:57:09Z",
+          "created_at": "2026-12-14T09:57:05Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/docling-project/docling/releases/tag/v2.159.0"
+        },
+        {
+          "tag_name": "v2.158.0",
+          "name": null,
+          "published_at": "2026-12-10T16:23:53Z",
+          "created_at": "2026-12-10T16:23:50Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/docling-project/docling/releases/tag/v2.158.0"
+        },
+        {
+          "tag_name": "v2.157.0",
+          "name": null,
+          "published_at": "2026-12-08T06:31:58Z",
+          "created_at": "2026-12-08T06:31:54Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/docling-project/docling/releases/tag/v2.157.0"
+        }
+      ],
+      "latest_release": {
+        "tag_name": "v2.159.2",
+        "name": null,
+        "published_at": "2026-12-23T16:20:21Z",
+        "created_at": "2026-12-23T16:20:18Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/docling-project/docling/releases/tag/v2.159.2"
+      },
+      "commits_last_30d": "100+",
+      "latest_commit": {
+        "sha": "1576517131461757620d1acec062f25e3cf16d82",
+        "date": "2026-12-28T13:49:06Z",
+        "message": "fix(html): close omitted table group end tags (#6334)"
+      }
+    },
+    "mineru": {
+      "repo": "opendatalab/MinerU",
+      "errors": [],
+      "metadata": {
+        "full_name": "opendatalab/MinerU",
+        "html_url": "https://github.com/opendatalab/MinerU",
+        "description": "Transforms complex documents like PDFs and Office docs into LLM-ready markdown/JSON for your Agentic workflows.",
+        "homepage": "https://opendatalab.github.io/MinerU/",
+        "stars": 88840,
+        "forks": 7186,
+        "open_issues_and_prs": 24,
+        "subscribers": 285,
+        "license": {
+          "spdx_id": "NOASSERTION",
+          "name": "Other",
+          "url": null
+        },
+        "language": "Python",
+        "created_at": "2024-02-29T08:52:34Z",
+        "updated_at": "2026-12-29T10:06:11Z",
+        "pushed_at": "2026-12-29T09:38:14Z",
+        "default_branch": "master",
+        "archived": false,
+        "topics": [
+          "ai4science",
+          "document-analysis",
+          "docx",
+          "extract-data",
+          "layout-analysis",
+          "ocr",
+          "parser",
+          "pdf",
+          "pdf-converter",
+          "pdf-extractor-llm",
+          "pdf-extractor-pretrain",
+          "pdf-extractor-rag",
+          "pdf-parser",
+          "pptx",
+          "python",
+          "xlsx"
+        ]
+      },
+      "releases_recent": [
+        {
+          "tag_name": "mineru-4.5.6-released",
+          "name": "MinerU 4.5.6",
+          "published_at": "2026-12-26T20:15:16Z",
+          "created_at": "2026-12-26T20:06:18Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.6-released"
+        },
+        {
+          "tag_name": "mineru-4.5.5-released",
+          "name": "MinerU 4.5.5",
+          "published_at": "2026-12-26T15:22:46Z",
+          "created_at": "2026-12-26T15:14:45Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.5-released"
+        },
+        {
+          "tag_name": "mineru-4.5.4-released",
+          "name": "MinerU 4.5.4",
+          "published_at": "2026-12-26T05:31:17Z",
+          "created_at": "2026-12-26T05:24:33Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.4-released"
+        },
+        {
+          "tag_name": "mineru-4.5.3-released",
+          "name": "mineru-4.5.3-released",
+          "published_at": "2026-12-25T19:20:16Z",
+          "created_at": "2026-12-25T19:13:30Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.3-released"
+        },
+        {
+          "tag_name": "mineru-4.5.2-released",
+          "name": "MinerU 4.5.2",
+          "published_at": "2026-12-25T09:30:04Z",
+          "created_at": "2026-12-25T09:22:28Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.2-released"
+        }
+      ],
+      "latest_release": {
+        "tag_name": "mineru-4.5.6-released",
+        "name": "MinerU 4.5.6",
+        "published_at": "2026-12-26T20:15:16Z",
+        "created_at": "2026-12-26T20:06:18Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.6-released"
+      },
+      "commits_last_30d": "100+",
+      "latest_commit": {
+        "sha": "61a9969cc6090da503be4c00dd91b761ae31cad3",
+        "date": "2026-12-27T08:46:45Z",
+        "message": "Merge dev into master for Doclib paths and bilingual SDK guides"
+      }
+    },
+    "surya": {
+      "repo": "VikParuchuri/surya",
+      "errors": [],
+      "metadata": {
+        "full_name": "datalab-to/surya",
+        "html_url": "https://github.com/datalab-to/surya",
+        "description": "OCR, layout analysis, reading order, table recognition in 90+ languages",
+        "homepage": "https://www.datalab.to",
+        "stars": 21703,
+        "forks": 1580,
+        "open_issues_and_prs": 15,
+        "subscribers": 123,
+        "license": {
+          "spdx_id": "Apache-2.0",
+          "name": "Apache License 2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "language": "Python",
+        "created_at": "2024-01-10T05:17:42Z",
+        "updated_at": "2026-12-29T05:30:35Z",
+        "pushed_at": "2026-12-28T19:50:07Z",
+        "default_branch": "master",
+        "archived": false,
+        "topics": [
+          "deep-learning",
+          "document-ai",
+          "document-parsing",
+          "layout-analysis",
+          "multilingual-ocr",
+          "ocr",
+          "optical-character-recognition",
+          "pdf",
+          "python",
+          "reading-order",
+          "table-recognition",
+          "text-recognition",
+          "vision-language-model",
+          "vllm"
+        ]
+      },
+      "releases_recent": [
+        {
+          "tag_name": "v0.24.1",
+          "name": "v0.24.1",
+          "published_at": "2026-12-04T22:53:49Z",
+          "created_at": "2026-12-04T22:52:28Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/datalab-to/surya/releases/tag/v0.24.1"
+        },
+        {
+          "tag_name": "v0.24.0",
+          "name": "Surya v0.24.0 — Zero-PyTorch Lightweight Architecture, Interactive Web Viewer (surya_gui) & Agent-Ready CLI",
+          "published_at": "2026-11-13T15:24:54Z",
+          "created_at": "2026-11-13T01:44:43Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/datalab-to/surya/releases/tag/v0.24.0"
+        },
+        {
+          "tag_name": "v0.23.0",
+          "name": "Surya 2.5",
+          "published_at": "2026-10-29T18:03:40Z",
+          "created_at": "2026-10-29T17:01:23Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/datalab-to/surya/releases/tag/v0.23.0"
+        },
+        {
+          "tag_name": "v0.22.1",
+          "name": "Layout Fixes",
+          "published_at": "2026-07-20T19:31:07Z",
+          "created_at": "2026-07-20T19:30:37Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/datalab-to/surya/releases/tag/v0.22.1"
+        },
+        {
+          "tag_name": "v0.22.0",
+          "name": "Model servers",
+          "published_at": "2026-07-17T14:38:26Z",
+          "created_at": "2026-07-17T14:32:47Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/datalab-to/surya/releases/tag/v0.22.0"
+        }
+      ],
+      "latest_release": {
+        "tag_name": "v0.24.1",
+        "name": "v0.24.1",
+        "published_at": "2026-12-04T22:53:49Z",
+        "created_at": "2026-12-04T22:52:28Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/datalab-to/surya/releases/tag/v0.24.1"
+      },
+      "commits_last_30d": 23,
+      "latest_commit": {
+        "sha": "8571bc909fc5bf3a1517640ffc0706ea23ab8348",
+        "date": "2026-12-23T17:11:15Z",
+        "message": "ci(pr-title): skip checks on closed pull requests (#600)"
+      }
+    },
+    "easyocr": {
+      "repo": "JaidedAI/EasyOCR",
+      "errors": [],
+      "metadata": {
+        "full_name": "JaidedAI/EasyOCR",
+        "html_url": "https://github.com/JaidedAI/EasyOCR",
+        "description": "Ready-to-use OCR with 80+ supported languages and all popular writing scripts including Latin, Chinese, Arabic, Devanagari, Cyrillic and etc.",
+        "homepage": "https://www.jaided.ai",
+        "stars": 30255,
+        "forks": 3637,
+        "open_issues_and_prs": 554,
+        "subscribers": 326,
+        "license": {
+          "spdx_id": "Apache-2.0",
+          "name": "Apache License 2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "language": "Python",
+        "created_at": "2020-03-14T11:46:39Z",
+        "updated_at": "2026-12-28T20:30:38Z",
+        "pushed_at": "2026-11-13T00:06:56Z",
+        "default_branch": "master",
+        "archived": false,
+        "topics": [
+          "cnn",
+          "crnn",
+          "data-mining",
+          "deep-learning",
+          "easyocr",
+          "image-processing",
+          "information-retrieval",
+          "lstm",
+          "machine-learning",
+          "ocr",
+          "optical-character-recognition",
+          "python",
+          "pytorch",
+          "scene-text",
+          "scene-text-recognition"
+        ]
+      },
+      "releases_recent": [
+        {
+          "tag_name": "v1.7.2",
+          "name": "v1.7.2",
+          "published_at": "2024-09-24T11:24:36Z",
+          "created_at": "2024-09-24T11:18:06Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/JaidedAI/EasyOCR/releases/tag/v1.7.2"
+        },
+        {
+          "tag_name": "v1.7.1",
+          "name": "v1.7.1",
+          "published_at": "2023-09-04T11:53:04Z",
+          "created_at": "2023-09-04T11:42:16Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/JaidedAI/EasyOCR/releases/tag/v1.7.1"
+        },
+        {
+          "tag_name": "v1.7.0",
+          "name": "v1.7.0",
+          "published_at": "2023-05-25T09:11:38Z",
+          "created_at": "2023-05-25T09:10:38Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/JaidedAI/EasyOCR/releases/tag/v1.7.0"
+        },
+        {
+          "tag_name": "v1.6.2",
+          "name": "v1.6.2",
+          "published_at": "2022-09-15T11:34:18Z",
+          "created_at": "2022-09-15T11:31:42Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/JaidedAI/EasyOCR/releases/tag/v1.6.2"
+        },
+        {
+          "tag_name": "v1.6.1",
+          "name": "v1.6.1",
+          "published_at": "2022-09-01T08:23:19Z",
+          "created_at": "2022-09-01T08:18:35Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/JaidedAI/EasyOCR/releases/tag/v1.6.1"
+        }
+      ],
+      "latest_release": {
+        "tag_name": "v1.7.2",
+        "name": "v1.7.2",
+        "published_at": "2024-09-24T11:24:36Z",
+        "created_at": "2024-09-24T11:18:06Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/JaidedAI/EasyOCR/releases/tag/v1.7.2"
+      },
+      "commits_last_30d": 0,
+      "latest_commit": {
+        "sha": "2f77e2e8125d666af859a57d49014731ecbf40c6",
+        "date": "2026-11-13T00:06:56Z",
+        "message": "Merge pull request #1464 from Sainath-Reddy7/fix/readme-dead-link",
+        "outside_30d_window": true
+      }
+    },
+    "tesseract": {
+      "repo": "tesseract-ocr/tesseract",
+      "errors": [],
+      "metadata": {
+        "full_name": "tesseract-ocr/tesseract",
+        "html_url": "https://github.com/tesseract-ocr/tesseract",
+        "description": "Tesseract Open Source OCR Engine (main repository)",
+        "homepage": "https://tesseract-ocr.github.io/",
+        "stars": 78150,
+        "forks": 10980,
+        "open_issues_and_prs": 513,
+        "subscribers": 1705,
+        "license": {
+          "spdx_id": "Apache-2.0",
+          "name": "Apache License 2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "language": "C++",
+        "created_at": "2014-08-12T18:04:59Z",
+        "updated_at": "2026-12-29T10:02:35Z",
+        "pushed_at": "2026-12-29T06:26:22Z",
+        "default_branch": "main",
+        "archived": false,
+        "topics": [
+          "hacktoberfest",
+          "lstm",
+          "machine-learning",
+          "ocr",
+          "ocr-engine",
+          "tesseract",
+          "tesseract-ocr"
+        ]
+      },
+      "releases_recent": [
+        {
+          "tag_name": "5.5.6",
+          "name": "5.5.6",
+          "published_at": "2026-12-19T18:45:26Z",
+          "created_at": "2026-12-19T18:42:55Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.6"
+        },
+        {
+          "tag_name": "5.5.5",
+          "name": "5.5.5",
+          "published_at": "2026-11-26T17:23:19Z",
+          "created_at": "2026-11-26T17:08:01Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5"
+        },
+        {
+          "tag_name": "5.5.4",
+          "name": "5.5.4",
+          "published_at": "2026-10-28T11:19:43Z",
+          "created_at": "2026-10-28T11:14:49Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.4"
+        },
+        {
+          "tag_name": "5.5.3",
+          "name": "5.5.3",
+          "published_at": "2026-07-24T18:33:22Z",
+          "created_at": "2026-07-24T18:29:26Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.3"
+        },
+        {
+          "tag_name": "5.5.2",
+          "name": "5.5.2",
+          "published_at": "2025-12-26T17:32:31Z",
+          "created_at": "2025-12-26T17:29:46Z",
+          "prerelease": false,
+          "draft": false,
+          "html_url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.2"
+        }
+      ],
+      "latest_release": {
+        "tag_name": "5.5.6",
+        "name": "5.5.6",
+        "published_at": "2026-12-19T18:45:26Z",
+        "created_at": "2026-12-19T18:42:55Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.6"
+      },
+      "commits_last_30d": "100+",
+      "latest_commit": {
+        "sha": "6411df33a58fa2e2ae5a39e44544f6e9ac5d8ceb",
+        "date": "2026-12-29T06:26:21Z",
+        "message": "Accept a hyphen in commit author names of several words"
+      }
+    },
+    "deepseek_ocr": {
+      "repo": "deepseek-ai/DeepSeek-OCR",
+      "errors": [],
+      "metadata": {
+        "full_name": "deepseek-ai/DeepSeek-OCR",
+        "html_url": "https://github.com/deepseek-ai/DeepSeek-OCR",
+        "description": "Contexts Optical Compression",
+        "homepage": null,
+        "stars": 24284,
+        "forks": 2226,
+        "open_issues_and_prs": 294,
+        "subscribers": 112,
+        "license": {
+          "spdx_id": "MIT",
+          "name": "MIT License",
+          "url": "https://api.github.com/licenses/mit"
+        },
+        "language": "Python",
+        "created_at": "2025-10-17T06:14:27Z",
+        "updated_at": "2026-12-29T06:59:38Z",
+        "pushed_at": "2026-01-27T03:45:14Z",
+        "default_branch": "main",
+        "archived": false,
+        "topics": []
+      },
+      "releases_recent": [],
+      "latest_release": null,
+      "recent_tags": [],
+      "commits_last_30d": 0,
+      "latest_commit": {
+        "sha": "09eaf526153e7a01ed16c9dea8c96282aaea29c0",
+        "date": "2026-01-27T03:45:14Z",
+        "message": "Update README with DeepSeek-OCR2 release info",
+        "outside_30d_window": true
+      }
+    },
+    "deepseek_ocr_2": {
+      "repo": "deepseek-ai/DeepSeek-OCR-2",
+      "errors": [],
+      "metadata": {
+        "full_name": "deepseek-ai/DeepSeek-OCR-2",
+        "html_url": "https://github.com/deepseek-ai/DeepSeek-OCR-2",
+        "description": "Visual Causal Flow",
+        "homepage": "",
+        "stars": 3782,
+        "forks": 366,
+        "open_issues_and_prs": 56,
+        "subscribers": 26,
+        "license": {
+          "spdx_id": "Apache-2.0",
+          "name": "Apache License 2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "language": "Python",
+        "created_at": "2026-01-27T03:05:42Z",
+        "updated_at": "2026-12-29T07:00:13Z",
+        "pushed_at": "2026-02-03T00:34:18Z",
+        "default_branch": "main",
+        "archived": false,
+        "topics": []
+      },
+      "releases_recent": [],
+      "latest_release": null,
+      "recent_tags": [],
+      "commits_last_30d": 0,
+      "latest_commit": {
+        "sha": "2f3699ebbb96fa8af32212e8c170f2cc28730fad",
+        "date": "2026-02-03T00:34:17Z",
+        "message": "Update Arxiv paper link in README.md",
+        "outside_30d_window": true
+      }
+    },
+    "qwen3_vl": {
+      "repo": "QwenLM/Qwen3-VL",
+      "errors": [],
+      "metadata": {
+        "full_name": "QwenLM/Qwen3-VL",
+        "html_url": "https://github.com/QwenLM/Qwen3-VL",
+        "description": "Qwen3-VL is the multimodal large language model series developed by Qwen team, Alibaba Group.",
+        "homepage": "",
+        "stars": 20383,
+        "forks": 1932,
+        "open_issues_and_prs": 459,
+        "subscribers": 101,
+        "license": {
+          "spdx_id": "Apache-2.0",
+          "name": "Apache License 2.0",
+          "url": "https://api.github.com/licenses/apache-2.0"
+        },
+        "language": "Jupyter Notebook",
+        "created_at": "2024-08-29T08:30:38Z",
+        "updated_at": "2026-12-29T09:07:47Z",
+        "pushed_at": "2026-01-30T04:47:30Z",
+        "default_branch": "main",
+        "archived": false,
+        "topics": []
+      },
+      "releases_recent": [],
+      "latest_release": null,
+      "recent_tags": [],
+      "commits_last_30d": 0,
+      "latest_commit": {
+        "sha": "96588727e44c78b25ba03ea03b8e12f7e64fd0da",
+        "date": "2026-01-30T04:47:30Z",
+        "message": "Merge pull request #1971 from 2003jiahang/patch-1",
+        "outside_30d_window": true
+      }
+    }
+  },
+  "rate_limit": {
+    "min_remaining_seen": 18,
+    "last_reset_utc": "2026-12-29T10:25:33.000Z"
+  },
+  "finished_at_utc": "2026-12-29T10:09:19.022Z",
+  "retrieval_notes": "latest_commit for repos with 0 commits in the 30-day window was backfilled via GET /repos/{repo}/commits?per_page=1 at the same retrieval session.",
+  "backfilled_at_utc": "2026-12-29T10:10:04.334Z"
+}
