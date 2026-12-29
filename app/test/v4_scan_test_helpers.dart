@@ -96,7 +96,8 @@ InvoiceItem scanItem({
   final isFirst = index == 0;
   return InvoiceItem(
     description:
-        description ?? (isFirst ? 'زانویی ۹۰ درجه درزدار سنگین' : 'سه‌راهی ۹۰ درجه'),
+        description ??
+        (isFirst ? 'زانویی ۹۰ درجه درزدار سنگین' : 'سه‌راهی ۹۰ درجه'),
     rawName: isFirst ? 'زانو ۹۰ درجه' : 'سه راهی',
     productCode: isFirst ? 'NZ-EL-906' : 'NZ-TE-090',
     size: isFirst ? '۶ اینچ' : '۴ اینچ',
@@ -366,10 +367,7 @@ class FakeScanService extends ScanService {
     : super(
         ocr: OcrService(models: ModelManager()),
         pdf: PdfImportService(ocr: OcrService(models: ModelManager())),
-        remoteAi: RemoteAiService(
-          api: fakeApi(),
-          tokenProvider: () => null,
-        ),
+        remoteAi: RemoteAiService(api: fakeApi(), tokenProvider: () => null),
         localAi: LocalAiService(models: ModelManager()),
         models: ModelManager(),
       );
@@ -603,9 +601,7 @@ class FakeScanHistoryStore extends ScanHistoryStore {
       errorCode: errorCode,
       originalImagePaths: isPdf
           ? originalImagePaths
-          : (originalImagePaths.isNotEmpty
-                ? originalImagePaths
-                : inputPaths),
+          : (originalImagePaths.isNotEmpty ? originalImagePaths : inputPaths),
       processedImagePaths: processedImagePaths,
       inputPaths: isPdf ? [pdfPath] : inputPaths,
       resultJson: const {},
@@ -642,9 +638,7 @@ class FakeScanHistoryStore extends ScanHistoryStore {
   Future<bool> delete(String id, {int? userId}) async {
     final wanted = userId ?? ownerId;
     final before = entries.length;
-    entries.removeWhere(
-      (entry) => entry.id == id && entry.userId == wanted,
-    );
+    entries.removeWhere((entry) => entry.id == id && entry.userId == wanted);
     return entries.length != before;
   }
 
@@ -761,7 +755,10 @@ class RecordingAppController extends FakeAppController {
     if (saved == null) {
       throw StateError('uploadInvoicePdf called before saveInvoice');
     }
-    final updated = saved.copyWith(id: id, pdfUrl: 'https://example.test/invoice.pdf');
+    final updated = saved.copyWith(
+      id: id,
+      pdfUrl: 'https://example.test/invoice.pdf',
+    );
     lastSavedInvoice = updated;
     return updated;
   }
@@ -809,9 +806,8 @@ Future<RecordingAppController> pumpV4(
           GlobalCupertinoLocalizations.delegate,
         ],
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: Directionality(
             textDirection: TextDirection.rtl,
             child: child ?? const SizedBox.shrink(),

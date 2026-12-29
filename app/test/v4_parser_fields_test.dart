@@ -103,12 +103,7 @@ void main() {
   group('ExtractionResult V4 fields', () {
     test('seller, currency, page/total pages and top-level needs_review map through', () {
       final r = parser.fromAiJson(
-        _payload(
-          page: 2,
-          totalPages: 3,
-          needsReview: false,
-          confidence: 0.93,
-        ),
+        _payload(page: 2, totalPages: 3, needsReview: false, confidence: 0.93),
         preferredBrandId: 'iran-ettehad',
       );
       expect(r.sellerName, 'بازرگانی آذین');
@@ -181,23 +176,29 @@ void main() {
       expect(unknown.items.single.needsReview, isTrue);
     });
 
-    test('page/row context falls back to the part page and 1-based row order', () {
-      final r = parser.fromAiJson(
-        _payload(
-          page: 2,
-          totalPages: 4,
-          items: [_item(row: 7), _item(description: 'سه راهی ۶ اینچ', size: '6')],
-        ),
-        preferredBrandId: 'iran-ettehad',
-      );
-      expect(r.items, hasLength(2));
-      expect(r.items[0].page, 2);
-      expect(r.items[0].row, 7);
-      expect(r.items[1].page, 2);
-      expect(r.items[1].row, 2);
-      expect(r.page, 2);
-      expect(r.totalPages, 4);
-    });
+    test(
+      'page/row context falls back to the part page and 1-based row order',
+      () {
+        final r = parser.fromAiJson(
+          _payload(
+            page: 2,
+            totalPages: 4,
+            items: [
+              _item(row: 7),
+              _item(description: 'سه راهی ۶ اینچ', size: '6'),
+            ],
+          ),
+          preferredBrandId: 'iran-ettehad',
+        );
+        expect(r.items, hasLength(2));
+        expect(r.items[0].page, 2);
+        expect(r.items[0].row, 7);
+        expect(r.items[1].page, 2);
+        expect(r.items[1].row, 2);
+        expect(r.page, 2);
+        expect(r.totalPages, 4);
+      },
+    );
 
     test('single-page payload without total_pages infers total_pages=1 when page is known', () {
       final r = parser.fromAiJson(
@@ -246,9 +247,7 @@ void main() {
     test('raw_name fallback keeps the row and forces review', () {
       final r = parser.fromAiJson(
         _payload(
-          items: [
-            _item(description: '', rawName: 'زانو ۹۰ درجه ۶ اینچ'),
-          ],
+          items: [_item(description: '', rawName: 'زانو ۹۰ درجه ۶ اینچ')],
         ),
         preferredBrandId: 'iran-ettehad',
       );
@@ -270,7 +269,11 @@ void main() {
 
     test('bbox accepts a 4-element list and rejects invalid boxes without fabricating one', () {
       final listBox = parser.fromAiJson(
-        _payload(items: [_item(bbox: [0.05, 0.1, 0.4, 0.2])]),
+        _payload(
+          items: [
+            _item(bbox: [0.05, 0.1, 0.4, 0.2]),
+          ],
+        ),
         preferredBrandId: 'iran-ettehad',
       );
       expect(listBox.items.single.bbox, isNotNull);
@@ -328,17 +331,12 @@ void main() {
       expect(item.needsReview, isTrue);
       expect(item.note, contains('تخفیف'));
       expect(r.needsReview, isTrue);
-      expect(
-        r.warnings.any((w) => w.contains('تخفیف/مالیات ردیفی')),
-        isTrue,
-      );
+      expect(r.warnings.any((w) => w.contains('تخفیف/مالیات ردیفی')), isTrue);
     });
 
     test('invalid row discount/tax do not crash and flag the row', () {
       final r = parser.fromAiJson(
-        _payload(
-          items: [_item(discount: 'abc', tax: -5)],
-        ),
+        _payload(items: [_item(discount: 'abc', tax: -5)]),
         preferredBrandId: 'iran-ettehad',
       );
       final item = r.items.single;
@@ -405,10 +403,7 @@ void main() {
       expect(r.items.first.unitPrice, 1460000);
       // The server warning is kept and no duplicate warning is invented.
       expect(r.warnings, contains('اختلاف بازبین در فیلدهای: total'));
-      expect(
-        r.warnings.where((w) => w.contains('اختلاف')).length,
-        1,
-      );
+      expect(r.warnings.where((w) => w.contains('اختلاف')).length, 1);
     });
 
     test('disagreed verification without a server warning gets a Persian warning naming fields', () {
@@ -512,54 +507,62 @@ void main() {
       expect(r.warnings.any((w) => w.contains('قابل‌اتکا')), isTrue);
     });
 
-    test('verification is also read from the _verification metadata envelope', () {
-      final payload = _payload()
-        ..['_verification'] = {
-          'status': 'disagreed',
-          'model': 'glm-5.4',
-          'mismatches': [
-            {'field': 'date', 'primary': '1405/01/01', 'verifier': '1405/01/02'},
-          ],
-        };
-      final r = parser.fromAiJson(payload, preferredBrandId: 'iran-ettehad');
-      expect(r.verificationDisagreed, isTrue);
-      expect(r.items.single.needsReview, isTrue);
-      expect(r.warnings.any((w) => w.contains('تاریخ')), isTrue);
-    });
+    test(
+      'verification is also read from the _verification metadata envelope',
+      () {
+        final payload = _payload()
+          ..['_verification'] = {
+            'status': 'disagreed',
+            'model': 'glm-5.4',
+            'mismatches': [
+              {
+                'field': 'date',
+                'primary': '1405/01/01',
+                'verifier': '1405/01/02',
+              },
+            ],
+          };
+        final r = parser.fromAiJson(payload, preferredBrandId: 'iran-ettehad');
+        expect(r.verificationDisagreed, isTrue);
+        expect(r.items.single.needsReview, isTrue);
+        expect(r.warnings.any((w) => w.contains('تاریخ')), isTrue);
+      },
+    );
   });
 
   group('ExtractionResult serialization', () {
     test('toJson/fromJson round-trips every field (history contract)', () {
-      final original = parser.fromAiJson(
-        _payload(
-          page: 2,
-          totalPages: 3,
-          needsReview: true,
-          items: [
-            _item(
-              rawName: 'زنو ۹۰',
-              confidence: 0.71,
+      final original = parser
+          .fromAiJson(
+            _payload(
               page: 2,
-              row: 1,
-              bbox: {'x': 0.1, 'y': 0.2, 'w': 0.5, 'h': 0.1},
-              discount: 1000,
-              tax: 500,
-              total: 2920000,
+              totalPages: 3,
+              needsReview: true,
+              items: [
+                _item(
+                  rawName: 'زنو ۹۰',
+                  confidence: 0.71,
+                  page: 2,
+                  row: 1,
+                  bbox: {'x': 0.1, 'y': 0.2, 'w': 0.5, 'h': 0.1},
+                  discount: 1000,
+                  tax: 500,
+                  total: 2920000,
+                ),
+              ],
+              subtotal: 2920000,
+              taxPercent: 10,
+              total: 3212000,
+              payable: 3212000,
+              verification: {
+                'status': 'agreed',
+                'model': 'glm-5.4',
+                'latency_ms': 800,
+                'mismatches': [],
+              },
             ),
-          ],
-          subtotal: 2920000,
-          taxPercent: 10,
-          total: 3212000,
-          payable: 3212000,
-          verification: {
-            'status': 'agreed',
-            'model': 'glm-5.4',
-            'latency_ms': 800,
-            'mismatches': [],
-          },
-        ),
-        preferredBrandId: 'iran-ettehad',
-      )
+            preferredBrandId: 'iran-ettehad',
+          )
           .copyWith(
             sellerName: 'فروشنده تست',
             sellerPhone: '02111111111',
@@ -574,7 +577,8 @@ void main() {
             brandName: 'آذین',
           );
 
-      final json = jsonDecode(jsonEncode(original.toJson())) as Map<String, dynamic>;
+      final json =
+          jsonDecode(jsonEncode(original.toJson())) as Map<String, dynamic>;
       final restored = ExtractionResult.fromJson(json);
       expect(restored.sellerName, 'فروشنده تست');
       expect(restored.sellerPhone, '02111111111');
@@ -607,15 +611,27 @@ void main() {
     });
 
     test('copyWith preserves all fields it does not override', () {
-      final base = parser.fromAiJson(
-        _payload(
-          page: 1,
-          totalPages: 2,
-          items: [_item(bbox: {'x': 0.1, 'y': 0.2, 'w': 0.5, 'h': 0.1})],
-          verification: {'status': 'agreed', 'model': 'glm-5.4', 'mismatches': []},
-        ),
-        preferredBrandId: 'iran-ettehad',
-      ).copyWith(sellerName: 'فروشنده', currency: 'IRT', documentDate: '1405/02/22');
+      final base = parser
+          .fromAiJson(
+            _payload(
+              page: 1,
+              totalPages: 2,
+              items: [
+                _item(bbox: {'x': 0.1, 'y': 0.2, 'w': 0.5, 'h': 0.1}),
+              ],
+              verification: {
+                'status': 'agreed',
+                'model': 'glm-5.4',
+                'mismatches': [],
+              },
+            ),
+            preferredBrandId: 'iran-ettehad',
+          )
+          .copyWith(
+            sellerName: 'فروشنده',
+            currency: 'IRT',
+            documentDate: '1405/02/22',
+          );
       final copy = base.copyWith(needsReview: true);
       expect(copy.sellerName, 'فروشنده');
       expect(copy.currency, 'IRT');
@@ -676,7 +692,11 @@ void main() {
             'role': 'primary',
             'provider': 'opencode_go',
           },
-          {'id': 'gemini-4-argon', 'label': 'Gemini 4 Argon', 'role': 'fallback'},
+          {
+            'id': 'gemini-4-argon',
+            'label': 'Gemini 4 Argon',
+            'role': 'fallback',
+          },
           {'id': 'glm-5.4', 'label': 'GLM 5.4', 'role': 'verifier'},
           {'id': 'kimi-k3.2-flash', 'label': 'Kimi', 'role': 'something-else'},
         ],
@@ -760,7 +780,8 @@ void main() {
         },
         'endpoints': {'ai_extract': '/ai/extract'},
       });
-      final json = jsonDecode(jsonEncode(config.toJson())) as Map<String, dynamic>;
+      final json =
+          jsonDecode(jsonEncode(config.toJson())) as Map<String, dynamic>;
       final restored = AppConfig.fromJson(json);
       expect(restored.appName, 'اپ تست');
       expect(restored.brandName, 'برند تست');
@@ -791,7 +812,12 @@ void main() {
     });
 
     test('tryParse accepts map and list, rejects junk', () {
-      final fromMap = ItemBBox.tryParse({'x': 0.1, 'y': 0.2, 'w': 0.3, 'h': 0.4});
+      final fromMap = ItemBBox.tryParse({
+        'x': 0.1,
+        'y': 0.2,
+        'w': 0.3,
+        'h': 0.4,
+      });
       expect(fromMap, isNotNull);
       expect(fromMap!.toJson(), {'x': 0.1, 'y': 0.2, 'w': 0.3, 'h': 0.4});
       final fromList = ItemBBox.tryParse([0.1, 0.2, 0.3, 0.4]);

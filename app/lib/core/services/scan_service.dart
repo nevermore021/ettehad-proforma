@@ -933,13 +933,11 @@ class ScanService {
       engine: 'pdf-text',
       ocrQuality: quality.score,
     );
-    final resultWarnings = <String>[...warnings, ...parsed.warnings]
-        .toSet()
-        .toList(growable: false);
-    final result = parsed.copyWith(
-      warnings: resultWarnings,
-      needsReview: true,
-    );
+    final resultWarnings = <String>[
+      ...warnings,
+      ...parsed.warnings,
+    ].toSet().toList(growable: false);
+    final result = parsed.copyWith(warnings: resultWarnings, needsReview: true);
     onProgress?.call(
       ScanProgress(
         'آماده‌سازی نتیجه برای بازبینی',
@@ -954,7 +952,8 @@ class ScanService {
       usedAi: false,
       aiEngine: null,
       aiAttempted: false,
-      aiUnavailableReason: 'رندر صفحات PDF برای تحلیل تصویری ممکن نشد؛ متن تایپ‌شده پردازش شد.',
+      aiUnavailableReason:
+          'رندر صفحات PDF برای تحلیل تصویری ممکن نشد؛ متن تایپ‌شده پردازش شد.',
       durationMs: watch.elapsedMilliseconds,
       source: 'pdf',
       warnings: resultWarnings,
@@ -1019,7 +1018,9 @@ class ScanService {
     if (result.needsAi) {
       aiAttempted = true;
       final localAllowed =
-          _localAi.isAvailable && _models.autoFallbackEnabled && aiImages.isNotEmpty;
+          _localAi.isAvailable &&
+          _models.autoFallbackEnabled &&
+          aiImages.isNotEmpty;
       if (localAllowed) {
         cancelToken?.throwIfCancelled();
         onProgress?.call(
@@ -1063,13 +1064,11 @@ class ScanService {
         }
       } else {
         if (!_localAi.isAvailable) {
-          aiUnavailableReason =
-              'مدل هوش مصنوعی محلی روی گوشی نصب نیست؛ از بخش «مدل‌ها» دانلود کنید.';
+          aiUnavailableReason = 'مدل هوش مصنوعی محلی روی گوشی نصب نیست؛ از بخش «مدل‌ها» دانلود کنید.';
         } else if (!_models.autoFallbackEnabled) {
           aiUnavailableReason = 'تحلیل خودکار هوش مصنوعی در تنظیمات خاموش است.';
         } else {
-          aiUnavailableReason =
-              'تصویری برای تحلیل هوشمند محلی در دسترس نبود.';
+          aiUnavailableReason = 'تصویری برای تحلیل هوشمند محلی در دسترس نبود.';
         }
         warnings.add(
           'OCR نتوانست سند را با اطمینان کامل بخواند. برای تحلیل هوشمند، مدل محلی را دانلود کنید یا هوش مصنوعی آنلاین را در پنل سایت فعال کنید.',
@@ -1079,9 +1078,10 @@ class ScanService {
 
     totalDuration.stop();
     onProgress?.call(const ScanProgress('آماده‌سازی نتیجه برای بازبینی', 5));
-    final resultWarnings = <String>[...warnings, ...result.warnings]
-        .toSet()
-        .toList(growable: false);
+    final resultWarnings = <String>[
+      ...warnings,
+      ...result.warnings,
+    ].toSet().toList(growable: false);
     final finalResult = result.copyWith(
       warnings: resultWarnings,
       needsReview:
@@ -1215,9 +1215,7 @@ class ScanService {
         : (payload['verification'] is Map
               ? Map<String, dynamic>.from(payload['verification'] as Map)
               : (gateway != null && gateway['verification'] is Map
-                    ? Map<String, dynamic>.from(
-                        gateway['verification'] as Map,
-                      )
+                    ? Map<String, dynamic>.from(gateway['verification'] as Map)
                     : null));
     return _AiPart(
       payload: payload,
@@ -1392,9 +1390,7 @@ class ScanService {
     final picked = selectedModel?.trim() ?? '';
     final resolvedRequested = requested.isNotEmpty
         ? requested
-        : (picked.isNotEmpty
-              ? picked
-              : (used.isNotEmpty ? used : null));
+        : (picked.isNotEmpty ? picked : (used.isNotEmpty ? used : null));
     return _AggregateMeta(
       requestedModel: resolvedRequested,
       usedModel: used.isEmpty ? null : used,
@@ -1508,9 +1504,7 @@ class ScanService {
       'notes': first.payload['notes'],
       'page': null,
       'total_pages': totalPages,
-      'needs_review': parts.any(
-        (part) => part.payload['needs_review'] == true,
-      ),
+      'needs_review': parts.any((part) => part.payload['needs_review'] == true),
       if (mergedVerification != null) 'verification': mergedVerification,
       // Per-page warnings (including the server's grounding/IRR warnings)
       // must survive the merge; otherwise a multi-image run could drop the
@@ -1620,10 +1614,7 @@ class ScanService {
             ? aggregate.failedPages[i]
             : null;
         for (final attempt in aggregate.errors[i].attempts) {
-          failureAttempts.add({
-            ...attempt,
-            if (page != null) 'page': page,
-          });
+          failureAttempts.add({...attempt, if (page != null) 'page': page});
         }
       }
       if (failureAttempts.isNotEmpty) {
@@ -1744,9 +1735,10 @@ class ScanService {
     final firstError = aggregate.errors.isNotEmpty
         ? aggregate.errors.first
         : null;
-    final combined = <String>[...extraWarnings, ...local.warnings]
-        .toSet()
-        .toList(growable: false);
+    final combined = <String>[
+      ...extraWarnings,
+      ...local.warnings,
+    ].toSet().toList(growable: false);
     final failedPages = <int>{
       ...local.failedPages,
       ...aggregate.failedPages,
@@ -1762,8 +1754,7 @@ class ScanService {
     );
     final gatewayRequested =
         (failureGateway['requested_model'] as String?)?.trim() ?? '';
-    final requested =
-        (model != null && model.trim().isNotEmpty)
+    final requested = (model != null && model.trim().isNotEmpty)
         ? model.trim()
         : (gatewayRequested.isNotEmpty
               ? gatewayRequested
@@ -1834,8 +1825,7 @@ class ScanService {
       durationMs: watch.elapsedMilliseconds,
       source: source,
       warnings: allWarnings,
-      requestedModel:
-          (model != null && model.trim().isNotEmpty)
+      requestedModel: (model != null && model.trim().isNotEmpty)
           ? model.trim()
           : (local.usedModel.isNotEmpty ? local.usedModel : null),
       usedModel: local.usedModel.isEmpty ? null : local.usedModel,
@@ -1916,7 +1906,9 @@ class ScanService {
     }
     if (_ocr.isReady) {
       cancelToken?.throwIfCancelled();
-      warnings.add('تحلیل آنلاین ناموفق بود؛ از موتور OCR داخلی استفاده می‌شود.');
+      warnings.add(
+        'تحلیل آنلاین ناموفق بود؛ از موتور OCR داخلی استفاده می‌شود.',
+      );
       final local = await _processImagesLocal(
         imagePaths: imagePaths,
         brands: brands,
@@ -1936,8 +1928,7 @@ class ScanService {
     }
     throw _remoteFailureException(
       aggregate,
-      hint:
-          'مدل هوش مصنوعی محلی و مدل OCR داخلی هم روی گوشی در دسترس نیستند. برای ادامه، مدل OCR را از بخش «مدل‌ها» نصب کنید یا اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
+      hint: 'مدل هوش مصنوعی محلی و مدل OCR داخلی هم روی گوشی در دسترس نیستند. برای ادامه، مدل OCR را از بخش «مدل‌ها» نصب کنید یا اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
     );
   }
 
@@ -2026,8 +2017,7 @@ class ScanService {
         if (error.code == 'ocr_model_missing') {
           throw _remoteFailureException(
             aggregate,
-            hint:
-                'برای پردازش محلی این PDF اسکن‌شده، مدل OCR فارسی را از بخش «مدل‌ها» نصب کنید یا اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
+            hint: 'برای پردازش محلی این PDF اسکن‌شده، مدل OCR فارسی را از بخش «مدل‌ها» نصب کنید یا اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
           );
         }
         rethrow;
@@ -2042,8 +2032,7 @@ class ScanService {
     }
     throw _remoteFailureException(
       aggregate,
-      hint:
-          'این PDF صفحه تصویری دارد و برای پردازش محلی هم مدل OCR فارسی نصب نیست. لطفاً مدل OCR را از بخش «مدل‌ها» نصب کنید یا اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
+      hint: 'این PDF صفحه تصویری دارد و برای پردازش محلی هم مدل OCR فارسی نصب نیست. لطفاً مدل OCR را از بخش «مدل‌ها» نصب کنید یا اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
     );
   }
 

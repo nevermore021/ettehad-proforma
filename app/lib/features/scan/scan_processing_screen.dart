@@ -263,8 +263,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
     } catch (_) {
       if (_alive) {
         setState(() {
-          _historyNotice =
-              'ثبت این اسکن در تاریخچه ممکن نشد (مثلاً حافظه دستگاه در دسترس نیست)؛ نتیجه فعلی همچنان قابل بازبینی و استفاده است.';
+          _historyNotice = 'ثبت این اسکن در تاریخچه ممکن نشد (مثلاً حافظه دستگاه در دسترس نیست)؛ نتیجه فعلی همچنان قابل بازبینی و استفاده است.';
         });
       }
       return outcome;
@@ -439,10 +438,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
     if (outcome == null || result == null) return;
     final state = ref.read(appControllerProvider);
     final brand =
-        brandForSlug(
-          state.brands,
-          result.brandId ?? state.selectedBrand,
-        ) ??
+        brandForSlug(state.brands, result.brandId ?? state.selectedBrand) ??
         state.activeBrand;
     final catalog =
         state.catalogs[brand?.slug ?? state.selectedBrand] ??
@@ -647,7 +643,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
         : (_step / totalSteps).clamp(0.0, 1.0).toDouble();
     final phases = _phaseLabels(remoteEnabled);
     final activePhase = _phaseIndex(remoteEnabled, _step, totalSteps);
-    final modelLabel = _currentRequestedModel() ??
+    final modelLabel =
+        _currentRequestedModel() ??
         (remote.model.trim().isNotEmpty ? remote.model.trim() : null) ??
         'پیش‌فرض سرور';
     final pageText =
@@ -696,7 +693,9 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.blue500.withValues(alpha: 0.25),
+                                color: AppColors.blue500.withValues(
+                                  alpha: 0.25,
+                                ),
                                 blurRadius: 28,
                                 spreadRadius: 2,
                               ),
@@ -720,10 +719,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                       ? 'در حال تحلیل صفحات PDF'
                       : 'در حال تحلیل تصویر${widget.paths.length > 1 ? 'ها' : ''}',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontSize: 18,
-                    color: Colors.white,
-                  ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontSize: 18, color: Colors.white),
                 ),
                 const SizedBox(height: 8),
                 Center(
@@ -755,10 +752,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                     pageText,
                     key: const Key('scan-processing-page'),
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.textMid,
-                      fontSize: 10.5,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
                   ),
                 ],
                 const SizedBox(height: 14),
@@ -778,10 +773,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                       ? 'مرحله ${faDigits(_step)} از ${faDigits(totalSteps)}'
                       : '',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.textLow,
-                    fontSize: 10.5,
-                  ),
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: AppColors.textLow, fontSize: 10.5),
                 ),
                 const SizedBox(height: 12),
                 for (var i = 0; i < phases.length; i++)
@@ -877,9 +870,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
           _error ?? '',
           key: const Key('scan-error-message'),
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(height: 1.8, fontSize: 11.6),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(height: 1.8, fontSize: 11.6),
         ),
         if ((_errorCode ?? '').trim().isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -887,10 +879,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
             'کد خطا: $_errorCode',
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.textLow,
-              fontSize: 10.5,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.textLow, fontSize: 10.5),
           ),
         ],
         const SizedBox(height: 18),
@@ -929,8 +919,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
         ),
         const SizedBox(height: 12),
         InfoBanner(
-          message:
-              'این تلاش ناموفق در تاریخچه ثبت می‌شود تا سابقه و پیام خطا از بین نرود. برای دقت بیشتر، تصویر را با نور کافی و بدون لرزش بگیرید؛ کل برگه در کادر باشد و متن‌ها واضح دیده شوند. PDF متنی معمولاً دقیق‌تر از عکس خوانده می‌شود.',
+          message: 'این تلاش ناموفق در تاریخچه ثبت می‌شود تا سابقه و پیام خطا از بین نرود. برای دقت بیشتر، تصویر را با نور کافی و بدون لرزش بگیرید؛ کل برگه در کادر باشد و متن‌ها واضح دیده شوند. PDF متنی معمولاً دقیق‌تر از عکس خوانده می‌شود.',
           icon: Icons.lightbulb_outline_rounded,
           color: AppColors.info,
         ),
@@ -970,9 +959,8 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
         Text(
           'پردازش به‌درخواست شما متوقف شد. هیچ نتیجه ناقصی به‌عنوان سند کامل نمایش داده نمی‌شود و این تلاش لغوشده در تاریخچه ثبت می‌گردد. می‌توانید دوباره تلاش کنید.',
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(height: 1.8, fontSize: 11.6),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(height: 1.8, fontSize: 11.6),
         ),
         const SizedBox(height: 18),
         GradientButton(
@@ -1017,7 +1005,9 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
     ScanOutcome outcome,
     ExtractionResult result,
   ) {
-    final raw = outcome.verification?['mismatches'] ?? result.verification?['mismatches'];
+    final raw =
+        outcome.verification?['mismatches'] ??
+        result.verification?['mismatches'];
     if (raw is List) {
       final parsed = raw
           .whereType<Map>()
@@ -1099,8 +1089,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
         if (_cancelled) ...[
           _RerunNotice(
             key: const Key('scan-rerun-cancelled'),
-            message:
-                'تلاش دوباره لغو شد؛ هیچ نتیجه ناقصی نمایش داده نمی‌شود. نتیجه قبلی همچنان نمایش داده می‌شود و در تاریخچه حفظ شده است.',
+            message: 'تلاش دوباره لغو شد؛ هیچ نتیجه ناقصی نمایش داده نمی‌شود. نتیجه قبلی همچنان نمایش داده می‌شود و در تاریخچه حفظ شده است.',
             tone: AppColors.warning,
             icon: Icons.cancel_outlined,
             onRetry: _running ? null : _run,
@@ -1384,8 +1373,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
         const SizedBox(height: 12),
         SectionTitle(
           title: 'تصاویر سند',
-          subtitle:
-              'تصویر اصلی و نسخه پردازش‌شده برای مدل؛ روی هر قلم بزنید تا محدوده آن روی تصویر اصلی بررسی شود.',
+          subtitle: 'تصویر اصلی و نسخه پردازش‌شده برای مدل؛ روی هر قلم بزنید تا محدوده آن روی تصویر اصلی بررسی شود.',
         ),
         ScanImagesCard(
           key: const Key('scan-images'),
@@ -1421,8 +1409,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
             child: EmptyState(
               icon: Icons.playlist_remove_rounded,
               title: 'قلمی استخراج نشد',
-              message:
-                  'ممکن است تصویر تار باشد، سند شامل جدول قیمت باشد یا مدل نتوانسته باشد اقلام را بخواند. متن خام و خروجی مدل را بررسی کنید یا سند را دستی وارد کنید.',
+              message: 'ممکن است تصویر تار باشد، سند شامل جدول قیمت باشد یا مدل نتوانسته باشد اقلام را بخواند. متن خام و خروجی مدل را بررسی کنید یا سند را دستی وارد کنید.',
               actionLabel: 'ثبت دستی',
               onAction: _openEditor,
               compact: true,
@@ -1477,17 +1464,14 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
                 Expanded(
                   child: Text(
                     'جمع کل استخراج‌شده از سند',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 11),
                   ),
                 ),
                 Text(
                   '${formatNumber(result.extractedTotal)} تومان',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontSize: 12.5,
-                    color: AppColors.goldText,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 12.5, color: AppColors.goldText),
                 ),
               ],
             ),
@@ -1517,8 +1501,7 @@ class _ScanProcessingScreenState extends ConsumerState<ScanProcessingScreen> {
         ),
         const SizedBox(height: 10),
         InfoBanner(
-          message:
-              'این نتیجه یک استخراج خودکار است و ممکن است کامل یا دقیق نباشد. پیش از صدور، همه اقلام، تعداد و قیمت‌ها را در ویرایشگر بررسی کنید. اپ هیچ قیمتی را حدس نمی‌زند و اختلاف مدل بازبین هرگز به‌صورت خودکار جایگزین خروجی اصلی نمی‌شود.',
+          message: 'این نتیجه یک استخراج خودکار است و ممکن است کامل یا دقیق نباشد. پیش از صدور، همه اقلام، تعداد و قیمت‌ها را در ویرایشگر بررسی کنید. اپ هیچ قیمتی را حدس نمی‌زند و اختلاف مدل بازبین هرگز به‌صورت خودکار جایگزین خروجی اصلی نمی‌شود.',
           icon: Icons.fact_check_outlined,
           color: tone == AppColors.success ? AppColors.info : AppColors.warning,
         ),
@@ -1556,10 +1539,8 @@ class _RerunNotice extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 10.8,
-                height: 1.7,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(fontSize: 10.8, height: 1.7),
             ),
           ),
           const SizedBox(width: 6),
@@ -1619,9 +1600,8 @@ class _RawExpandable extends StatelessWidget {
           ),
           title: Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontSize: 11.8),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontSize: 11.8),
           ),
           subtitle: Text(
             subtitle,
@@ -1689,9 +1669,8 @@ class _TryModelSheet extends StatelessWidget {
                     children: [
                       Text(
                         'امتحان مدل دیگر روی همین سند',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(fontSize: 14.5),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontSize: 14.5),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -1797,9 +1776,8 @@ class _TryModelOption extends StatelessWidget {
                       model.displayLabel,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontSize: 12.2,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontSize: 12.2),
                     ),
                     if (model.id.trim().isNotEmpty &&
                         model.id.trim() != model.displayLabel.trim())
@@ -1809,21 +1787,17 @@ class _TryModelOption extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textDirection: TextDirection.ltr,
                         textAlign: TextAlign.right,
-                        style: Theme.of(context).textTheme.labelSmall
-                            ?.copyWith(
-                              color: AppColors.textLow,
-                              fontSize: 10.5,
-                            ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textLow,
+                          fontSize: 10.5,
+                        ),
                       ),
                   ],
                 ),
               ),
               const SizedBox(width: 6),
               if (current)
-                const StatusBadge(
-                  label: 'مدل فعلی',
-                  tone: BadgeTone.info,
-                )
+                const StatusBadge(label: 'مدل فعلی', tone: BadgeTone.info)
               else
                 StatusBadge(
                   label: scanModelRoleBadge(model.role),
@@ -1947,9 +1921,8 @@ class _ResultMetric extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(fontSize: 10.5, color: AppColors.textLow),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(fontSize: 10.5, color: AppColors.textLow),
           ),
         ],
       ),

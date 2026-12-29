@@ -180,7 +180,8 @@ String _textOfKey(WidgetTester tester, String key) {
   final finder = find.byKey(Key(key));
   if (finder.evaluate().isEmpty) return '';
   final widget = tester.widget(finder.first);
-  if (widget is Text) return widget.data ?? widget.textSpan?.toPlainText() ?? '';
+  if (widget is Text)
+    return widget.data ?? widget.textSpan?.toPlainText() ?? '';
   if (widget is RichText) return widget.text.toPlainText();
   return '';
 }
@@ -369,9 +370,9 @@ Future<void> _verifyPersistedInvoice(String token) async {
         'Invoice was issued but pdf_url is empty; the app-side PDF upload '
         'to POST /invoices/$id/pdf did not complete.',
   );
-  final pdf = await http.get(Uri.parse(pdfUrl)).timeout(
-    const Duration(seconds: 30),
-  );
+  final pdf = await http
+      .get(Uri.parse(pdfUrl))
+      .timeout(const Duration(seconds: 30));
   expect(pdf.statusCode, 200, reason: 'Downloading $pdfUrl failed');
   expect(pdf.bodyBytes.length, greaterThan(5000));
   expect(
@@ -431,7 +432,9 @@ void main() {
       'fallback=${remoteAi['fallback_models']} '
       'verifier=${remoteAi['verifier_model']} models=$advertised',
     );
-    pass('local WP /app/config advertises remote_ai with the allowlisted models');
+    pass(
+      'local WP /app/config advertises remote_ai with the allowlisted models',
+    );
 
     // -----------------------------------------------------------------------
     // 1) Real login through the app UI (OTP read from the CI-only mu-plugin).
@@ -443,10 +446,7 @@ void main() {
       timeout: const Duration(seconds: 60),
       label: 'login screen',
     );
-    await tester.enterText(
-      find.byKey(const Key('auth-mobile-field')),
-      _mobile,
-    );
+    await tester.enterText(find.byKey(const Key('auth-mobile-field')), _mobile);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.ensureVisible(find.byKey(const Key('auth-request-button')));
     await tester.tap(find.byKey(const Key('auth-request-button')));
@@ -525,7 +525,9 @@ void main() {
     expect(requestedA, contains(kScanE2ePrimaryModel));
     expect(usedA, contains(kScanE2eFallbackModel));
     expect(find.textContaining('تأییدشده توسط مدل بازبین'), findsWidgets);
-    _note('review A: requested="$requestedA" used="$usedA" fallback badge shown');
+    _note(
+      'review A: requested="$requestedA" used="$usedA" fallback badge shown',
+    );
     pass('review A shows fallback to glm-5.4 and verification agreed');
 
     final reviewList = find.byKey(const Key('scan-review'));
@@ -646,7 +648,9 @@ void main() {
       find.byKey(const Key('history-raw-output-toggle')),
     );
     expect(find.byKey(const Key('history-raw-output-toggle')), findsOneWidget);
-    pass('history records fallback + verification agreed + raw output for scan A');
+    pass(
+      'history records fallback + verification agreed + raw output for scan A',
+    );
 
     navigator.pop(); // detail -> list
     await tester.pump(const Duration(milliseconds: 450));
@@ -674,11 +678,15 @@ void main() {
     await _pumpUntil(
       tester,
       () {
-        if (find.byKey(const Key('scan-review')).evaluate().isEmpty) return false;
+        if (find.byKey(const Key('scan-review')).evaluate().isEmpty)
+          return false;
         if (find.byKey(const Key('scan-compare-card')).evaluate().isEmpty) {
           return false;
         }
-        if (find.byKey(const Key('scan-fallback-badge')).evaluate().isNotEmpty) {
+        if (find
+            .byKey(const Key('scan-fallback-badge'))
+            .evaluate()
+            .isNotEmpty) {
           return false;
         }
         final f = find.byKey(const Key('scan-model-used'));
@@ -697,7 +705,9 @@ void main() {
     expect(find.textContaining('تأییدشده توسط مدل بازبین'), findsNothing);
     expect(find.byKey(const Key('scan-compare-card')), findsOneWidget);
     _note('review B: used="$usedB" verification="not_needed" compare shown');
-    pass('rescan B is clean: no fallback, verifier not needed, compare card shown');
+    pass(
+      'rescan B is clean: no fallback, verifier not needed, compare card shown',
+    );
 
     await _reveal(tester, reviewList, find.byKey(const Key('scan-item-0')));
     await tester.ensureVisible(find.byKey(const Key('scan-item-0')));
@@ -872,7 +882,9 @@ void main() {
       reason: 'history should contain $expectedHistoryEntries entries',
     );
     expect(historyTiles(), findsNWidgets(expectedHistoryEntries));
-    pass('history contains $expectedHistoryEntries entries (no rescan erased earlier ones)');
+    pass(
+      'history contains $expectedHistoryEntries entries (no rescan erased earlier ones)',
+    );
 
     // Newest entry: issued invoice's user-edit snapshot + verification agreed.
     await _reveal(tester, historyList, historyTiles().first);
@@ -884,9 +896,15 @@ void main() {
       label: 'history detail (newest)',
     );
     final newestDetail = find.byKey(const Key('history-detail-list'));
-    await _reveal(tester, newestDetail, find.byKey(const Key('history-detail-hero')));
+    await _reveal(
+      tester,
+      newestDetail,
+      find.byKey(const Key('history-detail-hero')),
+    );
     expect(
-      find.textContaining(_runAlternateModel ? _alternateModel : kScanE2ePrimaryModel),
+      find.textContaining(
+        _runAlternateModel ? _alternateModel : kScanE2ePrimaryModel,
+      ),
       findsWidgets,
       reason: 'newest history entry should record the model used for it',
     );
@@ -912,7 +930,9 @@ void main() {
       findsOneWidget,
       reason: 'issuing from the editor should append a user-edit snapshot',
     );
-    pass('newest history entry records issued-invoice user edit + verification');
+    pass(
+      'newest history entry records issued-invoice user edit + verification',
+    );
 
     navigator.pop(); // detail -> list
     await tester.pump(const Duration(milliseconds: 450));
@@ -933,7 +953,11 @@ void main() {
       label: 'history detail (oldest/scan A)',
     );
     final oldestDetail = find.byKey(const Key('history-detail-list'));
-    await _reveal(tester, oldestDetail, find.byKey(const Key('history-detail-hero')));
+    await _reveal(
+      tester,
+      oldestDetail,
+      find.byKey(const Key('history-detail-hero')),
+    );
     expect(find.textContaining('استفاده از مدل جایگزین'), findsWidgets);
     expect(find.textContaining('glm-5.4'), findsWidgets);
     await _reveal(
@@ -948,7 +972,9 @@ void main() {
       ),
       findsOneWidget,
     );
-    pass('oldest history entry preserves fallback + verification agreed metadata');
+    pass(
+      'oldest history entry preserves fallback + verification agreed metadata',
+    );
 
     _note(
       'RESULT: PASS — ${checks.length} assertion groups, '

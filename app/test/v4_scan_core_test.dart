@@ -138,7 +138,8 @@ Map<String, dynamic> _remotePayload({
     'verification': verification,
   };
   final payload = Map<String, dynamic>.from(
-    result ?? _result(page: page, totalPages: totalPages, warnings: extraWarnings),
+    result ??
+        _result(page: page, totalPages: totalPages, warnings: extraWarnings),
   );
   payload['page'] = page;
   payload['total_pages'] = totalPages;
@@ -179,7 +180,11 @@ Map<String, dynamic> _envelope({
     'model': model,
     'requested_model': requestedModel ?? model,
     'latency_ms': latencyMs,
-    'usage': {'prompt_tokens': 100, 'completion_tokens': 50, 'total_tokens': 150},
+    'usage': {
+      'prompt_tokens': 100,
+      'completion_tokens': 50,
+      'total_tokens': 150,
+    },
     'raw_output': rawOutput,
     'raw_output_truncated': rawOutputTruncated,
     'gateway': {
@@ -209,18 +214,22 @@ Map<String, dynamic> _envelope({
     },
     'result': {
       ...(result ??
-          _result(
-            verification: verificationMap,
-            page: 1,
-            totalPages: 1,
-          )),
+          _result(verification: verificationMap, page: 1, totalPages: 1)),
       'verification': verificationMap,
     },
   };
 }
 
 class _RemoteCall {
-  _RemoteCall(this.imagePath, this.ocrText, this.hint, this.model, this.page, this.totalPages, this.verify);
+  _RemoteCall(
+    this.imagePath,
+    this.ocrText,
+    this.hint,
+    this.model,
+    this.page,
+    this.totalPages,
+    this.verify,
+  );
   final String? imagePath;
   final String ocrText;
   final String hint;
@@ -253,7 +262,15 @@ class _FakeRemoteAi extends RemoteAiService {
     int? totalPages,
     bool? verify,
   }) async {
-    final call = _RemoteCall(imagePath, ocrText, hint, model, page, totalPages, verify);
+    final call = _RemoteCall(
+      imagePath,
+      ocrText,
+      hint,
+      model,
+      page,
+      totalPages,
+      verify,
+    );
     calls.add(call);
     final index = calls.length - 1;
     if (onCall != null) await onCall!(index, call);
@@ -278,7 +295,11 @@ class _FakeOcr extends OcrService {
     required this.ready,
     this.text = 'زانویی ۹۰ درجه تعداد ۲ عدد قیمت واحد ۱۴۶۰۰۰۰',
     required ImagePreprocessor preprocessor,
-  }) : super(models: models, engine: _NoopOcrEngine(), preprocessor: preprocessor);
+  }) : super(
+         models: models,
+         engine: _NoopOcrEngine(),
+         preprocessor: preprocessor,
+       );
 
   final bool ready;
   final String text;
@@ -325,21 +346,28 @@ class _FakeLocalAi extends LocalAiService {
   }) async {
     calls++;
     return Map<String, dynamic>.from(
-      payload ??
-          {
-            ..._result(page: 1, totalPages: 1),
-            '_model': 'gemma-4-e2b',
-          },
+      payload ?? {..._result(page: 1, totalPages: 1), '_model': 'gemma-4-e2b'},
     );
   }
 }
 
 /// Writes a tiny valid JPEG for image/PDF fixtures.
-Future<String> _writeImage(Directory dir, String name, {int width = 64, int height = 48}) async {
+Future<String> _writeImage(
+  Directory dir,
+  String name, {
+  int width = 64,
+  int height = 48,
+}) async {
   final image = img.Image(width: width, height: height);
   for (var y = 0; y < height; y++) {
     for (var x = 0; x < width; x++) {
-      image.setPixelRgb(x, y, x < width ~/ 2 ? 220 : 30, 60, x < width ~/ 2 ? 40 : 200);
+      image.setPixelRgb(
+        x,
+        y,
+        x < width ~/ 2 ? 220 : 30,
+        60,
+        x < width ~/ 2 ? 40 : 200,
+      );
     }
   }
   final file = File('${dir.path}/$name');
@@ -364,75 +392,78 @@ void main() {
       if (await tempDir.exists()) await tempDir.delete(recursive: true);
     });
 
-    test('sends model/page/total_pages/verify and maps all V4 metadata', () async {
-      late Map<String, dynamic> sent;
-      late Map<String, String> headers;
-      final api = AzinApi(
-        baseUrl: 'https://example.test/wp-json/azin/v1',
-        client: MockClient((request) async {
-          sent = jsonDecode(request.body) as Map<String, dynamic>;
-          headers = request.headers;
-          return http.Response(
-            jsonEncode(
-              _envelope(
-                model: 'gemini-4-argon',
-                requestedModel: 'deepseek-v4.1-flash',
-                latencyMs: 4321,
-                rawOutput: '{"raw":"output"}',
-                fallbackUsed: true,
-                verification: {
-                  'status': 'agreed',
-                  'model': 'glm-5.4',
-                  'latency_ms': 800,
-                  'mismatches': <dynamic>[],
-                },
+    test(
+      'sends model/page/total_pages/verify and maps all V4 metadata',
+      () async {
+        late Map<String, dynamic> sent;
+        late Map<String, String> headers;
+        final api = AzinApi(
+          baseUrl: 'https://example.test/wp-json/azin/v1',
+          client: MockClient((request) async {
+            sent = jsonDecode(request.body) as Map<String, dynamic>;
+            headers = request.headers;
+            return http.Response(
+              jsonEncode(
+                _envelope(
+                  model: 'gemini-4-argon',
+                  requestedModel: 'deepseek-v4.1-flash',
+                  latencyMs: 4321,
+                  rawOutput: '{"raw":"output"}',
+                  fallbackUsed: true,
+                  verification: {
+                    'status': 'agreed',
+                    'model': 'glm-5.4',
+                    'latency_ms': 800,
+                    'mismatches': <dynamic>[],
+                  },
+                ),
               ),
-            ),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }),
-      );
-      final service = RemoteAiService(
-        api: api,
-        tokenProvider: () => 'secret-app-token',
-      );
-      final result = await service.extract(
-        imagePath: image.path,
-        ocrText: 'متن',
-        hint: 'پیش‌فاکتور',
-        model: 'deepseek-v4.1-flash',
-        page: 2,
-        totalPages: 3,
-        verify: true,
-      );
-      expect(sent['image_base64'], base64Encode([0xFF, 0xD8, 0xFF, 0xD9]));
-      expect(sent['mime'], 'image/jpeg');
-      expect(sent['ocr_text'], 'متن');
-      expect(sent['hint'], 'پیش‌فاکتور');
-      expect(sent['model'], 'deepseek-v4.1-flash');
-      expect(sent['page'], 2);
-      expect(sent['total_pages'], 3);
-      expect(sent['verify'], isTrue);
-      expect(headers['Authorization'], 'Bearer secret-app-token');
-      // The server key is never part of the request body or app metadata.
-      expect(jsonEncode(sent).contains('secret'), isFalse);
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        );
+        final service = RemoteAiService(
+          api: api,
+          tokenProvider: () => 'secret-app-token',
+        );
+        final result = await service.extract(
+          imagePath: image.path,
+          ocrText: 'متن',
+          hint: 'پیش‌فاکتور',
+          model: 'deepseek-v4.1-flash',
+          page: 2,
+          totalPages: 3,
+          verify: true,
+        );
+        expect(sent['image_base64'], base64Encode([0xFF, 0xD8, 0xFF, 0xD9]));
+        expect(sent['mime'], 'image/jpeg');
+        expect(sent['ocr_text'], 'متن');
+        expect(sent['hint'], 'پیش‌فاکتور');
+        expect(sent['model'], 'deepseek-v4.1-flash');
+        expect(sent['page'], 2);
+        expect(sent['total_pages'], 3);
+        expect(sent['verify'], isTrue);
+        expect(headers['Authorization'], 'Bearer secret-app-token');
+        // The server key is never part of the request body or app metadata.
+        expect(jsonEncode(sent).contains('secret'), isFalse);
 
-      expect(result['_model'], 'gemini-4-argon');
-      expect(result['_requested_model'], 'deepseek-v4.1-flash');
-      expect(result['_provider'], 'opencode_go');
-      expect(result['_latency_ms'], 4321);
-      expect(result['_raw_output'], '{"raw":"output"}');
-      expect(result['_raw_output_truncated'], isFalse);
-      final gateway = result['_gateway'] as Map<String, dynamic>;
-      expect(gateway['fallback_used'], isTrue);
-      expect((gateway['attempts'] as List), hasLength(2));
-      expect((gateway['attempts'] as List).first['error'], 'http_500');
-      expect(result['_verification']['status'], 'agreed');
-      expect(result['verification']['status'], 'agreed');
-      expect(result['items'], isA<List>());
-      expect(result['items'][0]['description'], 'زانویی ۹۰ درجه');
-    });
+        expect(result['_model'], 'gemini-4-argon');
+        expect(result['_requested_model'], 'deepseek-v4.1-flash');
+        expect(result['_provider'], 'opencode_go');
+        expect(result['_latency_ms'], 4321);
+        expect(result['_raw_output'], '{"raw":"output"}');
+        expect(result['_raw_output_truncated'], isFalse);
+        final gateway = result['_gateway'] as Map<String, dynamic>;
+        expect(gateway['fallback_used'], isTrue);
+        expect((gateway['attempts'] as List), hasLength(2));
+        expect((gateway['attempts'] as List).first['error'], 'http_500');
+        expect(result['_verification']['status'], 'agreed');
+        expect(result['verification']['status'], 'agreed');
+        expect(result['items'], isA<List>());
+        expect(result['items'][0]['description'], 'زانویی ۹۰ درجه');
+      },
+    );
 
     test('omits optional request fields when not provided and sends verify=false explicitly', () async {
       final bodies = <Map<String, dynamic>>[];
@@ -545,7 +576,8 @@ void main() {
       expect(caught.details, contains('http_500'));
       expect(caught.details, contains('gemini-4-argon'));
       expect(caught.verification?['status'], 'unavailable');
-      final serialized = '${caught.message} ${caught.details} ${jsonEncode(caught.attempts)} '
+      final serialized =
+          '${caught.message} ${caught.details} ${jsonEncode(caught.attempts)} '
           '${jsonEncode(caught.verification)}';
       expect(serialized.contains('SECRET_UPSTREAM_BODY'), isFalse);
       expect(serialized.contains('sk-secret'), isFalse);
@@ -565,11 +597,7 @@ void main() {
                 'extra': {
                   'gateway': {
                     'attempts': [
-                      {
-                        'model': 'glm-5.4',
-                        'status': 'empty',
-                        'error': null,
-                      },
+                      {'model': 'glm-5.4', 'status': 'empty', 'error': null},
                     ],
                   },
                 },
@@ -647,98 +675,117 @@ void main() {
       );
     });
 
-    test('maps 503 not-configured and network failures to unavailable', () async {
-      final notConfigured = RemoteAiService(
-        api: AzinApi(
-          baseUrl: 'https://example.test/wp-json/azin/v1',
-          client: MockClient(
-            (_) async => http.Response(
-              jsonEncode({'code': 'azin_ai_not_configured', 'message': 'not configured'}),
-              503,
-              headers: {'content-type': 'application/json'},
+    test(
+      'maps 503 not-configured and network failures to unavailable',
+      () async {
+        final notConfigured = RemoteAiService(
+          api: AzinApi(
+            baseUrl: 'https://example.test/wp-json/azin/v1',
+            client: MockClient(
+              (_) async => http.Response(
+                jsonEncode({
+                  'code': 'azin_ai_not_configured',
+                  'message': 'not configured',
+                }),
+                503,
+                headers: {'content-type': 'application/json'},
+              ),
             ),
           ),
-        ),
-        tokenProvider: () => 'token',
-      );
-      await expectLater(
-        notConfigured.extract(imagePath: image.path),
-        throwsA(
-          isA<AiException>()
-              .having((e) => e.code, 'code', 'ai_not_configured')
-              .having((e) => e.unavailable, 'unavailable', true),
-        ),
-      );
+          tokenProvider: () => 'token',
+        );
+        await expectLater(
+          notConfigured.extract(imagePath: image.path),
+          throwsA(
+            isA<AiException>()
+                .having((e) => e.code, 'code', 'ai_not_configured')
+                .having((e) => e.unavailable, 'unavailable', true),
+          ),
+        );
 
-      final offline = RemoteAiService(
-        api: AzinApi(
-          baseUrl: 'https://example.test/wp-json/azin/v1',
-          client: MockClient((_) async => throw http.ClientException('down')),
-        ),
-        tokenProvider: () => 'token',
-      );
-      await expectLater(
-        offline.extract(imagePath: image.path),
-        throwsA(
-          isA<AiException>()
-              .having((e) => e.code, 'code', 'remote_ai_error')
-              .having((e) => e.unavailable, 'unavailable', true),
-        ),
-      );
-    });
+        final offline = RemoteAiService(
+          api: AzinApi(
+            baseUrl: 'https://example.test/wp-json/azin/v1',
+            client: MockClient((_) async => throw http.ClientException('down')),
+          ),
+          tokenProvider: () => 'token',
+        );
+        await expectLater(
+          offline.extract(imagePath: image.path),
+          throwsA(
+            isA<AiException>()
+                .having((e) => e.code, 'code', 'remote_ai_error')
+                .having((e) => e.unavailable, 'unavailable', true),
+          ),
+        );
+      },
+    );
 
-    test('requires a session token and never calls the network without one', () async {
-      var requests = 0;
-      final service = RemoteAiService(
-        api: AzinApi(
+    test(
+      'requires a session token and never calls the network without one',
+      () async {
+        var requests = 0;
+        final service = RemoteAiService(
+          api: AzinApi(
+            baseUrl: 'https://example.test/wp-json/azin/v1',
+            client: MockClient((_) async {
+              requests++;
+              return http.Response('{}', 200);
+            }),
+          ),
+          tokenProvider: () => null,
+        );
+        await expectLater(
+          service.extract(imagePath: image.path),
+          throwsA(
+            isA<AiException>().having((e) => e.code, 'code', 'auth_required'),
+          ),
+        );
+        expect(requests, 0);
+      },
+    );
+
+    test(
+      'oversized image is reported instead of being silently dropped',
+      () async {
+        final big = File('${tempDir.path}/big.jpg');
+        await big.writeAsBytes(List<int>.filled(7 * 1024 * 1024 + 1, 0xAB));
+        var requests = 0;
+        final api = AzinApi(
           baseUrl: 'https://example.test/wp-json/azin/v1',
-          client: MockClient((_) async {
+          client: MockClient((request) async {
             requests++;
-            return http.Response('{}', 200);
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            expect(body.containsKey('image_base64'), isFalse);
+            expect(body['ocr_text'], 'متن');
+            return http.Response(
+              jsonEncode(_envelope()),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
           }),
-        ),
-        tokenProvider: () => null,
-      );
-      await expectLater(
-        service.extract(imagePath: image.path),
-        throwsA(
-          isA<AiException>().having((e) => e.code, 'code', 'auth_required'),
-        ),
-      );
-      expect(requests, 0);
-    });
-
-    test('oversized image is reported instead of being silently dropped', () async {
-      final big = File('${tempDir.path}/big.jpg');
-      await big.writeAsBytes(List<int>.filled(7 * 1024 * 1024 + 1, 0xAB));
-      var requests = 0;
-      final api = AzinApi(
-        baseUrl: 'https://example.test/wp-json/azin/v1',
-        client: MockClient((request) async {
-          requests++;
-          final body = jsonDecode(request.body) as Map<String, dynamic>;
-          expect(body.containsKey('image_base64'), isFalse);
-          expect(body['ocr_text'], 'متن');
-          return http.Response(
-            jsonEncode(_envelope()),
-            200,
-            headers: {'content-type': 'application/json'},
-          );
-        }),
-      );
-      final service = RemoteAiService(api: api, tokenProvider: () => 'token');
-      await expectLater(
-        service.extract(imagePath: big.path),
-        throwsA(
-          isA<AiException>().having((e) => e.code, 'code', 'ai_image_too_large'),
-        ),
-      );
-      expect(requests, 0);
-      // With a text hint present the request can still proceed without image.
-      final result = await service.extract(imagePath: big.path, ocrText: 'متن');
-      expect(result['items'], isA<List>());
-      expect(requests, 1);
-    });
+        );
+        final service = RemoteAiService(api: api, tokenProvider: () => 'token');
+        await expectLater(
+          service.extract(imagePath: big.path),
+          throwsA(
+            isA<AiException>().having(
+              (e) => e.code,
+              'code',
+              'ai_image_too_large',
+            ),
+          ),
+        );
+        expect(requests, 0);
+        // With a text hint present the request can still proceed without image.
+        final result = await service.extract(
+          imagePath: big.path,
+          ocrText: 'متن',
+        );
+        expect(result['items'], isA<List>());
+        expect(requests, 1);
+      },
+    );
   });
 
   group('ScanService V4 remote vision path (images)', () {
@@ -763,10 +810,7 @@ void main() {
       int maxAiPages = 15,
     }) => ScanService(
       ocr: ocr,
-      pdf: PdfImportService(
-        ocr: ocr,
-        tempDirProvider: () async => tempDir,
-      ),
+      pdf: PdfImportService(ocr: ocr, tempDirProvider: () async => tempDir),
       remoteAi: remote,
       localAi: localAi ?? _FakeLocalAi(models, available: false),
       models: models,
@@ -833,7 +877,13 @@ void main() {
       expect(outcome.result.items, hasLength(5));
       expect(outcome.result.items.map((item) => item.page), [1, 2, 3, 4, 5]);
       expect(outcome.result.items.map((item) => item.row), [1, 1, 1, 1, 1]);
-      expect(outcome.result.items.map((item) => item.quantity), [1, 2, 3, 4, 5]);
+      expect(outcome.result.items.map((item) => item.quantity), [
+        1,
+        2,
+        3,
+        4,
+        5,
+      ]);
       expect(outcome.result.totalPages, 5);
       expect(outcome.result.page, 0); // merged multi-page result
       expect(outcome.pageCount, 5);
@@ -857,46 +907,55 @@ void main() {
       expect(outcome.warnings.any((w) => w.contains('چند صفحه/تصویر')), isTrue);
       // Real page progress is reported with page context.
       expect(progress.any((p) => p.page == 3 && p.totalPages == 5), isTrue);
-      expect(progress.where((p) => p.message.contains('تحلیل تصویر')).length, 5);
-      expect(progress.any((p) => p.message.contains('آماده‌سازی نتیجه')), isTrue);
+      expect(
+        progress.where((p) => p.message.contains('تحلیل تصویر')).length,
+        5,
+      );
+      expect(
+        progress.any((p) => p.message.contains('آماده‌سازی نتیجه')),
+        isTrue,
+      );
     });
 
-    test('selected model is requested and gateway fallback metadata is surfaced', () async {
-      final path = await _writeImage(tempDir, 'one.jpg');
-      final remote = _FakeRemoteAi([
-        _remotePayload(
-          result: _result(page: 1, totalPages: 1),
-          model: 'gemini-4-argon',
-          requested: 'deepseek-v4.1-flash',
-          fallbackUsed: true,
-          verificationStatus: 'agreed',
-        ),
-      ]);
-      final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
-      final scan = buildScan(remote: remote, ocr: ocr);
-      final outcome = await scan.processImages(
-        imagePaths: [path],
-        brands: testBrands(),
-        catalogs: testCatalogs(),
-        selectedBrandId: 'iran-ettehad',
-        remoteAiEnabled: true,
-        model: 'deepseek-v4.1-flash',
-      );
-      expect(remote.calls.single.model, 'deepseek-v4.1-flash');
-      expect(outcome.requestedModel, 'deepseek-v4.1-flash');
-      expect(outcome.usedModel, 'gemini-4-argon');
-      expect(outcome.fallbackUsed, isTrue);
-      expect(outcome.gatewayAttempts, hasLength(2));
-      expect(outcome.gatewayAttempts.map((a) => a['model']), [
-        'deepseek-v4.1-flash',
-        'gemini-4-argon',
-      ]);
-      expect(outcome.gateway?['fallback_used'], isTrue);
-      expect(outcome.verificationStatus, 'agreed');
-      expect(outcome.result.page, 1);
-      expect(outcome.result.totalPages, 1);
-      expect(outcome.result.items.single.page, 1);
-    });
+    test(
+      'selected model is requested and gateway fallback metadata is surfaced',
+      () async {
+        final path = await _writeImage(tempDir, 'one.jpg');
+        final remote = _FakeRemoteAi([
+          _remotePayload(
+            result: _result(page: 1, totalPages: 1),
+            model: 'gemini-4-argon',
+            requested: 'deepseek-v4.1-flash',
+            fallbackUsed: true,
+            verificationStatus: 'agreed',
+          ),
+        ]);
+        final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
+        final scan = buildScan(remote: remote, ocr: ocr);
+        final outcome = await scan.processImages(
+          imagePaths: [path],
+          brands: testBrands(),
+          catalogs: testCatalogs(),
+          selectedBrandId: 'iran-ettehad',
+          remoteAiEnabled: true,
+          model: 'deepseek-v4.1-flash',
+        );
+        expect(remote.calls.single.model, 'deepseek-v4.1-flash');
+        expect(outcome.requestedModel, 'deepseek-v4.1-flash');
+        expect(outcome.usedModel, 'gemini-4-argon');
+        expect(outcome.fallbackUsed, isTrue);
+        expect(outcome.gatewayAttempts, hasLength(2));
+        expect(outcome.gatewayAttempts.map((a) => a['model']), [
+          'deepseek-v4.1-flash',
+          'gemini-4-argon',
+        ]);
+        expect(outcome.gateway?['fallback_used'], isTrue);
+        expect(outcome.verificationStatus, 'agreed');
+        expect(outcome.result.page, 1);
+        expect(outcome.result.totalPages, 1);
+        expect(outcome.result.items.single.page, 1);
+      },
+    );
 
     test('a failed page marks the whole result partial and flags every row', () async {
       final paths = [
@@ -956,12 +1015,12 @@ void main() {
       expect(outcome.needsManualReview, isTrue);
       expect(outcome.warnings.any((w) => w.contains('تصویر ۲')), isTrue);
       expect(outcome.warnings.any((w) => w.contains('ناقص')), isTrue);
-      expect(outcome.warnings.any((w) => w.contains('همه اقلام باید بازبینی')), isTrue);
-      // Failure attempts are attached to history metadata with the page number.
       expect(
-        outcome.gatewayAttempts.any((a) => a['page'] == 2),
+        outcome.warnings.any((w) => w.contains('همه اقلام باید بازبینی')),
         isTrue,
       );
+      // Failure attempts are attached to history metadata with the page number.
+      expect(outcome.gatewayAttempts.any((a) => a['page'] == 2), isTrue);
     });
 
     test('all pages failing with no local fallback throws ScanException (never ocr_model_missing)', () async {
@@ -999,7 +1058,9 @@ void main() {
       } on ScanException catch (error) {
         caught = error;
       } on OcrException catch (error) {
-        fail('expected ScanException, got OcrException(${error.code}): ${error.message}');
+        fail(
+          'expected ScanException, got OcrException(${error.code}): ${error.message}',
+        );
       }
       expect(caught, isNotNull);
       expect(caught!.code, 'remote_ai_error');
@@ -1047,8 +1108,16 @@ void main() {
       expect(outcome.requestedModel, 'deepseek-v4.1-flash');
       expect(outcome.gatewayAttempts, hasLength(1));
       expect(outcome.gatewayAttempts.single['status'], 'timeout');
-      expect(outcome.warnings.any((w) => w.contains('سرویس هوش مصنوعی آنلاین در دسترس نیست')), isTrue);
-      expect(outcome.warnings.any((w) => w.contains('موتور OCR داخلی')), isTrue);
+      expect(
+        outcome.warnings.any(
+          (w) => w.contains('سرویس هوش مصنوعی آنلاین در دسترس نیست'),
+        ),
+        isTrue,
+      );
+      expect(
+        outcome.warnings.any((w) => w.contains('موتور OCR داخلی')),
+        isTrue,
+      );
       expect(outcome.result.needsReview, isTrue);
       expect(outcome.inputPaths, [path]);
     });
@@ -1056,7 +1125,11 @@ void main() {
     test('all pages failing with the local AI model available falls back to it with explicit warning', () async {
       final path = await _writeImage(tempDir, 'localai.jpg');
       final remote = _FakeRemoteAi([
-        AiException('تحلیل آنلاین ناموفق بود.', code: 'remote_ai_error', unavailable: true),
+        AiException(
+          'تحلیل آنلاین ناموفق بود.',
+          code: 'remote_ai_error',
+          unavailable: true,
+        ),
       ]);
       final localAi = _FakeLocalAi(
         models,
@@ -1085,8 +1158,16 @@ void main() {
       expect(outcome.fallbackUsed, isTrue);
       expect(outcome.requestedModel, 'deepseek-v4.1-flash');
       expect(outcome.gatewayAttempts, isNotNull);
-      expect(outcome.warnings.any((w) => w.contains('مدل هوش مصنوعی محلی استفاده شد')), isTrue);
-      expect(outcome.warnings.any((w) => w.contains('تحلیل آنلاین ناموفق بود.')), isTrue);
+      expect(
+        outcome.warnings.any(
+          (w) => w.contains('مدل هوش مصنوعی محلی استفاده شد'),
+        ),
+        isTrue,
+      );
+      expect(
+        outcome.warnings.any((w) => w.contains('تحلیل آنلاین ناموفق بود.')),
+        isTrue,
+      );
       expect(outcome.result.items.single.quantity, 2);
       expect(outcome.result.needsReview, isTrue);
     });
@@ -1098,9 +1179,21 @@ void main() {
         await _writeImage(tempDir, 'c3.jpg'),
       ];
       final remote = _FakeRemoteAi([
-        _remotePayload(result: _result(items: [_item(quantity: 1)], page: 1, totalPages: 3), page: 1, totalPages: 3),
-        _remotePayload(result: _result(items: [_item(quantity: 2)], page: 2, totalPages: 3), page: 2, totalPages: 3),
-        _remotePayload(result: _result(items: [_item(quantity: 3)], page: 3, totalPages: 3), page: 3, totalPages: 3),
+        _remotePayload(
+          result: _result(items: [_item(quantity: 1)], page: 1, totalPages: 3),
+          page: 1,
+          totalPages: 3,
+        ),
+        _remotePayload(
+          result: _result(items: [_item(quantity: 2)], page: 2, totalPages: 3),
+          page: 2,
+          totalPages: 3,
+        ),
+        _remotePayload(
+          result: _result(items: [_item(quantity: 3)], page: 3, totalPages: 3),
+          page: 3,
+          totalPages: 3,
+        ),
       ]);
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final scan = buildScan(remote: remote, ocr: ocr);
@@ -1299,7 +1392,12 @@ void main() {
     });
 
     test('small images are not upscaled for vision; OCR path upscales for Tesseract', () async {
-      final path = await _writeImage(tempDir, 'small.jpg', width: 400, height: 300);
+      final path = await _writeImage(
+        tempDir,
+        'small.jpg',
+        width: 400,
+        height: 300,
+      );
       final prepared = await makePreprocessor().prepare(path, tag: 'small');
       final ai = img.decodeJpg(await File(prepared.aiPath).readAsBytes())!;
       expect(ai.width, 400);
@@ -1312,7 +1410,13 @@ void main() {
       final sourceImage = img.Image(width: 40, height: 20);
       for (var y = 0; y < 20; y++) {
         for (var x = 0; x < 40; x++) {
-          sourceImage.setPixelRgb(x, y, x < 20 ? 230 : 20, 40, x < 20 ? 30 : 220);
+          sourceImage.setPixelRgb(
+            x,
+            y,
+            x < 20 ? 230 : 20,
+            40,
+            x < 20 ? 30 : 220,
+          );
         }
       }
       sourceImage.exif.imageIfd.orientation = 6; // rotate 90° CW
@@ -1331,7 +1435,12 @@ void main() {
     });
 
     test('prepareForAi works with no OCR model installed and does not touch Tesseract', () async {
-      final path = await _writeImage(tempDir, 'noocr.jpg', width: 3000, height: 100);
+      final path = await _writeImage(
+        tempDir,
+        'noocr.jpg',
+        width: 3000,
+        height: 100,
+      );
       final models = ModelManager();
       final ocr = OcrService(
         models: models,
@@ -1349,8 +1458,14 @@ void main() {
 
   group('ScanDiff', () {
     test('identical results report no changes', () {
-      final a = InvoiceTextParser(brands: testBrands(), catalogs: testCatalogs())
-          .fromAiJson(_result(page: 1, totalPages: 1), preferredBrandId: 'iran-ettehad');
+      final a =
+          InvoiceTextParser(
+            brands: testBrands(),
+            catalogs: testCatalogs(),
+          ).fromAiJson(
+            _result(page: 1, totalPages: 1),
+            preferredBrandId: 'iran-ettehad',
+          );
       final diff = ScanDiff.compare(a, a.copyWith());
       expect(diff.hasChanges, isFalse);
       expect(diff.changedRowCount, 0);
@@ -1358,10 +1473,21 @@ void main() {
     });
 
     test('reports document changes, row edits and added/removed rows', () {
-      final parser = InvoiceTextParser(brands: testBrands(), catalogs: testCatalogs());
+      final parser = InvoiceTextParser(
+        brands: testBrands(),
+        catalogs: testCatalogs(),
+      );
       final previous = parser.fromAiJson(
         _result(
-          items: [_item(quantity: 2), _item(description: 'سه راهی ۶ اینچ', size: '6', quantity: 1, unitPrice: 2000000)],
+          items: [
+            _item(quantity: 2),
+            _item(
+              description: 'سه راهی ۶ اینچ',
+              size: '6',
+              quantity: 1,
+              unitPrice: 2000000,
+            ),
+          ],
           page: 1,
           totalPages: 1,
         ),
@@ -1369,7 +1495,15 @@ void main() {
       );
       final current = parser.fromAiJson(
         _result(
-          items: [_item(quantity: 3), _item(description: 'کپ ۶ اینچ', size: '6', quantity: 1, unitPrice: 300000)],
+          items: [
+            _item(quantity: 3),
+            _item(
+              description: 'کپ ۶ اینچ',
+              size: '6',
+              quantity: 1,
+              unitPrice: 300000,
+            ),
+          ],
           page: 1,
           totalPages: 1,
         ),
@@ -1382,16 +1516,34 @@ void main() {
       expect(diff.previousTotal, isNot(diff.currentTotal));
       expect(diff.changedDocumentFields.any((c) => c.field == 'total'), isTrue);
       expect(diff.rows, hasLength(2));
-      expect(diff.rows[0].changes.any((c) => c.field == 'quantity' && c.previous == '2' && c.current == '3'), isTrue);
+      expect(
+        diff.rows[0].changes.any(
+          (c) => c.field == 'quantity' && c.previous == '2' && c.current == '3',
+        ),
+        isTrue,
+      );
       expect(diff.rows[0].changes.any((c) => c.field == 'total'), isTrue);
       expect(diff.rows[1].changes.any((c) => c.field == 'description'), isTrue);
       expect(diff.summary, contains('ردیف'));
       expect(diff.toJson()['has_changes'], isTrue);
 
       final added = ScanDiff.compare(
-        parser.fromAiJson(_result(items: [_item()]), preferredBrandId: 'iran-ettehad'),
         parser.fromAiJson(
-          _result(items: [_item(), _item(description: 'سه راهی ۶ اینچ', size: '6', quantity: 1, unitPrice: 2000000)]),
+          _result(items: [_item()]),
+          preferredBrandId: 'iran-ettehad',
+        ),
+        parser.fromAiJson(
+          _result(
+            items: [
+              _item(),
+              _item(
+                description: 'سه راهی ۶ اینچ',
+                size: '6',
+                quantity: 1,
+                unitPrice: 2000000,
+              ),
+            ],
+          ),
           preferredBrandId: 'iran-ettehad',
         ),
       );
@@ -1401,42 +1553,79 @@ void main() {
       expect(added.summary, contains('تعداد اقلام'));
     });
 
-    test('compareOutcomes includes model and verification metadata changes', () {
-      final parser = InvoiceTextParser(brands: testBrands(), catalogs: testCatalogs());
-      final result = parser.fromAiJson(_result(page: 1, totalPages: 1), preferredBrandId: 'iran-ettehad');
-      ScanOutcome outcome({required String model, required String verification}) => ScanOutcome(
-        result: result.copyWith(
-          verification: {'status': verification, 'model': 'glm-5.4', 'mismatches': const []},
-        ),
-        rawText: '',
-        ocrEngine: 'remote-vision',
-        usedAi: true,
-        aiEngine: 'remote-ai',
-        aiAttempted: true,
-        aiUnavailableReason: null,
-        durationMs: 100,
-        source: 'camera',
-        requestedModel: 'deepseek-v4.1-flash',
-        usedModel: model,
-        verification: {'status': verification, 'model': 'glm-5.4', 'mismatches': const []},
-      );
-      final diff = ScanDiff.compareOutcomes(
-        outcome(model: 'deepseek-v4.1-flash', verification: 'agreed'),
-        outcome(model: 'gemini-4-argon', verification: 'not_needed'),
-      );
-      expect(diff.documentChanges.any((c) => c.field == 'used_model' && c.changed), isTrue);
-      expect(diff.documentChanges.any((c) => c.field == 'verification_status' && c.changed), isTrue);
-      expect(diff.previousLabel, 'deepseek-v4.1-flash');
-      expect(diff.currentLabel, 'gemini-4-argon');
-    });
+    test(
+      'compareOutcomes includes model and verification metadata changes',
+      () {
+        final parser = InvoiceTextParser(
+          brands: testBrands(),
+          catalogs: testCatalogs(),
+        );
+        final result = parser.fromAiJson(
+          _result(page: 1, totalPages: 1),
+          preferredBrandId: 'iran-ettehad',
+        );
+        ScanOutcome outcome({
+          required String model,
+          required String verification,
+        }) => ScanOutcome(
+          result: result.copyWith(
+            verification: {
+              'status': verification,
+              'model': 'glm-5.4',
+              'mismatches': const [],
+            },
+          ),
+          rawText: '',
+          ocrEngine: 'remote-vision',
+          usedAi: true,
+          aiEngine: 'remote-ai',
+          aiAttempted: true,
+          aiUnavailableReason: null,
+          durationMs: 100,
+          source: 'camera',
+          requestedModel: 'deepseek-v4.1-flash',
+          usedModel: model,
+          verification: {
+            'status': verification,
+            'model': 'glm-5.4',
+            'mismatches': const [],
+          },
+        );
+        final diff = ScanDiff.compareOutcomes(
+          outcome(model: 'deepseek-v4.1-flash', verification: 'agreed'),
+          outcome(model: 'gemini-4-argon', verification: 'not_needed'),
+        );
+        expect(
+          diff.documentChanges.any((c) => c.field == 'used_model' && c.changed),
+          isTrue,
+        );
+        expect(
+          diff.documentChanges.any(
+            (c) => c.field == 'verification_status' && c.changed,
+          ),
+          isTrue,
+        );
+        expect(diff.previousLabel, 'deepseek-v4.1-flash');
+        expect(diff.currentLabel, 'gemini-4-argon');
+      },
+    );
 
     test('compareJson round-trips serialized results', () {
-      final parser = InvoiceTextParser(brands: testBrands(), catalogs: testCatalogs());
-      final a = parser.fromAiJson(_result(page: 1, totalPages: 1), preferredBrandId: 'iran-ettehad');
+      final parser = InvoiceTextParser(
+        brands: testBrands(),
+        catalogs: testCatalogs(),
+      );
+      final a = parser.fromAiJson(
+        _result(page: 1, totalPages: 1),
+        preferredBrandId: 'iran-ettehad',
+      );
       final b = a.copyWith(discountValue: 10000);
       final diff = ScanDiff.compareJson(a.toJson(), b.toJson());
       expect(diff.hasChanges, isTrue);
-      expect(diff.changedDocumentFields.any((c) => c.field == 'discount'), isTrue);
+      expect(
+        diff.changedDocumentFields.any((c) => c.field == 'discount'),
+        isTrue,
+      );
     });
   });
 }

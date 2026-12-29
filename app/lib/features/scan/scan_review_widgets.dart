@@ -209,10 +209,8 @@ class _ScanImagesCardState extends State<ScanImagesCard> {
                     padding: const EdgeInsets.only(bottom: 5),
                     child: Text(
                       'صفحه ${faDigits(i + 1)}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.textMid,
-                        fontSize: 10.5,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
                     ),
                   ),
                 Row(
@@ -247,8 +245,8 @@ class _ScanImagesCardState extends State<ScanImagesCard> {
             ],
           );
         }
-        final showProcessed = processed.isNotEmpty &&
-            (originals.isEmpty || _showProcessed);
+        final showProcessed =
+            processed.isNotEmpty && (originals.isEmpty || _showProcessed);
         final canToggle = originals.isNotEmpty && processed.isNotEmpty;
         final currentPath = showProcessed
             ? (page < processed.length ? processed[page] : null)
@@ -348,11 +346,8 @@ class _ScanImagesCardState extends State<ScanImagesCard> {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: AppColors.textLow,
-            fontSize: 10.5,
-            height: 1.6,
-          ),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: AppColors.textLow, fontSize: 10.5, height: 1.6),
         ),
       ),
     );
@@ -464,9 +459,8 @@ class _ScanBboxImageViewState extends State<ScanBboxImageView> {
   }
 
   void _resolve() {
-    final stream = FileImage(File(widget.path)).resolve(
-      const ImageConfiguration(),
-    );
+    final stream = FileImage(File(widget.path))
+        .resolve(const ImageConfiguration());
     late final ImageStreamListener listener;
     listener = ImageStreamListener(
       (info, _) {
@@ -650,9 +644,8 @@ Future<void> showScanItemDetailSheet(
                     children: [
                       Text(
                         'بررسی قلم ${faDigits(index + 1)} روی تصویر اصلی',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(fontSize: 14.5),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontSize: 14.5),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -700,10 +693,7 @@ Future<void> showScanItemDetailSheet(
                 ),
               )
             else ...[
-              ScanBboxImageView(
-                path: imagePath,
-                bbox: hasBox ? bbox : null,
-              ),
+              ScanBboxImageView(path: imagePath, bbox: hasBox ? bbox : null),
               const SizedBox(height: 10),
               if (hasBox) ...[
                 Container(
@@ -929,7 +919,9 @@ class _ScanItemEditSheetState extends State<_ScanItemEditSheet> {
     // Original review flag is preserved unless the user explicitly confirms
     // this row; editing unrelated fields never silently clears the flag. An
     // unpriced row (price 0) always stays flagged for review.
-    final needsReview = price <= 0 ? true : (_confirmed ? false : item.needsReview);
+    final needsReview = price <= 0
+        ? true
+        : (_confirmed ? false : item.needsReview);
     final updated = item.copyWith(
       description: description,
       productCode: _codeCtrl.text.trim(),
@@ -969,9 +961,8 @@ class _ScanItemEditSheetState extends State<_ScanItemEditSheet> {
                     children: [
                       Text(
                         'ویرایش قلم ${faDigits(widget.index + 1)}',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(fontSize: 15),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontSize: 15),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -1090,9 +1081,7 @@ class _ScanItemEditSheetState extends State<_ScanItemEditSheet> {
                     inputFormatters: [
                       FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]')),
                     ],
-                    decoration: const InputDecoration(
-                      labelText: 'تعداد *',
-                    ),
+                    decoration: const InputDecoration(labelText: 'تعداد *'),
                     onChanged: (_) => setState(() => _error = null),
                   ),
                 ),
@@ -1151,9 +1140,8 @@ class _ScanItemEditSheetState extends State<_ScanItemEditSheet> {
                 ),
                 title: Text(
                   'این قلم را بازبینی و تأیید کردم',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontSize: 11.8),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 11.8),
                 ),
                 subtitle: Text(
                   item.needsReview
@@ -1274,9 +1262,8 @@ class ScanItemTile extends StatelessWidget {
                   item.description.trim().isEmpty
                       ? 'کالای بدون شرح'
                       : item.description.trim(),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontSize: 12.4, height: 1.5),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 12.4, height: 1.5),
                 ),
                 if (item.rawName.trim().isNotEmpty &&
                     item.rawName.trim() != item.description.trim()) ...[
@@ -1297,8 +1284,7 @@ class ScanItemTile extends StatelessWidget {
                   [
                     if (item.productCode.trim().isNotEmpty)
                       'کد ${item.productCode.trim()}',
-                    if (item.size.trim().isNotEmpty)
-                      'سایز ${item.size.trim()}',
+                    if (item.size.trim().isNotEmpty) 'سایز ${item.size.trim()}',
                     if (item.spec.trim().isNotEmpty) item.spec.trim(),
                     'تعداد ${faDigits(item.quantity)} ${item.unit}',
                     'قیمت واحد ${formatNumber(item.unitPrice)} تومان',
@@ -1378,7 +1364,10 @@ class ScanItemTile extends StatelessWidget {
                   key: Key('scan-item-edit-$index'),
                   tooltip: 'ویرایش قلم',
                   visualDensity: VisualDensity.compact,
-                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
                   onPressed: onEdit,
                   icon: const Icon(
                     Icons.edit_outlined,
@@ -1438,9 +1427,8 @@ class ScanVerificationCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'بررسی و تأیید مدل بازبین',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontSize: 12),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 12),
                 ),
               ),
             ],
@@ -1459,10 +1447,8 @@ class ScanVerificationCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'مدل بازبین: ${model!.trim()}',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.textMid,
-                fontSize: 10.5,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
             ),
           ],
           if (mismatches.isNotEmpty) ...[
@@ -1495,10 +1481,8 @@ class ScanVerificationCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         _mismatchLine(mismatches[i]),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 10.5,
-                          height: 1.6,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(fontSize: 10.5, height: 1.6),
                       ),
                     ),
                   ],
@@ -1558,9 +1542,8 @@ class ScanWarningsCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'هشدارها و نکات مهم',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontSize: 12),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontSize: 12),
               ),
             ],
           ),
@@ -1584,10 +1567,8 @@ class ScanWarningsCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       items[i],
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 10.5,
-                        height: 1.7,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 10.5, height: 1.7),
                     ),
                   ),
                 ],
@@ -1639,14 +1620,13 @@ class ScanGatewayAttemptsCard extends StatelessWidget {
           ),
           title: Text(
             'تلاش‌های دروازه هوش مصنوعی',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 12),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontSize: 12),
           ),
           subtitle: Text(
             '${faDigits(attempts.length)} تلاش ثبت شده است؛ برای دیدن جزئیات باز کنید',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.textLow,
-              fontSize: 10.5,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.textLow, fontSize: 10.5),
           ),
           children: [
             for (var i = 0; i < attempts.length; i++)
@@ -1685,8 +1665,7 @@ class ScanGatewayAttemptsCard extends StatelessWidget {
                           label: _attemptStatusLabel(
                             (attempts[i]['status'] ?? '').toString(),
                           ),
-                          tone:
-                              (attempts[i]['status'] ?? '').toString() == 'ok'
+                          tone: (attempts[i]['status'] ?? '').toString() == 'ok'
                               ? BadgeTone.success
                               : BadgeTone.warning,
                         ),
@@ -1725,8 +1704,7 @@ class ScanCompareCard extends StatelessWidget {
     super.key,
     required this.diff,
     this.title = 'مقایسه با تلاش قبلی',
-    this.subtitle =
-        'نتیجه تلاش قبلی با نتیجه فعلی مقایسه شده است؛ نتیجه قبلی در تاریخچه حفظ می‌شود و چیزی به‌صورت خودکار جایگزین یا ذخیره نمی‌شود.',
+    this.subtitle = 'نتیجه تلاش قبلی با نتیجه فعلی مقایسه شده است؛ نتیجه قبلی در تاریخچه حفظ می‌شود و چیزی به‌صورت خودکار جایگزین یا ذخیره نمی‌شود.',
     this.beforeLabel = 'قبلی',
     this.afterLabel = 'جدید',
     this.cardKey,
@@ -1770,9 +1748,8 @@ class ScanCompareCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontSize: 12.5),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 12.5),
                 ),
               ),
             ],
@@ -1808,7 +1785,9 @@ class ScanCompareCard extends StatelessWidget {
                 key: const Key('scan-compare-items'),
                 label:
                     'اقلام: ${faDigits(diff.beforeItemCount)} ← ${faDigits(diff.afterItemCount)}',
-                tone: diff.itemCountChanged ? BadgeTone.info : BadgeTone.neutral,
+                tone: diff.itemCountChanged
+                    ? BadgeTone.info
+                    : BadgeTone.neutral,
               ),
               StatusBadge(
                 key: const Key('scan-compare-total'),
@@ -1841,9 +1820,8 @@ class ScanCompareCard extends StatelessWidget {
                   ? 'تفاوتی در شرح، تعداد، قیمت یا جمع ردیف‌های هم‌ردیف پیدا نشد؛ تفاوت‌ها فقط در خلاصه بالا است.'
                   : 'تفاوت معناداری بین دو تلاش پیدا نشد.',
               key: const Key('scan-compare-no-diff'),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(fontSize: 10.8, height: 1.65),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(fontSize: 10.8, height: 1.65),
             )
           else
             for (var i = 0; i < shown.length; i++)
@@ -1855,20 +1833,14 @@ class ScanCompareCard extends StatelessWidget {
                   children: [
                     const Padding(
                       padding: EdgeInsets.only(top: 5),
-                      child: Icon(
-                        Icons.circle,
-                        size: 4,
-                        color: AppColors.cyan,
-                      ),
+                      child: Icon(Icons.circle, size: 4, color: AppColors.cyan),
                     ),
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
                         '${shown[i].rowLabel} • ${shown[i].label}: $beforeLabel «${shown[i].before}» ← $afterLabel «${shown[i].after}»',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontSize: 10.6,
-                          height: 1.65,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(fontSize: 10.6, height: 1.65),
                       ),
                     ),
                   ],
@@ -1878,10 +1850,8 @@ class ScanCompareCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               'و ${faDigits(fields.length - shown.length)} تفاوت دیگر در اقلام.',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: AppColors.textMid,
-                fontSize: 10.5,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
             ),
           ],
         ],

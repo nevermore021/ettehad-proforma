@@ -46,9 +46,7 @@ class ScanRowDiff {
   bool get added => previousItem == null && currentItem != null;
   bool get removed => previousItem != null && currentItem == null;
   bool get changed =>
-      added ||
-      removed ||
-      changes.any((change) => change.changed);
+      added || removed || changes.any((change) => change.changed);
 
   Map<String, dynamic> toJson() => {
     'index': index,
@@ -112,9 +110,7 @@ class ScanDiff {
     }
     final fields = changedDocumentFields;
     if (fields.isNotEmpty) {
-      parts.add(
-        'تغییر در ${fields.map((field) => field.label).join('، ')}',
-      );
+      parts.add('تغییر در ${fields.map((field) => field.label).join('، ')}');
     }
     if (changedRowCount > 0) {
       parts.add('${fa(changedRowCount)} ردیف تغییر کرد');
@@ -152,10 +148,7 @@ class ScanDiff {
     currentLabel: currentLabel,
   );
 
-  static ScanDiff compareOutcomes(
-    ScanOutcome previous,
-    ScanOutcome current,
-  ) {
+  static ScanDiff compareOutcomes(ScanOutcome previous, ScanOutcome current) {
     final base = compare(
       previous.result,
       current.result,
@@ -434,12 +427,12 @@ class ScanDiff {
     shipping: result.shipping,
   ).total;
 
-  static String _num(double value) =>
-      value == value.roundToDouble() ? value.round().toString() : value.toString();
+  static String _num(double value) => value == value.roundToDouble()
+      ? value.round().toString()
+      : value.toString();
 
-  static String _percent(double value) => value <= 0
-      ? 'نامشخص'
-      : '${(value * 100).round()}٪';
+  static String _percent(double value) =>
+      value <= 0 ? 'نامشخص' : '${(value * 100).round()}٪';
 }
 
 String fa(int value) {

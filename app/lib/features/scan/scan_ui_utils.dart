@@ -120,14 +120,10 @@ String scanMismatchFieldLabel(String field) {
 
 String _faNumber(int value) {
   const digits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-  return value
-      .toString()
-      .split('')
-      .map((c) {
-        final code = c.codeUnitAt(0) - 48;
-        return code >= 0 && code <= 9 ? digits[code] : c;
-      })
-      .join();
+  return value.toString().split('').map((c) {
+    final code = c.codeUnitAt(0) - 48;
+    return code >= 0 && code <= 9 ? digits[code] : c;
+  }).join();
 }
 
 /// Formats an ISO-ish timestamp safely; returns '' when it cannot be parsed.

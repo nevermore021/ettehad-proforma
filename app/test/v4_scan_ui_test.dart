@@ -176,26 +176,31 @@ void main() {
       },
     );
 
-    testWidgets(
-      'does not offer models the server did not advertise',
-      (tester) async {
-        // Verifier model is intentionally absent from the allowlist here.
-        await pumpSheet(
-          tester,
-          store: FakeScanHistoryStore(),
-          remoteAi: scanRemoteAi(
-            models: const [
-              RemoteAiModelInfo(id: kPrimaryModel, role: 'primary'),
-              RemoteAiModelInfo(id: kOptionalModel, role: 'optional'),
-            ],
-          ),
-        );
-        expect(find.byKey(const Key('scan-model-$kPrimaryModel')), findsOneWidget);
-        expect(find.byKey(const Key('scan-model-$kOptionalModel')), findsOneWidget);
-        expect(find.byKey(const Key('scan-model-$kVerifierModel')), findsNothing);
-        expect(find.byKey(const Key('scan-model-$kFallbackModel')), findsNothing);
-      },
-    );
+    testWidgets('does not offer models the server did not advertise', (
+      tester,
+    ) async {
+      // Verifier model is intentionally absent from the allowlist here.
+      await pumpSheet(
+        tester,
+        store: FakeScanHistoryStore(),
+        remoteAi: scanRemoteAi(
+          models: const [
+            RemoteAiModelInfo(id: kPrimaryModel, role: 'primary'),
+            RemoteAiModelInfo(id: kOptionalModel, role: 'optional'),
+          ],
+        ),
+      );
+      expect(
+        find.byKey(const Key('scan-model-$kPrimaryModel')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('scan-model-$kOptionalModel')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('scan-model-$kVerifierModel')), findsNothing);
+      expect(find.byKey(const Key('scan-model-$kFallbackModel')), findsNothing);
+    });
 
     testWidgets(
       'honestly reports unavailable / single-model lists instead of faking a picker',
@@ -207,7 +212,10 @@ void main() {
         );
         expect(find.byKey(const Key('scan-model-unavailable')), findsOneWidget);
         expect(find.byKey(const Key('scan-model-picker')), findsNothing);
-        expect(find.textContaining('فهرست مدل‌های مجاز از سرور دریافت نشد'), findsOneWidget);
+        expect(
+          find.textContaining('فهرست مدل‌های مجاز از سرور دریافت نشد'),
+          findsOneWidget,
+        );
 
         // Single advertised model: read-only row, no selectable picker.
         await tester.pumpWidget(const SizedBox.shrink());
@@ -230,13 +238,25 @@ void main() {
       'describes vision-first flow honestly: optional OCR, up to 10 images and 15 PDF pages',
       (tester) async {
         await pumpSheet(tester, store: FakeScanHistoryStore());
-        expect(find.textContaining('مدل بینایی هوش مصنوعی آنلاین'), findsWidgets);
-        expect(find.textContaining('OCR داخلی فقط جایگزین اختیاری است'), findsOneWidget);
+        expect(
+          find.textContaining('مدل بینایی هوش مصنوعی آنلاین'),
+          findsWidgets,
+        );
+        expect(
+          find.textContaining('OCR داخلی فقط جایگزین اختیاری است'),
+          findsOneWidget,
+        );
         expect(find.textContaining('تا ۱۰ تصویر'), findsOneWidget);
         expect(find.textContaining('۱۵ صفحه'), findsOneWidget);
-        expect(find.textContaining('نیازی به دانلود مدل OCR نیست'), findsOneWidget);
+        expect(
+          find.textContaining('نیازی به دانلود مدل OCR نیست'),
+          findsOneWidget,
+        );
         // OCR not installed + remote enabled -> optional, not an error.
-        expect(find.byKey(const Key('scan-ocr-optional-banner')), findsOneWidget);
+        expect(
+          find.byKey(const Key('scan-ocr-optional-banner')),
+          findsOneWidget,
+        );
         expect(find.textContaining('نیازی به آن نیست'), findsOneWidget);
         // Existing option keys are preserved.
         expect(find.byKey(const Key('scan-camera')), findsOneWidget);
@@ -255,7 +275,10 @@ void main() {
           remoteAi: scanRemoteAi(enabled: false),
         );
         expect(find.byKey(const Key('scan-model-picker')), findsNothing);
-        expect(find.textContaining('هوش مصنوعی آنلاین روی سایت فعال نیست'), findsWidgets);
+        expect(
+          find.textContaining('هوش مصنوعی آنلاین روی سایت فعال نیست'),
+          findsWidgets,
+        );
         expect(find.textContaining('OCR داخلی'), findsWidgets);
         expect(find.text('مدل‌ها'), findsOneWidget);
       },
@@ -264,7 +287,11 @@ void main() {
     testWidgets(
       'selected model and picked gallery paths are passed to the processing screen and ScanService',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'sheet_pick.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'sheet_pick.png',
+        );
         final previousPicker = ImagePickerPlatform.instance;
         ImagePickerPlatform.instance = _FakeImagePickerPlatform([image.path]);
         addTearDown(() => ImagePickerPlatform.instance = previousPicker);
@@ -303,7 +330,11 @@ void main() {
     testWidgets(
       'the default primary model is sent when the user does not change the picker',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'sheet_default.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'sheet_default.png',
+        );
         final previousPicker = ImagePickerPlatform.instance;
         ImagePickerPlatform.instance = _FakeImagePickerPlatform([image.path]);
         addTearDown(() => ImagePickerPlatform.instance = previousPicker);
@@ -320,7 +351,9 @@ void main() {
       },
     );
 
-    testWidgets('sheet history button opens the history screen', (tester) async {
+    testWidgets('sheet history button opens the history screen', (
+      tester,
+    ) async {
       final store = FakeScanHistoryStore();
       await pumpSheet(tester, store: store);
       await tester.ensureVisible(find.byKey(const Key('scan-history-open')));
@@ -378,16 +411,17 @@ void main() {
           ),
           findsOneWidget,
         );
+        expect(find.byKey(const Key('scan-processing-stage')), findsOneWidget);
         expect(
-          find.byKey(const Key('scan-processing-stage')),
-          findsOneWidget,
-        );
-        expect(
-          tester.widget<Text>(find.byKey(const Key('scan-processing-stage'))).data,
+          tester
+              .widget<Text>(find.byKey(const Key('scan-processing-stage')))
+              .data,
           'تحلیل صفحه ۱ از ۲ با هوش مصنوعی آنلاین',
         );
         expect(
-          tester.widget<Text>(find.byKey(const Key('scan-processing-page'))).data,
+          tester
+              .widget<Text>(find.byKey(const Key('scan-processing-page')))
+              .data,
           'صفحه ۱ از ۲',
         );
         final progress = tester.widget<LinearProgressIndicator>(
@@ -471,7 +505,12 @@ void main() {
               ],
             );
           }
-          return scanOutcome(originalPaths: call.paths, requestedModel: kPrimaryModel, usedModel: kPrimaryModel, fallbackUsed: false);
+          return scanOutcome(
+            originalPaths: call.paths,
+            requestedModel: kPrimaryModel,
+            usedModel: kPrimaryModel,
+            fallbackUsed: false,
+          );
         };
 
         final controller = await pumpProcessing(
@@ -514,7 +553,11 @@ void main() {
     testWidgets(
       'missing OCR with remote disabled still explains what to install',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'ocr_missing.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'ocr_missing.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         fake.handler = (call) async {
@@ -554,7 +597,12 @@ void main() {
         );
         fake.handler = (call) async => outcomeA;
 
-        await pumpProcessing(tester, fake: fake, store: store, paths: [image.path]);
+        await pumpProcessing(
+          tester,
+          fake: fake,
+          store: store,
+          paths: [image.path],
+        );
         expect(find.byKey(const Key('scan-review')), findsOneWidget);
         expect(find.byKey(const Key('scan-compare-card')), findsNothing);
 
@@ -573,7 +621,10 @@ void main() {
         expect(find.byKey(const Key('scan-review')), findsOneWidget);
         expect(find.byKey(const Key('scan-rerun-error')), findsOneWidget);
         expect(find.byKey(const Key('scan-error')), findsNothing);
-        expect(find.textContaining('نتیجه قبلی همچنان نمایش داده می‌شود'), findsOneWidget);
+        expect(
+          find.textContaining('نتیجه قبلی همچنان نمایش داده می‌شود'),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('scan-rerun-retry')), findsOneWidget);
         expect(store.entries, hasLength(2));
         expect(store.entries.first.status, 'completed');
@@ -625,8 +676,16 @@ void main() {
     testWidgets(
       'renders original/processed images, model + fallback + verification summary, warnings, raw output and gateway attempts',
       (tester) async {
-        final original = await writeTestImage(tester, tempDir, name: 'original.png');
-        final processed = await writeTestImage(tester, tempDir, name: 'processed.png');
+        final original = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'original.png',
+        );
+        final processed = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'processed.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         final outcome = scanOutcome(
@@ -663,7 +722,9 @@ void main() {
 
         // Model requested / used + fallback indicator.
         expect(
-          tester.widget<Text>(find.byKey(const Key('scan-model-requested'))).data,
+          tester
+              .widget<Text>(find.byKey(const Key('scan-model-requested')))
+              .data,
           'مدل درخواستی: $kPrimaryModel',
         );
         expect(
@@ -704,7 +765,10 @@ void main() {
           const Key('scan-verification-badge'),
           scrollable: reviewScroll,
         );
-        expect(find.byKey(const Key('scan-verification-badge')), findsOneWidget);
+        expect(
+          find.byKey(const Key('scan-verification-badge')),
+          findsOneWidget,
+        );
         expect(
           find.descendant(
             of: find.byKey(const Key('scan-verification-badge')),
@@ -712,7 +776,10 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.textContaining('مدل بازبین: $kVerifierModel'), findsOneWidget);
+        expect(
+          find.textContaining('مدل بازبین: $kVerifierModel'),
+          findsOneWidget,
+        );
 
         // Warnings card with both distinct warnings.
         await scrollToKey(
@@ -767,7 +834,10 @@ void main() {
         expect(find.byKey(const Key('scan-item-1')), findsOneWidget);
         expect(find.text('زانویی ۹۰ درجه درزدار سنگین'), findsOneWidget);
         expect(find.textContaining('کد NZ-EL-906'), findsOneWidget);
-        expect(find.textContaining('قیمت واحد ۱٬۴۶۰٬۰۰۰ تومان'), findsOneWidget);
+        expect(
+          find.textContaining('قیمت واحد ۱٬۴۶۰٬۰۰۰ تومان'),
+          findsOneWidget,
+        );
         expect(
           find.descendant(
             of: find.byKey(const Key('scan-item-0')),
@@ -806,8 +876,16 @@ void main() {
     testWidgets(
       'wide layout shows original and processed images side by side',
       (tester) async {
-        final original = await writeTestImage(tester, tempDir, name: 'w_original.png');
-        final processed = await writeTestImage(tester, tempDir, name: 'w_processed.png');
+        final original = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'w_original.png',
+        );
+        final processed = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'w_processed.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         fake.handler = (call) async => scanOutcome(
@@ -831,7 +909,11 @@ void main() {
     testWidgets(
       'verifier disagreement lists mismatch fields and never auto-replaces the primary output',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'disagree.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'disagree.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         final disagreed = <String, dynamic>{
@@ -862,7 +944,12 @@ void main() {
           verification: disagreed,
           result: result,
         );
-        await pumpProcessing(tester, fake: fake, store: store, paths: [image.path]);
+        await pumpProcessing(
+          tester,
+          fake: fake,
+          store: store,
+          paths: [image.path],
+        );
 
         expect(
           find.descendant(
@@ -877,7 +964,10 @@ void main() {
           const Key('scan-verification-badge'),
           scrollable: reviewScroll,
         );
-        expect(find.byKey(const Key('scan-verification-badge')), findsOneWidget);
+        expect(
+          find.byKey(const Key('scan-verification-badge')),
+          findsOneWidget,
+        );
         expect(
           find.descendant(
             of: find.byKey(const Key('scan-verification-badge')),
@@ -893,21 +983,25 @@ void main() {
         expect(find.byKey(const Key('scan-mismatch-0')), findsOneWidget);
         expect(find.byKey(const Key('scan-mismatch-1')), findsOneWidget);
         expect(
-          tester.widget<Text>(
-            find.descendant(
-              of: find.byKey(const Key('scan-mismatch-0')),
-              matching: find.byType(Text),
-            ),
-          ).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const Key('scan-mismatch-0')),
+                  matching: find.byType(Text),
+                ),
+              )
+              .data,
           contains('جمع کل'),
         );
         expect(
-          tester.widget<Text>(
-            find.descendant(
-              of: find.byKey(const Key('scan-mismatch-1')),
-              matching: find.byType(Text),
-            ),
-          ).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const Key('scan-mismatch-1')),
+                  matching: find.byType(Text),
+                ),
+              )
+              .data,
           contains('قلم ۲ — قیمت واحد'),
         );
         // The primary output is still what is displayed/edited.
@@ -916,7 +1010,10 @@ void main() {
           const Key('scan-item-0'),
           scrollable: reviewScroll,
         );
-        expect(find.textContaining('قیمت واحد ۱٬۴۶۰٬۰۰۰ تومان'), findsOneWidget);
+        expect(
+          find.textContaining('قیمت واحد ۱٬۴۶۰٬۰۰۰ تومان'),
+          findsOneWidget,
+        );
         expect(find.textContaining('قیمت واحد ۱٬۵۰۰٬۰۰۰ تومان'), findsNothing);
       },
     );
@@ -924,7 +1021,11 @@ void main() {
     testWidgets(
       'unavailable verifier and skipped same-model verification are labelled honestly',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'unavailable.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'unavailable.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
 
@@ -945,7 +1046,12 @@ void main() {
             },
           ),
         );
-        await pumpProcessing(tester, fake: fake, store: store, paths: [image.path]);
+        await pumpProcessing(
+          tester,
+          fake: fake,
+          store: store,
+          paths: [image.path],
+        );
         expect(
           find.descendant(
             of: find.byKey(const Key('scan-verification-summary')),
@@ -987,7 +1093,12 @@ void main() {
             },
           ),
         );
-        await pumpProcessing(tester, fake: fake, store: store2, paths: [image.path]);
+        await pumpProcessing(
+          tester,
+          fake: fake,
+          store: store2,
+          paths: [image.path],
+        );
         expect(
           find.descendant(
             of: find.byKey(const Key('scan-verification-summary')),
@@ -1028,7 +1139,12 @@ void main() {
             warnings: const [],
           ),
         );
-        await pumpProcessing(tester, fake: fake, store: store, paths: [image.path]);
+        await pumpProcessing(
+          tester,
+          fake: fake,
+          store: store,
+          paths: [image.path],
+        );
         final reviewScroll = scrollableOfKey(const Key('scan-review'));
 
         // Row 0 has a valid model bbox.
@@ -1044,7 +1160,10 @@ void main() {
         expect(find.byKey(const Key('scan-bbox-overlay')), findsOneWidget);
         expect(find.byKey(const Key('scan-bbox-caption')), findsOneWidget);
         expect(find.byKey(const Key('scan-bbox-missing')), findsNothing);
-        expect(find.textContaining('محدوده برگشتی مدل روی تصویر اصلی مشخص شده است'), findsOneWidget);
+        expect(
+          find.textContaining('محدوده برگشتی مدل روی تصویر اصلی مشخص شده است'),
+          findsOneWidget,
+        );
         expect(find.textContaining('x=۰.۱۰'), findsOneWidget);
         await tester.tap(find.byKey(const Key('scan-bbox-close')));
         await settleSheet(tester);
@@ -1062,7 +1181,12 @@ void main() {
         expect(find.byKey(const Key('scan-bbox-overlay')), findsNothing);
         expect(find.byKey(const Key('scan-bbox-caption')), findsNothing);
         expect(find.byKey(const Key('scan-bbox-missing')), findsOneWidget);
-        expect(find.textContaining('هیچ کادر یا هایلایتی روی تصویر نمایش داده نمی‌شود'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'هیچ کادر یا هایلایتی روی تصویر نمایش داده نمی‌شود',
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -1159,10 +1283,22 @@ void main() {
           find.byKey(const Key('scan-edit-description')),
           'زانویی ۹۰ درجه اصلاح‌شده',
         );
-        await tester.enterText(find.byKey(const Key('scan-edit-quantity')), '3');
-        await tester.enterText(find.byKey(const Key('scan-edit-price')), '1500000');
-        await tester.enterText(find.byKey(const Key('scan-edit-code')), 'NZ-EL-907');
-        await tester.enterText(find.byKey(const Key('scan-edit-size')), '۶ اینچ ویژه');
+        await tester.enterText(
+          find.byKey(const Key('scan-edit-quantity')),
+          '3',
+        );
+        await tester.enterText(
+          find.byKey(const Key('scan-edit-price')),
+          '1500000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('scan-edit-code')),
+          'NZ-EL-907',
+        );
+        await tester.enterText(
+          find.byKey(const Key('scan-edit-size')),
+          '۶ اینچ ویژه',
+        );
         await tester.ensureVisible(find.byKey(const Key('scan-edit-save')));
         await tester.pump();
         await tester.tap(find.byKey(const Key('scan-edit-save')));
@@ -1174,7 +1310,10 @@ void main() {
         expect(find.textContaining('کد NZ-EL-907'), findsOneWidget);
         expect(find.textContaining('سایز ۶ اینچ ویژه'), findsOneWidget);
         expect(find.textContaining('تعداد ۳ عدد'), findsOneWidget);
-        expect(find.textContaining('قیمت واحد ۱٬۵۰۰٬۰۰۰ تومان'), findsOneWidget);
+        expect(
+          find.textContaining('قیمت واحد ۱٬۵۰۰٬۰۰۰ تومان'),
+          findsOneWidget,
+        );
         expect(find.text('متن خام مدل: زانو ۹۰ درجه'), findsOneWidget);
         expect(
           find.descendant(
@@ -1268,14 +1407,21 @@ void main() {
         expect(edited.bbox!.isValid, isTrue);
         expect(edited.discount, 10000);
         expect(edited.tax, 9000);
-        expect(editor.extraction!.items.first.description, 'زانویی ۹۰ درجه اصلاح‌شده');
+        expect(
+          editor.extraction!.items.first.description,
+          'زانویی ۹۰ درجه اصلاح‌شده',
+        );
       },
     );
 
     testWidgets(
       'rescan keeps the previous attempt and shows a readable diff; try another model reruns with the chosen model and keeps history',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'compare.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'compare.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         final outcomeA = scanOutcome(
@@ -1332,7 +1478,12 @@ void main() {
           return outcomeC;
         };
 
-        await pumpProcessing(tester, fake: fake, store: store, paths: [image.path]);
+        await pumpProcessing(
+          tester,
+          fake: fake,
+          store: store,
+          paths: [image.path],
+        );
         expect(find.byKey(const Key('scan-review')), findsOneWidget);
         expect(find.byKey(const Key('scan-compare-card')), findsNothing);
         expect(find.byKey(const Key('scan-try-another-model')), findsOneWidget);
@@ -1366,12 +1517,14 @@ void main() {
         expect(find.byKey(const Key('scan-compare-card')), findsOneWidget);
         expect(find.byKey(const Key('scan-compare-diff-0')), findsOneWidget);
         expect(
-          tester.widget<Text>(
-            find.descendant(
-              of: find.byKey(const Key('scan-compare-total')),
-              matching: find.textContaining('←'),
-            ),
-          ).data,
+          tester
+              .widget<Text>(
+                find.descendant(
+                  of: find.byKey(const Key('scan-compare-total')),
+                  matching: find.textContaining('←'),
+                ),
+              )
+              .data,
           allOf(contains('۶٬۶۰۰٬۰۰۰'), contains('۶٬۹۰۰٬۰۰۰')),
         );
         final diffTexts = tester
@@ -1414,7 +1567,9 @@ void main() {
         for (final model in kScanModels) {
           expect(find.byKey(Key('scan-try-model-${model.id}')), findsOneWidget);
         }
-        await tester.tap(find.byKey(const Key('scan-try-model-$kOptionalModel')));
+        await tester.tap(
+          find.byKey(const Key('scan-try-model-$kOptionalModel')),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         await settle(tester);
@@ -1455,7 +1610,11 @@ void main() {
     testWidgets(
       'the app bar history button opens the current user\'s history and nothing is auto-saved',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'history_btn.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'history_btn.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         fake.handler = (call) async => scanOutcome(
@@ -1597,7 +1756,11 @@ void main() {
       'processing, cancelled and error states fit at 360x800 with enlarged text',
       (tester) async {
         final errors = ErrorCollector();
-        final image = await writeTestImage(tester, tempDir, name: 'small_processing.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'small_processing.png',
+        );
         final store = FakeScanHistoryStore();
         final fake = FakeScanService();
         final blocker = Completer<void>();
@@ -1692,7 +1855,12 @@ void main() {
       );
       final after = scanResult(
         items: [
-          scanItem(index: 0, quantity: 3, unitPrice: 1500000, needsReview: false),
+          scanItem(
+            index: 0,
+            quantity: 3,
+            unitPrice: 1500000,
+            needsReview: false,
+          ),
           scanItem(index: 1, withBbox: false, needsReview: false),
         ],
         extractedTotal: 6900000,
@@ -1711,7 +1879,9 @@ void main() {
       expect(diff.beforeReviewCount, 2);
       expect(diff.afterReviewCount, 0);
       expect(diff.hasFieldChanges, isTrue);
-      final labels = diff.fields.map((f) => '${f.rowLabel}:${f.label}').toList();
+      final labels = diff.fields
+          .map((f) => '${f.rowLabel}:${f.label}')
+          .toList();
       expect(labels, contains('قلم ۱:تعداد'));
       expect(labels, contains('قلم ۱:قیمت واحد'));
       expect(labels, contains('قلم ۱:جمع ردیف'));

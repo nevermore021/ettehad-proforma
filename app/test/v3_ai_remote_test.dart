@@ -297,39 +297,36 @@ void main() {
       },
     );
 
-    test(
-      'skips local OCR entirely when remote vision is enabled, even if the OCR model is installed',
-      () async {
-        final ocr = _FakeOcr(models, ready: true);
-        final scan = ScanService(
-          ocr: ocr,
-          pdf: PdfImportService(ocr: ocr),
-          remoteAi: remote,
-          localAi: LocalAiService(models: models),
-          models: models,
-        );
-        final outcome = await scan.processImages(
-          imagePaths: ['/tmp/photo.jpg'],
-          brands: testBrands(),
-          catalogs: testCatalogs(),
-          selectedBrandId: 'azin',
-          remoteAiEnabled: true,
-        );
-        // V4 contract: remote vision is the primary path; Tesseract must not
-        // run first (or at all) while the gateway is enabled.
-        expect(ocr.recognizeCalls, 0);
-        expect(ocr.prepareCalls, 1);
-        expect(remote.calls, 1);
-        expect(remote.lastOcr, isEmpty);
-        expect(remote.lastPage, 1);
-        expect(remote.lastTotalPages, 1);
-        expect(outcome.usedAi, isTrue);
-        expect(outcome.aiEngine, 'remote-ai');
-        expect(outcome.result.items, hasLength(1));
-        expect(outcome.requestedModel, 'deepseek-v4.1-flash');
-        expect(outcome.usedModel, 'glm-5.4');
-      },
-    );
+    test('skips local OCR entirely when remote vision is enabled, even if the OCR model is installed', () async {
+      final ocr = _FakeOcr(models, ready: true);
+      final scan = ScanService(
+        ocr: ocr,
+        pdf: PdfImportService(ocr: ocr),
+        remoteAi: remote,
+        localAi: LocalAiService(models: models),
+        models: models,
+      );
+      final outcome = await scan.processImages(
+        imagePaths: ['/tmp/photo.jpg'],
+        brands: testBrands(),
+        catalogs: testCatalogs(),
+        selectedBrandId: 'azin',
+        remoteAiEnabled: true,
+      );
+      // V4 contract: remote vision is the primary path; Tesseract must not
+      // run first (or at all) while the gateway is enabled.
+      expect(ocr.recognizeCalls, 0);
+      expect(ocr.prepareCalls, 1);
+      expect(remote.calls, 1);
+      expect(remote.lastOcr, isEmpty);
+      expect(remote.lastPage, 1);
+      expect(remote.lastTotalPages, 1);
+      expect(outcome.usedAi, isTrue);
+      expect(outcome.aiEngine, 'remote-ai');
+      expect(outcome.result.items, hasLength(1));
+      expect(outcome.requestedModel, 'deepseek-v4.1-flash');
+      expect(outcome.usedModel, 'glm-5.4');
+    });
 
     test(
       'fails clearly when neither local OCR nor remote AI is available',

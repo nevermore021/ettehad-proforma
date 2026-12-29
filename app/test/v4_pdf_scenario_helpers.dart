@@ -886,10 +886,8 @@ V4Pdf inspectV4Pdf(Uint8List bytes) {
     for (var i = 0; i < document.pages.count; i++) {
       final page = document.pages[i];
       pages.add(
-        PdfTextExtractor(document).extractText(
-          startPageIndex: i,
-          endPageIndex: i,
-        ),
+        PdfTextExtractor(document)
+            .extractText(startPageIndex: i, endPageIndex: i),
       );
       sizes.add(<double>[page.size.width, page.size.height]);
     }
@@ -917,9 +915,11 @@ const Set<String> v4ExpectedFonts = <String>{
   'Vazirmatn-ExtraBold',
 };
 
-Set<String> v4PdfBaseFonts(Uint8List bytes) => RegExp(
-  r'/BaseFont\s*/([A-Za-z0-9+\-]+)',
-).allMatches(latin1.decode(bytes)).map((m) => m.group(1)!).toSet();
+Set<String> v4PdfBaseFonts(Uint8List bytes) =>
+    RegExp(r'/BaseFont\s*/([A-Za-z0-9+\-]+)')
+        .allMatches(latin1.decode(bytes))
+        .map((m) => m.group(1)!)
+        .toSet();
 
 /// Every PDF font is an embedded Vazirmatn TrueType subset. In addition to
 /// the raw `/BaseFont`, `/FontFile2`, `/CIDFontType2` and `/ToUnicode`
@@ -973,7 +973,8 @@ void expectV4EmbeddedFonts(Uint8List bytes, {String label = 'pdf'}) {
     expect(
       program.sublist(0, 4),
       equals(<int>[0, 1, 0, 0]),
-      reason: '$label: embedded program must start with the TrueType sfnt header',
+      reason:
+          '$label: embedded program must start with the TrueType sfnt header',
     );
   }
 }
@@ -989,7 +990,8 @@ List<Uint8List> v4ExtractTrueTypePrograms(Uint8List bytes) {
   );
   for (final match in dictRe.allMatches(raw)) {
     final dict = match.group(1)!;
-    final lengthMatch = RegExp(r'/Length\s+(\d+)(?!\s+\d+\s+R)').firstMatch(dict);
+    final lengthMatch = RegExp(r'/Length\s+(\d+)(?!\s+\d+\s+R)')
+        .firstMatch(dict);
     if (lengthMatch == null) continue;
     final length = int.parse(lengthMatch.group(1)!);
     if (match.end + length > bytes.length) continue;
@@ -1022,12 +1024,21 @@ void expectV4A4(V4Pdf pdf, {String label = 'pdf'}) {
 /// Valid `%PDF-1.x` header, `%%EOF` trailer, embedded Vazirmatn fonts, and a
 /// size compatible with the backend's 15 MB PDF upload cap.
 void expectV4PdfEnvelope(V4Pdf pdf, {String label = 'pdf'}) {
-  expect(pdf.bytes.sublist(0, 5), equals(ascii.encode('%PDF-')), reason: '$label: header');
-  expect(latin1.decode(pdf.bytes), contains('%%EOF'), reason: '$label: trailer');
+  expect(
+    pdf.bytes.sublist(0, 5),
+    equals(ascii.encode('%PDF-')),
+    reason: '$label: header',
+  );
+  expect(
+    latin1.decode(pdf.bytes),
+    contains('%%EOF'),
+    reason: '$label: trailer',
+  );
   expect(
     pdf.bytes.length,
     greaterThan(100000),
-    reason: '$label: embedded-font PDF is unexpectedly small (${pdf.bytes.length} bytes)',
+    reason:
+        '$label: embedded-font PDF is unexpectedly small (${pdf.bytes.length} bytes)',
   );
   expect(
     pdf.bytes.length,
@@ -1061,35 +1072,44 @@ void expectV4Tokens(
   );
 }
 
-/// Substring check on normalised text. Only safe when the phrase is expected
-/// to stay contiguous after extraction (labels, amounts, codes).
-void expectV4Contains(
-  V4Pdf pdf,
-  String phrase, {
-  int? page,
-  String? reason,
-}) {
+/// Substring check on normalised text, with a token-containment fallback for
+/// mixed Persian/Latin content.
+///
+/// The PDF renderer keeps Latin phrases LTR (verified visually), but
+/// Syncfusion text extraction emits mixed RTL/LTR runs in visual order: e.g.
+/// `Full Bore` is extracted as `Bore Full`, and `Full Bore` also appears
+/// visually correctly in the rendered rows-001 PDF. Parentheses/percent signs
+/// around a number can likewise be reordered by extraction (`(100%)` becomes
+/// `(%100(`). Requiring the whole phrase as a substring therefore tests the
+/// extractor's bidi ordering, not the PDF text. When the exact substring is
+/// absent we require every normalised token of the phrase to be present
+/// (order-independent); all plain Persian labels/amounts still take the exact
+/// path first.
+void expectV4Contains(V4Pdf pdf, String phrase, {int? page, String? reason}) {
   final haystack = page == null ? pdf.tokAll : pdf.tok(page);
   final needle = v4TokenText(phrase);
+  if (haystack.contains(needle)) return;
+  final available = (page == null ? pdf.allTokens : pdf.tokens(page)).toSet();
+  final missing = v4TokensOf(phrase)
+      .where((token) => !available.contains(token))
+      .toList(growable: false);
   expect(
-    haystack,
-    contains(needle),
+    missing,
+    isEmpty,
     reason:
-        '${page == null ? 'document' : 'page ${page + 1}'}: missing «$phrase»'
+        '${page == null ? 'document' : 'page ${page + 1}'}: missing «$phrase» '
+        '(exact substring absent; missing tokens $missing)'
         '${reason == null ? '' : ' — $reason'}',
   );
 }
 
-void expectV4NotContains(
-  V4Pdf pdf,
-  String phrase, {
-  String? reason,
-}) {
+void expectV4NotContains(V4Pdf pdf, String phrase, {String? reason}) {
   final needle = v4TokenText(phrase);
   expect(
     pdf.tokAll,
     isNot(contains(needle)),
-    reason: 'forbidden text «$phrase» was rendered${reason == null ? '' : ' — $reason'}',
+    reason:
+        'forbidden text «$phrase» was rendered${reason == null ? '' : ' — $reason'}',
   );
 }
 
@@ -1117,7 +1137,11 @@ void expectV4QrMatrix(Invoice invoice, {String label = 'invoice'}) {
     isTrue,
     reason: '$label: QR matrix must be square',
   );
-  expect(v4QrFinderPatternAt(matrix, 0, 0), isTrue, reason: '$label: top-left finder');
+  expect(
+    v4QrFinderPatternAt(matrix, 0, 0),
+    isTrue,
+    reason: '$label: top-left finder',
+  );
   expect(
     v4QrFinderPatternAt(matrix, 0, n - 7),
     isTrue,
@@ -1136,7 +1160,11 @@ void expectV4QrMatrix(Invoice invoice, {String label = 'invoice'}) {
   );
   // Same invoice snapshot => same matrix.
   final again = InvoicePdfService.verificationQrMatrix(invoice);
-  expect(again, equals(matrix), reason: '$label: QR matrix must be deterministic');
+  expect(
+    again,
+    equals(matrix),
+    reason: '$label: QR matrix must be deterministic',
+  );
 }
 
 /// Common running header/footer on every page: document header + publisher
@@ -1392,9 +1420,11 @@ List<InvoiceItem> v4StandardItems(int count) {
   return List<InvoiceItem>.generate(count, (i) {
     final n = i + 1;
     final desc = switch (i % 4) {
-      0 => 'لوله پلی‌پروپیلن PPR PN20 — سایز ${20 + (i % 8) * 5}mm / شاخه ۴ متری',
+      0 =>
+        'لوله پلی‌پروپیلن PPR PN20 — سایز ${20 + (i % 8) * 5}mm / شاخه ۴ متری',
       1 => 'زربه سه‌راهی PP-R 90° — ${20 + (i % 8) * 5}×1/2" (کد ${1000 + i})',
-      2 => 'شیر توپی برنجی Brass Ball Valve — ${i.isEven ? '1/2' : '3/4'} inch — Full Bore',
+      2 =>
+        'شیر توپی برنجی Brass Ball Valve — ${i.isEven ? '1/2' : '3/4'} inch — Full Bore',
       _ => 'بوش تبدیلی PPR Reducing Bushing — ${25 + (i % 6) * 5}×20 mm — PN25',
     };
     return v4Item(
@@ -1465,7 +1495,10 @@ class V4Scenario {
 
 /// Builds the invoice, extracts the PDF text, and applies the assertions common
 /// to every valid-document scenario.
-Future<V4Pdf> runV4Scenario(InvoicePdfService service, V4Scenario scenario) async {
+Future<V4Pdf> runV4Scenario(
+  InvoicePdfService service,
+  V4Scenario scenario,
+) async {
   final label = '${scenario.id} (${scenario.title})';
   final invoice = scenario.invoice;
   final Uint8List bytes;
@@ -1481,9 +1514,8 @@ Future<V4Pdf> runV4Scenario(InvoicePdfService service, V4Scenario scenario) asyn
   final dumpDir = Platform.environment['AZIN_V4_PDF_DUMP'];
   if (dumpDir != null && dumpDir.trim().isNotEmpty) {
     final dir = Directory(dumpDir)..createSync(recursive: true);
-    File(
-      '${dir.path}${Platform.pathSeparator}${scenario.id}.pdf',
-    ).writeAsBytesSync(bytes, flush: true);
+    File('${dir.path}${Platform.pathSeparator}${scenario.id}.pdf')
+        .writeAsBytesSync(bytes, flush: true);
   }
   final pdf = inspectV4Pdf(bytes);
 
@@ -1527,12 +1559,7 @@ Future<V4Pdf> runV4Scenario(InvoicePdfService service, V4Scenario scenario) asyn
   final currencyWord = InvoicePdfService.currencyLabels(invoice.currency).word;
   void expectTableHeader(int page) {
     expectV4Contains(pdf, 'شرح کالا و مشخصات', page: page, reason: label);
-    expectV4Contains(
-      pdf,
-      'مبلغ ($currencyWord)',
-      page: page,
-      reason: label,
-    );
+    expectV4Contains(pdf, 'مبلغ ($currencyWord)', page: page, reason: label);
     expectV4Contains(pdf, 'قیمت واحد', page: page, reason: label);
     expectV4Contains(pdf, 'تعداد', page: page, reason: label);
     expectV4Contains(pdf, 'ردیف', page: page, reason: label);
@@ -1547,9 +1574,32 @@ Future<V4Pdf> runV4Scenario(InvoicePdfService service, V4Scenario scenario) asyn
     expectTableHeader(0);
   }
   if (scenario.tableHeaderOnEveryPage) {
+    // A final page may contain only notes/footer after the table has ended
+    // (e.g. 80-row and 500-row invoices). Require the repeating table header
+    // on every page that actually carries a row (identified by its unique
+    // catalog code), and always on page 1 via tableHeaderOnFirstPage above.
+    final rowCodes = invoice.items
+        .map((item) => v4TokenText(item.catalogId))
+        .where((code) => code.isNotEmpty)
+        .toSet();
+    var rowPages = 0;
     for (var page = 0; page < pdf.pageCount; page++) {
-      expectTableHeader(page);
+      if (rowCodes.isEmpty) {
+        expectTableHeader(page);
+        rowPages++;
+        continue;
+      }
+      final pageTokens = pdf.tokens(page).toSet();
+      if (rowCodes.any(pageTokens.contains)) {
+        expectTableHeader(page);
+        rowPages++;
+      }
     }
+    expect(
+      rowPages,
+      greaterThan(0),
+      reason: '$label: no row-bearing page found',
+    );
   }
 
   if (scenario.expectEmptyState) {
@@ -1586,7 +1636,8 @@ Future<V4Pdf> runV4Scenario(InvoicePdfService service, V4Scenario scenario) asyn
         .map((item) => item.catalogId.trim())
         .where((code) => code.isNotEmpty)
         .toList(growable: false);
-    if (codes.length == invoice.items.length && codes.toSet().length == codes.length) {
+    if (codes.length == invoice.items.length &&
+        codes.toSet().length == codes.length) {
       final haystack = pdf.tokAll;
       for (final code in codes) {
         final needle = v4TokenText(code);

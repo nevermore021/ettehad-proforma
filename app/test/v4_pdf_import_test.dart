@@ -36,7 +36,11 @@ class _FakeOcr extends OcrService {
     required this.ready,
     required ImagePreprocessor preprocessor,
     this.text = 'زانویی ۹۰ درجه تعداد ۲ عدد قیمت واحد ۱۴۶۰۰۰۰',
-  }) : super(models: models, engine: _NoopOcrEngine(), preprocessor: preprocessor);
+  }) : super(
+         models: models,
+         engine: _NoopOcrEngine(),
+         preprocessor: preprocessor,
+       );
 
   final bool ready;
   final String text;
@@ -77,7 +81,14 @@ class _FakeLocalAi extends LocalAiService {
 }
 
 class _RemoteCall {
-  _RemoteCall(this.imagePath, this.ocrText, this.model, this.page, this.totalPages, this.verify);
+  _RemoteCall(
+    this.imagePath,
+    this.ocrText,
+    this.model,
+    this.page,
+    this.totalPages,
+    this.verify,
+  );
   final String? imagePath;
   final String ocrText;
   final String? model;
@@ -106,7 +117,10 @@ class _FakeRemoteAi extends RemoteAiService {
     bool? verify,
   }) async {
     calls.add(_RemoteCall(imagePath, ocrText, model, page, totalPages, verify));
-    final entry = script[calls.length - 1 < script.length ? calls.length - 1 : script.length - 1];
+    final entry =
+        script[calls.length - 1 < script.length
+            ? calls.length - 1
+            : script.length - 1];
     if (entry is AiException) throw entry;
     return Map<String, dynamic>.from(entry as Map);
   }
@@ -203,8 +217,7 @@ const _typedLine =
 
 /// Syncfusion's text extractor returns one word per line (`\r\n` separated);
 /// normalize whitespace before matching phrases.
-String _squash(String value) =>
-    value.replaceAll(RegExp(r'\s+'), ' ').trim();
+String _squash(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
 
 /// Builds a real PDF (typed text or blank/image-only pages).
 Future<Uint8List> _buildPdf({int pages = 2, bool typed = true}) async {
@@ -303,7 +316,10 @@ void main() {
 
   group('PdfImportService.extractForVision (vision-first)', () {
     test('typed multi-page PDF: every page rasterized, text layer kept as hint, no OCR required', () async {
-      final pdfPath = await writePdf('typed3.pdf', await _buildPdf(pages: 3, typed: true));
+      final pdfPath = await writePdf(
+        'typed3.pdf',
+        await _buildPdf(pages: 3, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final rendered = <int>[];
       final dpis = <double>[];
@@ -340,7 +356,10 @@ void main() {
     });
 
     test('scanned/image-only multi-page PDF: empty text layer is not an error and no OCR runs', () async {
-      final pdfPath = await writePdf('scan2.pdf', await _buildPdf(pages: 2, typed: false));
+      final pdfPath = await writePdf(
+        'scan2.pdf',
+        await _buildPdf(pages: 2, typed: false),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final rendered = <int>[];
       final service = buildPdfService(ocr: ocr, renderer: _renderer(rendered));
@@ -359,7 +378,10 @@ void main() {
     });
 
     test('limits pages to maxPages and warns once', () async {
-      final pdfPath = await writePdf('pages4.pdf', await _buildPdf(pages: 4, typed: true));
+      final pdfPath = await writePdf(
+        'pages4.pdf',
+        await _buildPdf(pages: 4, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final rendered = <int>[];
       final service = buildPdfService(ocr: ocr, renderer: _renderer(rendered));
@@ -376,28 +398,37 @@ void main() {
       expect(result.textLayer, isNot(contains('--- صفحه ۳ ---')));
     });
 
-    test('a page render failure is reported as a warning, never silently dropped', () async {
-      final pdfPath = await writePdf('failpage.pdf', await _buildPdf(pages: 3, typed: true));
-      final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
-      final rendered = <int>[];
-      final service = buildPdfService(
-        ocr: ocr,
-        renderer: _renderer(rendered, failOn: {1}),
-      );
-      final result = await service.extractForVision(pdfPath);
-      expect(result.processedPages, 3);
-      expect(result.pages, hasLength(3));
-      expect(result.pages[1].hasImage, isFalse);
-      expect(result.pages[1].renderError, 'render_failed');
-      expect(result.imagePaths, hasLength(2));
-      expect(rendered, [1, 2, 3]);
-      expect(result.warnings.any((w) => w.contains('رندر صفحه ۲')), isTrue);
-      // Typed text for that page is still available as an optional hint.
-      expect(_squash(result.pages[1].text), contains('Invoice 0231-1405'));
-    });
+    test(
+      'a page render failure is reported as a warning, never silently dropped',
+      () async {
+        final pdfPath = await writePdf(
+          'failpage.pdf',
+          await _buildPdf(pages: 3, typed: true),
+        );
+        final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
+        final rendered = <int>[];
+        final service = buildPdfService(
+          ocr: ocr,
+          renderer: _renderer(rendered, failOn: {1}),
+        );
+        final result = await service.extractForVision(pdfPath);
+        expect(result.processedPages, 3);
+        expect(result.pages, hasLength(3));
+        expect(result.pages[1].hasImage, isFalse);
+        expect(result.pages[1].renderError, 'render_failed');
+        expect(result.imagePaths, hasLength(2));
+        expect(rendered, [1, 2, 3]);
+        expect(result.warnings.any((w) => w.contains('رندر صفحه ۲')), isTrue);
+        // Typed text for that page is still available as an optional hint.
+        expect(_squash(result.pages[1].text), contains('Invoice 0231-1405'));
+      },
+    );
 
     test('cancellation callback stops before the next page', () async {
-      final pdfPath = await writePdf('cancel.pdf', await _buildPdf(pages: 3, typed: true));
+      final pdfPath = await writePdf(
+        'cancel.pdf',
+        await _buildPdf(pages: 3, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final rendered = <int>[];
       var cancelled = false;
@@ -419,41 +450,59 @@ void main() {
       expect(rendered, [1]);
     });
 
-    test('validates missing, non-PDF and corrupt files with plain Persian errors', () async {
-      final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
-      final service = buildPdfService(ocr: ocr, renderer: _renderer([]));
+    test(
+      'validates missing, non-PDF and corrupt files with plain Persian errors',
+      () async {
+        final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
+        final service = buildPdfService(ocr: ocr, renderer: _renderer([]));
 
-      await expectLater(
-        service.extractForVision(p.join(tempDir.path, 'missing.pdf')),
-        throwsA(
-          isA<PdfImportException>().having((e) => e.code, 'code', 'pdf_not_found'),
-        ),
-      );
+        await expectLater(
+          service.extractForVision(p.join(tempDir.path, 'missing.pdf')),
+          throwsA(
+            isA<PdfImportException>().having(
+              (e) => e.code,
+              'code',
+              'pdf_not_found',
+            ),
+          ),
+        );
 
-      final notPdf = await writePdf('notes.pdf', Uint8List.fromList('hello world'.codeUnits));
-      await expectLater(
-        service.extractForVision(notPdf),
-        throwsA(
-          isA<PdfImportException>()
-              .having((e) => e.code, 'code', 'pdf_invalid')
-              .having((e) => e.message, 'message', contains('PDF معتبر نیست')),
-        ),
-      );
+        final notPdf = await writePdf(
+          'notes.pdf',
+          Uint8List.fromList('hello world'.codeUnits),
+        );
+        await expectLater(
+          service.extractForVision(notPdf),
+          throwsA(
+            isA<PdfImportException>()
+                .having((e) => e.code, 'code', 'pdf_invalid')
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('PDF معتبر نیست'),
+                ),
+          ),
+        );
 
-      final corrupt = await writePdf(
-        'corrupt.pdf',
-        Uint8List.fromList('%PDF-1.4\nthis is not a real pdf body'.codeUnits),
-      );
-      await expectLater(
-        service.extractForVision(corrupt),
-        throwsA(
-          isA<PdfImportException>()
-              .having((e) => e.code, 'code', 'pdf_corrupt')
-              .having((e) => e.message, 'message', contains('خراب یا رمزگذاری‌شده')),
-        ),
-      );
-      expect(ocr.recognizeCalls, 0);
-    });
+        final corrupt = await writePdf(
+          'corrupt.pdf',
+          Uint8List.fromList('%PDF-1.4\nthis is not a real pdf body'.codeUnits),
+        );
+        await expectLater(
+          service.extractForVision(corrupt),
+          throwsA(
+            isA<PdfImportException>()
+                .having((e) => e.code, 'code', 'pdf_corrupt')
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('خراب یا رمزگذاری‌شده'),
+                ),
+          ),
+        );
+        expect(ocr.recognizeCalls, 0);
+      },
+    );
 
     test('encrypted PDF produces the plain-language password error', () async {
       final document = sf.PdfDocument();
@@ -472,7 +521,11 @@ void main() {
         service.extractForVision(pdfPath),
         throwsA(
           isA<PdfImportException>()
-              .having((e) => (e.code == 'pdf_encrypted' || e.code == 'pdf_corrupt'), 'code', isTrue)
+              .having(
+                (e) => (e.code == 'pdf_encrypted' || e.code == 'pdf_corrupt'),
+                'code',
+                isTrue,
+              )
               .having((e) => e.message, 'message', contains('رمزگذاری')),
         ),
       );
@@ -480,29 +533,45 @@ void main() {
   });
 
   group('PdfImportService.extract (legacy local path stays intact)', () {
-    test('typed PDF is extracted without an OCR model and without rendering', () async {
-      final pdfPath = await writePdf('legacy_typed.pdf', await _buildPdf(pages: 2, typed: true));
-      final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
-      final rendered = <int>[];
-      final service = buildPdfService(ocr: ocr, renderer: _renderer(rendered));
-      final result = await service.extract(pdfPath);
-      expect(_squash(result.text), contains('Invoice 0231-1405'));
-      expect(result.pageCount, 2);
-      expect(result.usedOcr, isFalse);
-      expect(result.images, isEmpty);
-      expect(rendered, isEmpty);
-      expect(ocr.recognizeCalls, 0);
-    });
+    test(
+      'typed PDF is extracted without an OCR model and without rendering',
+      () async {
+        final pdfPath = await writePdf(
+          'legacy_typed.pdf',
+          await _buildPdf(pages: 2, typed: true),
+        );
+        final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
+        final rendered = <int>[];
+        final service = buildPdfService(
+          ocr: ocr,
+          renderer: _renderer(rendered),
+        );
+        final result = await service.extract(pdfPath);
+        expect(_squash(result.text), contains('Invoice 0231-1405'));
+        expect(result.pageCount, 2);
+        expect(result.usedOcr, isFalse);
+        expect(result.images, isEmpty);
+        expect(rendered, isEmpty);
+        expect(ocr.recognizeCalls, 0);
+      },
+    );
 
     test('scanned PDF without an OCR model still throws ocr_model_missing in local-only mode', () async {
-      final pdfPath = await writePdf('legacy_scan.pdf', await _buildPdf(pages: 2, typed: false));
+      final pdfPath = await writePdf(
+        'legacy_scan.pdf',
+        await _buildPdf(pages: 2, typed: false),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final rendered = <int>[];
       final service = buildPdfService(ocr: ocr, renderer: _renderer(rendered));
       await expectLater(
         service.extract(pdfPath),
         throwsA(
-          isA<OcrException>().having((e) => e.code, 'code', 'ocr_model_missing'),
+          isA<OcrException>().having(
+            (e) => e.code,
+            'code',
+            'ocr_model_missing',
+          ),
         ),
       );
     });
@@ -510,7 +579,10 @@ void main() {
 
   group('ScanService.processPdf vision path', () {
     test('typed multi-page PDF: per-page vision calls carry page numbers and text hints, no OCR', () async {
-      final pdfPath = await writePdf('scan_typed.pdf', await _buildPdf(pages: 2, typed: true));
+      final pdfPath = await writePdf(
+        'scan_typed.pdf',
+        await _buildPdf(pages: 2, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final pdf = buildPdfService(ocr: ocr, renderer: _renderer([]));
       final remote = _FakeRemoteAi([
@@ -563,7 +635,10 @@ void main() {
     });
 
     test('scanned multi-page PDF works through vision with no text layer and no OCR model', () async {
-      final pdfPath = await writePdf('scan_scanned.pdf', await _buildPdf(pages: 2, typed: false));
+      final pdfPath = await writePdf(
+        'scan_scanned.pdf',
+        await _buildPdf(pages: 2, typed: false),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final pdf = buildPdfService(ocr: ocr, renderer: _renderer([]));
       final remote = _FakeRemoteAi([
@@ -592,7 +667,10 @@ void main() {
     });
 
     test('maxAiPages limits the pages sent (default 15, override respected) and warns', () async {
-      final pdfPath = await writePdf('scan_limit.pdf', await _buildPdf(pages: 3, typed: true));
+      final pdfPath = await writePdf(
+        'scan_limit.pdf',
+        await _buildPdf(pages: 3, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final pdf = buildPdfService(ocr: ocr, renderer: _renderer([]));
       final remote = _FakeRemoteAi([
@@ -617,7 +695,10 @@ void main() {
     });
 
     test('remote failure on a typed PDF falls back to typed-text parsing without OCR', () async {
-      final pdfPath = await writePdf('scan_fail_typed.pdf', await _buildPdf(pages: 2, typed: true));
+      final pdfPath = await writePdf(
+        'scan_fail_typed.pdf',
+        await _buildPdf(pages: 2, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final pdf = buildPdfService(ocr: ocr, renderer: _renderer([]));
       final remote = _FakeRemoteAi([
@@ -658,15 +739,26 @@ void main() {
       expect(outcome.fallbackUsed, isTrue);
       expect(outcome.requestedModel, 'deepseek-v4.1-flash');
       expect(outcome.ocrEngine, 'pdf-text');
-      expect(outcome.warnings.any((w) => w.contains('از پردازش محلی PDF')), isTrue);
-      expect(outcome.warnings.any((w) => w.contains('سرویس هوش مصنوعی آنلاین در دسترس نیست')), isTrue);
+      expect(
+        outcome.warnings.any((w) => w.contains('از پردازش محلی PDF')),
+        isTrue,
+      );
+      expect(
+        outcome.warnings.any(
+          (w) => w.contains('سرویس هوش مصنوعی آنلاین در دسترس نیست'),
+        ),
+        isTrue,
+      );
       expect(outcome.gatewayAttempts, hasLength(1));
       expect(_squash(outcome.rawText), contains('Invoice 0231-1405'));
       expect(outcome.result.needsReview, isTrue);
     });
 
     test('remote failure on a scanned PDF with no OCR model throws ScanException with install guidance', () async {
-      final pdfPath = await writePdf('scan_fail_scanned.pdf', await _buildPdf(pages: 2, typed: false));
+      final pdfPath = await writePdf(
+        'scan_fail_scanned.pdf',
+        await _buildPdf(pages: 2, typed: false),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final pdf = buildPdfService(ocr: ocr, renderer: _renderer([]));
       final remote = _FakeRemoteAi([
@@ -700,7 +792,10 @@ void main() {
     });
 
     test('all pages failing to render: typed text still processed locally; scanned PDF errors clearly', () async {
-      final typedPath = await writePdf('norender_typed.pdf', await _buildPdf(pages: 2, typed: true));
+      final typedPath = await writePdf(
+        'norender_typed.pdf',
+        await _buildPdf(pages: 2, typed: true),
+      );
       final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
       final remote = _FakeRemoteAi(const []);
       final pdfTyped = buildPdfService(
@@ -725,7 +820,10 @@ void main() {
       expect(outcome.result.needsReview, isTrue);
       expect(outcome.inputPaths, [typedPath]);
 
-      final scannedPath = await writePdf('norender_scan.pdf', await _buildPdf(pages: 2, typed: false));
+      final scannedPath = await writePdf(
+        'norender_scan.pdf',
+        await _buildPdf(pages: 2, typed: false),
+      );
       final pdfScanned = buildPdfService(
         ocr: ocr,
         renderer: _renderer([], failOn: {0, 1}),
@@ -740,57 +838,67 @@ void main() {
           remoteAiEnabled: true,
         ),
         throwsA(
-          isA<PdfImportException>().having((e) => e.code, 'code', 'pdf_render_failed'),
+          isA<PdfImportException>().having(
+            (e) => e.code,
+            'code',
+            'pdf_render_failed',
+          ),
         ),
       );
     });
 
-    test('cancellation during PDF rendering stops before any gateway call', () async {
-      final pdfPath = await writePdf('scan_cancel.pdf', await _buildPdf(pages: 3, typed: true));
-      final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
-      final token = ScanCancelToken();
-      final remote = _FakeRemoteAi(const []);
-      final pdf = buildPdfService(
-        ocr: ocr,
-        renderer: _renderer(
-          [],
-          onRender: (pageIndex) {
-            if (pageIndex == 0) token.cancel();
-          },
-        ),
-      );
-      final scan = buildScan(ocr: ocr, pdf: pdf, remote: remote);
-      await expectLater(
-        scan.processPdf(
-          pdfPath: pdfPath,
-          brands: testBrands(),
-          catalogs: testCatalogs(),
-          selectedBrandId: 'iran-ettehad',
-          remoteAiEnabled: true,
-          cancelToken: token,
-        ),
-        throwsA(isA<ScanCancelledException>()),
-      );
-      expect(remote.calls, isEmpty);
+    test(
+      'cancellation during PDF rendering stops before any gateway call',
+      () async {
+        final pdfPath = await writePdf(
+          'scan_cancel.pdf',
+          await _buildPdf(pages: 3, typed: true),
+        );
+        final ocr = _FakeOcr(models, ready: false, preprocessor: preprocessor);
+        final token = ScanCancelToken();
+        final remote = _FakeRemoteAi(const []);
+        final pdf = buildPdfService(
+          ocr: ocr,
+          renderer: _renderer(
+            [],
+            onRender: (pageIndex) {
+              if (pageIndex == 0) token.cancel();
+            },
+          ),
+        );
+        final scan = buildScan(ocr: ocr, pdf: pdf, remote: remote);
+        await expectLater(
+          scan.processPdf(
+            pdfPath: pdfPath,
+            brands: testBrands(),
+            catalogs: testCatalogs(),
+            selectedBrandId: 'iran-ettehad',
+            remoteAiEnabled: true,
+            cancelToken: token,
+          ),
+          throwsA(isA<ScanCancelledException>()),
+        );
+        expect(remote.calls, isEmpty);
 
-      // Pre-cancelled token never opens/renders the PDF at all.
-      final rendered = <int>[];
-      final pdf2 = buildPdfService(ocr: ocr, renderer: _renderer(rendered));
-      final scan2 = buildScan(ocr: ocr, pdf: pdf2, remote: remote);
-      final preCancelled = ScanCancelToken()..cancel();
-      await expectLater(
-        scan2.processPdf(
-          pdfPath: pdfPath,
-          brands: testBrands(),
-          catalogs: testCatalogs(),
-          selectedBrandId: 'iran-ettehad',
-          remoteAiEnabled: true,
-          cancelToken: preCancelled,
-        ),
-        throwsA(isA<ScanCancelledException>()),
-      );
-      expect(rendered, isEmpty);
-      expect(remote.calls, isEmpty);
-    });
+        // Pre-cancelled token never opens/renders the PDF at all.
+        final rendered = <int>[];
+        final pdf2 = buildPdfService(ocr: ocr, renderer: _renderer(rendered));
+        final scan2 = buildScan(ocr: ocr, pdf: pdf2, remote: remote);
+        final preCancelled = ScanCancelToken()..cancel();
+        await expectLater(
+          scan2.processPdf(
+            pdfPath: pdfPath,
+            brands: testBrands(),
+            catalogs: testCatalogs(),
+            selectedBrandId: 'iran-ettehad',
+            remoteAiEnabled: true,
+            cancelToken: preCancelled,
+          ),
+          throwsA(isA<ScanCancelledException>()),
+        );
+        expect(rendered, isEmpty);
+        expect(remote.calls, isEmpty);
+      },
+    );
   });
 }

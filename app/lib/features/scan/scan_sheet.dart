@@ -118,8 +118,7 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
             if (!models.loading && !models.ocrReady && remoteEnabled)
               InfoBanner(
                 key: const Key('scan-ocr-optional-banner'),
-                message:
-                    'مدل OCR محلی نصب نیست؛ برای حالت آنلاین نیازی به آن نیست: تصویر یا صفحه‌های سند مستقیماً با مدل بینایی آنلاین سرور سایت تحلیل می‌شوند.',
+                message: 'مدل OCR محلی نصب نیست؛ برای حالت آنلاین نیازی به آن نیست: تصویر یا صفحه‌های سند مستقیماً با مدل بینایی آنلاین سرور سایت تحلیل می‌شوند.',
                 icon: Icons.cloud_outlined,
                 color: AppColors.info,
               )
@@ -127,8 +126,7 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InfoBanner(
-                  message:
-                      'هوش مصنوعی آنلاین روی سایت فعال نیست و مدل OCR فارسی هنوز نصب نشده است. برای خواندن عکس‌ها، ابتدا از بخش «مدل‌ها» آن را دانلود کنید (حدود ۳ مگابایت).',
+                  message: 'هوش مصنوعی آنلاین روی سایت فعال نیست و مدل OCR فارسی هنوز نصب نشده است. برای خواندن عکس‌ها، ابتدا از بخش «مدل‌ها» آن را دانلود کنید (حدود ۳ مگابایت).',
                   icon: Icons.download_for_offline_outlined,
                   color: AppColors.warning,
                   actionLabel: 'مدل‌ها',
@@ -272,17 +270,15 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
             Expanded(
               child: Text(
                 'مدل تحلیل سند',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleSmall?.copyWith(fontSize: 12.5),
+                style: Theme.of(context).textTheme.titleSmall
+                    ?.copyWith(fontSize: 12.5),
               ),
             ),
             if (!single)
               Text(
                 'فقط مدل‌های مجاز سرور',
-                style: Theme.of(
-                  context,
-                ).textTheme.labelSmall?.copyWith(color: AppColors.textLow),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: AppColors.textLow),
               ),
           ],
         ),
@@ -291,9 +287,8 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
           single
               ? 'فقط یک مدل برای انتخاب در دسترس است؛ همان مدل استفاده می‌شود.'
               : 'مدل اصلی به‌صورت پیش‌فرض انتخاب شده است؛ برای امتحان مدل دیگر، یکی از گزینه‌های مجاز را انتخاب کنید.',
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: AppColors.textMid, height: 1.6),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: AppColors.textMid, height: 1.6),
         ),
         const SizedBox(height: 8),
         if (single)
@@ -316,9 +311,8 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
                 Expanded(
                   child: Text(
                     current.displayLabel,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(fontSize: 12),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontSize: 12),
                   ),
                 ),
                 _RoleBadge(role: current.role),
@@ -423,11 +417,8 @@ class _ScanOptionsSheetState extends ConsumerState<_ScanOptionsSheet> {
     if (paths.isEmpty) return;
     navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => ScanProcessingScreen(
-          paths: paths,
-          source: source,
-          model: model,
-        ),
+        builder: (_) =>
+            ScanProcessingScreen(paths: paths, source: source, model: model),
       ),
     );
   }
@@ -495,9 +486,7 @@ class _ModelOption extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontSize: 12.2,
-                          color: selected
-                              ? AppColors.white
-                              : AppColors.silver,
+                          color: selected ? AppColors.white : AppColors.silver,
                         ),
                       ),
                       if (model.id.trim().isNotEmpty &&
@@ -562,16 +551,14 @@ class _ScanOption extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleMedium?.copyWith(fontSize: 14.5),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontSize: 14.5),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(fontSize: 11.3, height: 1.55),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontSize: 11.3, height: 1.55),
                 ),
               ],
             ),

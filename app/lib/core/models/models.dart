@@ -344,10 +344,7 @@ class RemoteAiInfo {
       0.85,
     ).clamp(0.0, 1.0).toDouble();
     final attempts = _int(json['max_attempts'], 4).clamp(1, 6);
-    final maxAiPages = _int(
-      json['max_ai_pages'],
-      15,
-    ).clamp(1, 100);
+    final maxAiPages = _int(json['max_ai_pages'], 15).clamp(1, 100);
     return RemoteAiInfo(
       enabled: enabled,
       provider: _str(json['provider']).trim(),

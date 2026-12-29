@@ -10,10 +10,8 @@ int? _jsonIntOrNull(dynamic value) {
   if (value == null) return null;
   if (value is int) return value;
   if (value is num) return value.isFinite ? value.round() : null;
-  final text = normalizeDigits(value.toString()).replaceAll(
-    RegExp(r'[^0-9\-]'),
-    '',
-  );
+  final text = normalizeDigits(value.toString())
+      .replaceAll(RegExp(r'[^0-9\-]'), '');
   if (text.isEmpty) return null;
   return int.tryParse(text);
 }
@@ -219,7 +217,9 @@ class ExtractionResult {
       ),
       items: (json['items'] is List ? json['items'] as List : const [])
           .whereType<Map>()
-          .map((entry) => InvoiceItem.fromJson(Map<String, dynamic>.from(entry)))
+          .map(
+            (entry) => InvoiceItem.fromJson(Map<String, dynamic>.from(entry)),
+          )
           .toList(growable: false),
       invoiceNumber: _jsonText(json['invoice_number']),
       documentDate: json['document_date'] == null
@@ -1455,10 +1455,7 @@ class InvoiceTextParser {
         var note = '';
         if (rawNameRaw.isNotEmpty && text(map['description']).isEmpty) {
           needsReview = true;
-          note = withNote(
-            note,
-            'نام کالا از raw_name بازیابی شد؛ تأیید کنید.',
-          );
+          note = withNote(note, 'نام کالا از raw_name بازیابی شد؛ تأیید کنید.');
         }
         if (hasBboxKey && bbox == null) {
           needsReview = true;
@@ -1475,10 +1472,7 @@ class InvoiceTextParser {
           final parsed = toInt(map['discount']);
           if (parsed == null || parsed < 0) {
             needsReview = true;
-            note = withNote(
-              note,
-              'تخفیف ردیف نامعتبر بود؛ دستی بررسی کنید.',
-            );
+            note = withNote(note, 'تخفیف ردیف نامعتبر بود؛ دستی بررسی کنید.');
           } else {
             rowDiscount = parsed;
           }
@@ -1864,11 +1858,11 @@ class InvoiceTextParser {
         : (json['_verification'] is Map
               ? Map<String, dynamic>.from(json['_verification'] as Map)
               : (json['_gateway'] is Map &&
-                    (json['_gateway'] as Map)['verification'] is Map
-                ? Map<String, dynamic>.from(
-                    (json['_gateway'] as Map)['verification'] as Map,
-                  )
-                : null));
+                        (json['_gateway'] as Map)['verification'] is Map
+                    ? Map<String, dynamic>.from(
+                        (json['_gateway'] as Map)['verification'] as Map,
+                      )
+                    : null));
     if (rawVerification != null) {
       verification = rawVerification;
       final status = text(rawVerification['status']).toLowerCase();
@@ -1953,7 +1947,8 @@ class InvoiceTextParser {
       } else if (status == 'agreed_empty') {
         verificationForceTop = true;
         if (!warnings.any(
-          (warning) => warning.contains('خالی') || warning.contains('قابل‌اتکا'),
+          (warning) =>
+              warning.contains('خالی') || warning.contains('قابل‌اتکا'),
         )) {
           warn(
             'مدل اصلی و بازبین هر دو مقدار قابل‌اتکایی برنگرداندند؛ بازبینی دستی لازم است.',

@@ -61,16 +61,12 @@ class _ScanHistoryScreenState extends ConsumerState<ScanHistoryScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error =
-            'خواندن تاریخچه اسکن ممکن نشد. ممکن است حافظه دستگاه در دسترس نباشد؛ دوباره تلاش کنید.';
+        _error = 'خواندن تاریخچه اسکن ممکن نشد. ممکن است حافظه دستگاه در دسترس نباشد؛ دوباره تلاش کنید.';
       });
     }
   }
 
-  Future<void> _openDetail(
-    List<ScanHistoryEntry> entries,
-    int index,
-  ) async {
+  Future<void> _openDetail(List<ScanHistoryEntry> entries, int index) async {
     final entry = entries[index];
     ScanHistoryEntry? previous;
     if (index + 1 < entries.length &&
@@ -165,8 +161,7 @@ class _ScanHistoryScreenState extends ConsumerState<ScanHistoryScreen> {
             child: EmptyState(
               icon: Icons.history_rounded,
               title: 'هنوز تاریخی ثبت نشده است',
-              message:
-                  'هر بار که سندی را اسکن کنید، نتیجه، تصاویر، مدل استفاده‌شده و هشدارها در اینجا نگه داشته می‌شود تا بعداً مقایسه یا دوباره اسکن کنید.',
+              message: 'هر بار که سندی را اسکن کنید، نتیجه، تصاویر، مدل استفاده‌شده و هشدارها در اینجا نگه داشته می‌شود تا بعداً مقایسه یا دوباره اسکن کنید.',
               actionLabel: 'بازگشت',
               onAction: () => Navigator.of(context).maybePop(),
               compact: true,
@@ -186,8 +181,7 @@ class _ScanHistoryScreenState extends ConsumerState<ScanHistoryScreen> {
         ),
         if (_loadWarnings.isNotEmpty) ...[
           InfoBanner(
-            message:
-                'برخی فایل‌های تاریخچه قابل خواندن نبودند و نادیده گرفته شدند؛ سایر موارد سالم نمایش داده می‌شوند.',
+            message: 'برخی فایل‌های تاریخچه قابل خواندن نبودند و نادیده گرفته شدند؛ سایر موارد سالم نمایش داده می‌شوند.',
             icon: Icons.warning_amber_rounded,
             color: AppColors.warning,
           ),
@@ -281,9 +275,8 @@ class _HistoryCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         'اسکن ${scanSourceLabel(entry.source)}',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontSize: 12.6,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontSize: 12.6),
                       ),
                     ),
                     StatusBadge(
@@ -519,9 +512,7 @@ class _ScanHistoryDetailScreenState
     // Reload the entry from the store: a rescan never deletes or mutates the
     // previous attempt, but it may have added a newer entry to the history.
     try {
-      final reloaded = await ref
-          .read(scanHistoryStoreProvider)
-          .get(_entry.id);
+      final reloaded = await ref.read(scanHistoryStoreProvider).get(_entry.id);
       if (mounted) {
         setState(() {
           _rescanning = false;
@@ -611,10 +602,8 @@ class _ScanHistoryDetailScreenState
                     const SizedBox(height: 5),
                     Text(
                       entry.error!.trim(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 10.8,
-                        height: 1.7,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 10.8, height: 1.7),
                     ),
                     if ((entry.errorCode ?? '').trim().isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -643,8 +632,7 @@ class _ScanHistoryDetailScreenState
             const SizedBox(height: 12),
             SectionTitle(
               title: 'تصاویر سند',
-              subtitle:
-                  'تصویر اصلی و نسخه پردازش‌شده برای مدل؛ در صورت نبود فایل، به‌جای تصویر پیام نمایش داده می‌شود.',
+              subtitle: 'تصویر اصلی و نسخه پردازش‌شده برای مدل؛ در صورت نبود فایل، به‌جای تصویر پیام نمایش داده می‌شود.',
             ),
             ScanImagesCard(
               key: const Key('history-images'),
@@ -658,9 +646,8 @@ class _ScanHistoryDetailScreenState
               status:
                   (entry.verification['status'] ?? result?.verificationStatus)
                       ?.toString(),
-              model:
-                  (entry.verification['model'] ?? result?.verificationModel)
-                      ?.toString(),
+              model: (entry.verification['model'] ?? result?.verificationModel)
+                  ?.toString(),
               mismatches: _verificationMismatches(entry, result),
             ),
             const SizedBox(height: 10),
@@ -681,10 +668,8 @@ class _ScanHistoryDetailScreenState
                 radius: 16,
                 child: Text(
                   'نتیجه نرمال‌شده این اسکن قابل خواندن نیست؛ خروجی خام مدل و تصاویر همچنان برای بررسی در دسترس‌اند.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 10.8,
-                    height: 1.7,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontSize: 10.8, height: 1.7),
                 ),
               )
             else ...[
@@ -699,10 +684,8 @@ class _ScanHistoryDetailScreenState
                   radius: 16,
                   child: Text(
                     'قلمی در این اسکن استخراج نشده است؛ متن خام و خروجی مدل را بررسی کنید.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 10.8,
-                      height: 1.7,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 10.8, height: 1.7),
                   ),
                 )
               else
@@ -728,8 +711,7 @@ class _ScanHistoryDetailScreenState
             const SizedBox(height: 12),
             SectionTitle(
               title: 'ویرایش‌های کاربر',
-              subtitle:
-                  'هر بار که پیش‌نویس یا پیش‌فاکتور ساخته‌شده از این اسکن ذخیره شود، یک نسخه از ویرایش کاربر در اینجا ثبت می‌شود؛ نتیجه اصلی مدل تغییر نمی‌کند.',
+              subtitle: 'هر بار که پیش‌نویس یا پیش‌فاکتور ساخته‌شده از این اسکن ذخیره شود، یک نسخه از ویرایش کاربر در اینجا ثبت می‌شود؛ نتیجه اصلی مدل تغییر نمی‌کند.',
             ),
             if (entry.userEdits.isEmpty)
               GlassCard(
@@ -738,10 +720,8 @@ class _ScanHistoryDetailScreenState
                 radius: 16,
                 child: Text(
                   'هنوز ویرایش کاربری برای این مورد ثبت نشده است.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 10.8,
-                    height: 1.7,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(fontSize: 10.8, height: 1.7),
                 ),
               )
             else
@@ -774,7 +754,8 @@ class _ScanHistoryDetailScreenState
               toggleKey: const Key('history-raw-text-toggle'),
               valueKey: const Key('history-raw-text'),
             ),
-            if (!entry.rawOutputTruncated && entry.rawOutput.length >= 32000) ...[
+            if (!entry.rawOutputTruncated &&
+                entry.rawOutput.length >= 32000) ...[
               const SizedBox(height: 6),
               Text(
                 'نکته: خروجی خام برای هر مورد حداکثر تا ۳۲ کیلوبایت نگه داشته می‌شود.',
@@ -817,8 +798,7 @@ class _ScanHistoryDetailScreenState
                       flex: 2,
                       child: InfoBanner(
                         key: const Key('history-rescan-unavailable'),
-                        message:
-                            'فایل ورودی برای اسکن دوباره در دسترس نیست.',
+                        message: 'فایل ورودی برای اسکن دوباره در دسترس نیست.',
                         icon: Icons.info_outline_rounded,
                         color: AppColors.info,
                       ),
@@ -856,10 +836,7 @@ class _ScanHistoryDetailScreenState
     );
   }
 
-  Widget? _buildCompareCard(
-    ScanHistoryEntry entry,
-    ExtractionResult? result,
-  ) {
+  Widget? _buildCompareCard(ScanHistoryEntry entry, ExtractionResult? result) {
     final previous = widget.previousEntry;
     if (previous == null || result == null) return null;
     final previousResult = _resultOf(previous);
@@ -874,8 +851,7 @@ class _ScanHistoryDetailScreenState
       cardKey: const Key('history-compare-card'),
       diff: diff,
       title: 'مقایسه با مورد قبلی (${scanSourceLabel(entry.source)})',
-      subtitle:
-          'این مورد با اسکن قبلیِ هم‌منبع مقایسه شده است؛ هر دو مورد در تاریخچه حفظ می‌شوند.',
+      subtitle: 'این مورد با اسکن قبلیِ هم‌منبع مقایسه شده است؛ هر دو مورد در تاریخچه حفظ می‌شوند.',
       beforeLabel: 'قبلی',
       afterLabel: 'این مورد',
     );
@@ -974,10 +950,8 @@ class _DetailHero extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       scanFormatTime(entry.createdAt),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 10.8,
-                        color: AppColors.textMid,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 10.8, color: AppColors.textMid),
                     ),
                   ],
                 ),
@@ -1084,20 +1058,16 @@ class _DocumentInfoCard extends StatelessWidget {
                     width: 86,
                     child: Text(
                       rows[i].$1,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.textLow,
-                        fontSize: 10.5,
-                      ),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(color: AppColors.textLow, fontSize: 10.5),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       rows[i].$2,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 10.8,
-                        height: 1.6,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 10.8, height: 1.6),
                     ),
                   ),
                 ],
@@ -1154,9 +1124,8 @@ class _HistoryTotals extends StatelessWidget {
         children: [
           Text(
             'جمع‌های محاسبه‌شده با موتور مالی اپ',
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontSize: 11.8),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontSize: 11.8),
           ),
           const SizedBox(height: 5),
           row('جمع اقلام', '${formatNumber(totals.subtotal)} تومان'),
@@ -1238,27 +1207,20 @@ class _UserEditCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.edit_outlined,
-                size: 15,
-                color: AppColors.info,
-              ),
+              const Icon(Icons.edit_outlined, size: 15, color: AppColors.info),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'ویرایش ${faDigits(index + 1)}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontSize: 11.6),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontSize: 11.6),
                 ),
               ),
               if (savedAt != null)
                 Text(
                   scanFormatTime(savedAt),
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.textMid,
-                    fontSize: 10.5,
-                  ),
+                  style: Theme.of(context).textTheme.labelSmall
+                      ?.copyWith(color: AppColors.textMid, fontSize: 10.5),
                 ),
             ],
           ),
@@ -1267,8 +1229,7 @@ class _UserEditCard extends StatelessWidget {
             [
               '${faDigits(items.length)} قلم',
               'جمع اقلام ${formatNumber(sum)} تومان',
-              if (status.isNotEmpty)
-                status == 'draft' ? 'پیش‌نویس' : 'صادرشده',
+              if (status.isNotEmpty) status == 'draft' ? 'پیش‌نویس' : 'صادرشده',
               if (number.isNotEmpty) 'شماره $number',
               if (invoiceId != null) 'پیش‌فاکتور #${faDigits(invoiceId)}',
             ].join(' • '),
@@ -1335,9 +1296,8 @@ class _RawOutputCard extends StatelessWidget {
           ),
           title: Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontSize: 11.8),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontSize: 11.8),
           ),
           subtitle: Text(
             truncated

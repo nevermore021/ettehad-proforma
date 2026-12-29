@@ -196,7 +196,8 @@ class RemoteAiService {
     final resultVerification = mapped['verification'] is Map
         ? Map<String, dynamic>.from(mapped['verification'] as Map)
         : null;
-    final gatewayVerification = gateway != null && gateway['verification'] is Map
+    final gatewayVerification =
+        gateway != null && gateway['verification'] is Map
         ? Map<String, dynamic>.from(gateway['verification'] as Map)
         : null;
     final topVerification = json['verification'] is Map
@@ -376,7 +377,8 @@ class RemoteAiService {
         verification: verification,
       );
     }
-    final fallbackMessage = error.statusCode == 502 || error.code == 'azin_ai_upstream_error'
+    final fallbackMessage =
+        error.statusCode == 502 || error.code == 'azin_ai_upstream_error'
         ? 'سرویس هوش مصنوعی آنلاین نتوانست سند را تحلیل کند؛ لطفاً دوباره تلاش کنید.'
         : 'درخواست تحلیل آنلاین سند پذیرفته نشد؛ لطفاً دوباره تلاش کنید.';
     return AiException(

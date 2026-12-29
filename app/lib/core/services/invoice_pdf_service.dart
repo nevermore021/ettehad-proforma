@@ -708,19 +708,9 @@ class InvoicePdfService {
         children: [
           rtlText('مشخصات خریدار', font: bold, size: 9.6, color: _navy),
           pw.SizedBox(height: 3),
-          labelValue(
-            'خریدار',
-            buyerName.isEmpty ? '—' : buyerName,
-          ),
-          labelValue(
-            'تلفن',
-            buyerPhone.isEmpty ? '—' : buyerPhone,
-            ltr: true,
-          ),
-          labelValue(
-            'نشانی',
-            buyerAddress.isEmpty ? '—' : buyerAddress,
-          ),
+          labelValue('خریدار', buyerName.isEmpty ? '—' : buyerName),
+          labelValue('تلفن', buyerPhone.isEmpty ? '—' : buyerPhone, ltr: true),
+          labelValue('نشانی', buyerAddress.isEmpty ? '—' : buyerAddress),
         ],
       ),
     );
@@ -1109,7 +1099,10 @@ class InvoicePdfService {
     );
 
     final summary = <pw.Widget>[
-      summaryRow('جمع اقلام', '${formatNumber(invoice.subtotal)} $currencyWord'),
+      summaryRow(
+        'جمع اقلام',
+        '${formatNumber(invoice.subtotal)} $currencyWord',
+      ),
       if (invoice.discountAmount > 0)
         summaryRow(
           invoice.discountType == 'percent'
@@ -1119,7 +1112,10 @@ class InvoicePdfService {
           accent: true,
         ),
       if (invoice.shipping > 0)
-        summaryRow('هزینه حمل', '${formatNumber(invoice.shipping)} $currencyWord'),
+        summaryRow(
+          'هزینه حمل',
+          '${formatNumber(invoice.shipping)} $currencyWord',
+        ),
       if (invoice.taxAmount > 0)
         summaryRow(
           'مالیات بر ارزش افزوده (${taxPercentLabel(invoice.taxPercent)})',

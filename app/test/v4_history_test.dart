@@ -45,22 +45,19 @@ ExtractionResult _result({
   int? totalPages = 1,
   Object? verification,
 }) => InvoiceTextParser(brands: testBrands(), catalogs: testCatalogs())
-    .fromAiJson(
-      {
-        'seller_name': 'بازرگانی آذین',
-        'customer_name': 'شرکت تست',
-        'invoice_number': 'AI-1405-1',
-        'date': '1405/02/22',
-        'currency': 'IRT',
-        'items': items ?? [_item(page: page, row: 1)],
-        'warnings': <String>[],
-        'confidence': 0.9,
-        if (page != null) 'page': page,
-        if (totalPages != null) 'total_pages': totalPages,
-        if (verification != null) 'verification': verification,
-      },
-      preferredBrandId: 'iran-ettehad',
-    );
+    .fromAiJson({
+      'seller_name': 'بازرگانی آذین',
+      'customer_name': 'شرکت تست',
+      'invoice_number': 'AI-1405-1',
+      'date': '1405/02/22',
+      'currency': 'IRT',
+      'items': items ?? [_item(page: page, row: 1)],
+      'warnings': <String>[],
+      'confidence': 0.9,
+      if (page != null) 'page': page,
+      if (totalPages != null) 'total_pages': totalPages,
+      if (verification != null) 'verification': verification,
+    }, preferredBrandId: 'iran-ettehad');
 
 Map<String, dynamic> _verification() => {
   'status': 'agreed',
@@ -93,7 +90,8 @@ ScanOutcome _outcome({
   bool usedAi = true,
   String? historyId,
 }) {
-  final effectiveResult = result ?? _result(verification: verification ?? _verification());
+  final effectiveResult =
+      result ?? _result(verification: verification ?? _verification());
   final effectiveVerification = verification ?? _verification();
   return ScanOutcome(
     result: effectiveResult,
@@ -194,7 +192,10 @@ void main() {
     processedA = await writeImage(srcDir, 'a_ai.jpg', width: 48, height: 64);
     processedB = await writeImage(srcDir, 'b_ai.jpg', width: 48, height: 64);
     final pdfFile = File(p.join(srcDir.path, 'source.pdf'));
-    await pdfFile.writeAsBytes(utf8.encode('%PDF-1.4 fake test pdf'), flush: true);
+    await pdfFile.writeAsBytes(
+      utf8.encode('%PDF-1.4 fake test pdf'),
+      flush: true,
+    );
     pdfSource = pdfFile.path;
   });
 
@@ -274,8 +275,14 @@ void main() {
         expect(File(copied).existsSync(), isTrue);
         expect(p.isWithin(supportDir.path, copied), isTrue);
       }
-      expect(File(entry.originalImagePaths[0]).lengthSync(), File(originalA).lengthSync());
-      expect(File(entry.originalImagePaths[1]).lengthSync(), File(originalB).lengthSync());
+      expect(
+        File(entry.originalImagePaths[0]).lengthSync(),
+        File(originalA).lengthSync(),
+      );
+      expect(
+        File(entry.originalImagePaths[1]).lengthSync(),
+        File(originalB).lengthSync(),
+      );
       for (final copied in entry.processedImagePaths) {
         expect(File(copied).existsSync(), isTrue);
         expect(p.isWithin(supportDir.path, copied), isTrue);
@@ -298,7 +305,8 @@ void main() {
       // Entry JSON persisted under the user's directory.
       final jsonFile = File(await entryJsonPath(7, entry.id));
       expect(jsonFile.existsSync(), isTrue);
-      final raw = jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
+      final raw =
+          jsonDecode(await jsonFile.readAsString()) as Map<String, dynamic>;
       expect(raw['user_id'], 7);
       expect(raw['schema'], 1);
     });
@@ -343,7 +351,10 @@ void main() {
         _outcome(rawOutput: big, originalImagePaths: [originalA]),
         userId: 1,
       );
-      expect(capped.rawOutput.length, ScanHistoryStore.defaultMaxRawOutputChars);
+      expect(
+        capped.rawOutput.length,
+        ScanHistoryStore.defaultMaxRawOutputChars,
+      );
       expect(capped.rawOutputTruncated, isTrue);
 
       final smallStore = await newStore(maxRawOutputChars: 80);
@@ -357,7 +368,11 @@ void main() {
       // Server already flagged truncation even though the text fits.
       final flagged = await newStore().then(
         (store) => store.createFromOutcome(
-          _outcome(rawOutput: 'short', rawOutputTruncated: true, originalImagePaths: [originalA]),
+          _outcome(
+            rawOutput: 'short',
+            rawOutputTruncated: true,
+            originalImagePaths: [originalA],
+          ),
           userId: 1,
         ),
       );
@@ -394,23 +409,29 @@ void main() {
       expect(explicitFailure.errorCode, 'persist_failed');
     });
 
-    test('missing source files never fail the save; a warning is recorded', () async {
-      final store = await newStore();
-      final entry = await store.createFromOutcome(
-        _outcome(
-          originalImagePaths: [p.join(srcDir.path, 'gone.jpg')],
-          processedImagePaths: [p.join(srcDir.path, 'gone_ai.jpg')],
-          inputPaths: [p.join(srcDir.path, 'gone.jpg')],
-        ),
-        userId: 1,
-      );
-      expect(entry.originalImagePaths, isEmpty);
-      expect(entry.processedImagePaths, isEmpty);
-      expect(entry.inputPaths, isEmpty);
-      expect(entry.warnings.any((w) => w.contains('در تاریخچه ذخیره نشدند')), isTrue);
-      expect(entry.result, isNotNull);
-      expect((await store.list(userId: 1)), hasLength(1));
-    });
+    test(
+      'missing source files never fail the save; a warning is recorded',
+      () async {
+        final store = await newStore();
+        final entry = await store.createFromOutcome(
+          _outcome(
+            originalImagePaths: [p.join(srcDir.path, 'gone.jpg')],
+            processedImagePaths: [p.join(srcDir.path, 'gone_ai.jpg')],
+            inputPaths: [p.join(srcDir.path, 'gone.jpg')],
+          ),
+          userId: 1,
+        );
+        expect(entry.originalImagePaths, isEmpty);
+        expect(entry.processedImagePaths, isEmpty);
+        expect(entry.inputPaths, isEmpty);
+        expect(
+          entry.warnings.any((w) => w.contains('در تاریخچه ذخیره نشدند')),
+          isTrue,
+        );
+        expect(entry.result, isNotNull);
+        expect((await store.list(userId: 1)), hasLength(1));
+      },
+    );
 
     test('withHistoryId returns a copy carrying the history id', () {
       final outcome = _outcome();
@@ -424,33 +445,39 @@ void main() {
   });
 
   group('listing, reload and deletion', () {
-    test('entries reload in a fresh store instance and parse back from disk', () async {
-      final writer = await newStore();
-      final entry = await writer.createFromOutcome(
-        _outcome(originalImagePaths: [originalA], processedImagePaths: [processedA]),
-        userId: 5,
-      );
-      final reader = await newStore();
-      final entries = await reader.list(userId: 5);
-      expect(entries, hasLength(1));
-      final loaded = entries.single;
-      expect(loaded.id, entry.id);
-      expect(loaded.userId, 5);
-      expect(loaded.usedModel, 'deepseek-v4.1-flash');
-      expect(loaded.requestedModel, 'deepseek-v4.1-flash');
-      expect(loaded.gateway['requested_model'], 'deepseek-v4.1-flash');
-      expect(loaded.verification['status'], 'agreed');
-      expect(loaded.result?.items.single.description, 'زانویی ۹۰ درجه');
-      expect(loaded.originalImagePaths.first, entry.originalImagePaths.first);
-      expect(loaded.rawOutput, entry.rawOutput);
-      expect(loaded.createdAt.toUtc(), entry.createdAt.toUtc());
-      expect(await reader.count(userId: 5), 1);
+    test(
+      'entries reload in a fresh store instance and parse back from disk',
+      () async {
+        final writer = await newStore();
+        final entry = await writer.createFromOutcome(
+          _outcome(
+            originalImagePaths: [originalA],
+            processedImagePaths: [processedA],
+          ),
+          userId: 5,
+        );
+        final reader = await newStore();
+        final entries = await reader.list(userId: 5);
+        expect(entries, hasLength(1));
+        final loaded = entries.single;
+        expect(loaded.id, entry.id);
+        expect(loaded.userId, 5);
+        expect(loaded.usedModel, 'deepseek-v4.1-flash');
+        expect(loaded.requestedModel, 'deepseek-v4.1-flash');
+        expect(loaded.gateway['requested_model'], 'deepseek-v4.1-flash');
+        expect(loaded.verification['status'], 'agreed');
+        expect(loaded.result?.items.single.description, 'زانویی ۹۰ درجه');
+        expect(loaded.originalImagePaths.first, entry.originalImagePaths.first);
+        expect(loaded.rawOutput, entry.rawOutput);
+        expect(loaded.createdAt.toUtc(), entry.createdAt.toUtc());
+        expect(await reader.count(userId: 5), 1);
 
-      final byId = await reader.get(entry.id, userId: 5);
-      expect(byId, isNotNull);
-      expect(byId!.id, entry.id);
-      expect(byId.createdAt.toUtc(), entry.createdAt.toUtc());
-    });
+        final byId = await reader.get(entry.id, userId: 5);
+        expect(byId, isNotNull);
+        expect(byId!.id, entry.id);
+        expect(byId.createdAt.toUtc(), entry.createdAt.toUtc());
+      },
+    );
 
     test('list returns newest first', () async {
       final store = await newStore();
@@ -469,51 +496,72 @@ void main() {
       expect(entries[0].createdAt.isBefore(entries[1].createdAt), isFalse);
     });
 
-    test('delete removes only the target entry (JSON + copied files)', () async {
-      final store = await newStore();
-      final keep = await store.createFromOutcome(
-        _outcome(originalImagePaths: [originalA], processedImagePaths: [processedA]),
-        userId: 2,
-      );
-      final remove = await store.createFromOutcome(
-        _outcome(originalImagePaths: [originalB], processedImagePaths: [processedB]),
-        userId: 2,
-      );
-      expect(File(await entryJsonPath(2, remove.id)).existsSync(), isTrue);
-      expect(Directory(await entryDirPath(2, remove.id)).existsSync(), isTrue);
-      expect(await store.delete(remove.id, userId: 2), isTrue);
-      expect(File(await entryJsonPath(2, remove.id)).existsSync(), isFalse);
-      expect(Directory(await entryDirPath(2, remove.id)).existsSync(), isFalse);
-      expect(await store.delete(remove.id, userId: 2), isFalse);
-      final remaining = await store.list(userId: 2);
-      expect(remaining.map((e) => e.id), [keep.id]);
-      for (final path in keep.originalImagePaths) {
-        expect(File(path).existsSync(), isTrue);
-      }
-      // Source files are never deleted.
-      expect(File(originalA).existsSync(), isTrue);
-      expect(File(originalB).existsSync(), isTrue);
-    });
+    test(
+      'delete removes only the target entry (JSON + copied files)',
+      () async {
+        final store = await newStore();
+        final keep = await store.createFromOutcome(
+          _outcome(
+            originalImagePaths: [originalA],
+            processedImagePaths: [processedA],
+          ),
+          userId: 2,
+        );
+        final remove = await store.createFromOutcome(
+          _outcome(
+            originalImagePaths: [originalB],
+            processedImagePaths: [processedB],
+          ),
+          userId: 2,
+        );
+        expect(File(await entryJsonPath(2, remove.id)).existsSync(), isTrue);
+        expect(
+          Directory(await entryDirPath(2, remove.id)).existsSync(),
+          isTrue,
+        );
+        expect(await store.delete(remove.id, userId: 2), isTrue);
+        expect(File(await entryJsonPath(2, remove.id)).existsSync(), isFalse);
+        expect(
+          Directory(await entryDirPath(2, remove.id)).existsSync(),
+          isFalse,
+        );
+        expect(await store.delete(remove.id, userId: 2), isFalse);
+        final remaining = await store.list(userId: 2);
+        expect(remaining.map((e) => e.id), [keep.id]);
+        for (final path in keep.originalImagePaths) {
+          expect(File(path).existsSync(), isTrue);
+        }
+        // Source files are never deleted.
+        expect(File(originalA).existsSync(), isTrue);
+        expect(File(originalB).existsSync(), isTrue);
+      },
+    );
 
-    test('entries are scoped per user; cross-user get/delete are denied', () async {
-      final store = await newStore();
-      final a = await store.createFromOutcome(
-        _outcome(originalImagePaths: [originalA]),
-        userId: 1,
-      );
-      final b = await store.createFromOutcome(
-        _outcome(originalImagePaths: [originalB]),
-        userId: 2,
-      );
-      expect((await store.list(userId: 1)).map((e) => e.id), [a.id]);
-      expect((await store.list(userId: 2)).map((e) => e.id), [b.id]);
-      expect((await store.list(userId: 3)), isEmpty);
-      expect(await store.get(a.id, userId: 2), isNull);
-      expect(await store.get(b.id, userId: 1), isNull);
-      expect(await store.delete(a.id, userId: 2), isFalse);
-      expect(await store.appendUserEdit(a.id, draft: {'note': 'x'}, userId: 2), isNull);
-      expect((await store.list(userId: 1)), hasLength(1));
-    });
+    test(
+      'entries are scoped per user; cross-user get/delete are denied',
+      () async {
+        final store = await newStore();
+        final a = await store.createFromOutcome(
+          _outcome(originalImagePaths: [originalA]),
+          userId: 1,
+        );
+        final b = await store.createFromOutcome(
+          _outcome(originalImagePaths: [originalB]),
+          userId: 2,
+        );
+        expect((await store.list(userId: 1)).map((e) => e.id), [a.id]);
+        expect((await store.list(userId: 2)).map((e) => e.id), [b.id]);
+        expect((await store.list(userId: 3)), isEmpty);
+        expect(await store.get(a.id, userId: 2), isNull);
+        expect(await store.get(b.id, userId: 1), isNull);
+        expect(await store.delete(a.id, userId: 2), isFalse);
+        expect(
+          await store.appendUserEdit(a.id, draft: {'note': 'x'}, userId: 2),
+          isNull,
+        );
+        expect((await store.list(userId: 1)), hasLength(1));
+      },
+    );
 
     test('userIdProvider (current signed-in user) scopes list/get/create by default', () async {
       final store = await newStore(userIdProvider: () => 9);
@@ -527,43 +575,59 @@ void main() {
 
       // Save for another user explicitly; the default current user still only
       // sees its own entries.
-      await store.createFromOutcome(_outcome(originalImagePaths: [originalB]), userId: 4);
+      await store.createFromOutcome(
+        _outcome(originalImagePaths: [originalB]),
+        userId: 4,
+      );
       expect((await store.list()).map((e) => e.userId), [9]);
     });
 
-    test('corrupt, invalid and foreign-user files are skipped with warnings', () async {
-      final store = await newStore();
-      final valid = await store.createFromOutcome(
-        _outcome(originalImagePaths: [originalA]),
-        userId: 1,
-      );
-      final userDir = Directory(p.join(supportDir.path, 'scan_history', 'u1'));
-      await File(p.join(userDir.path, 'broken.json')).writeAsString('{not json', flush: true);
-      await File(p.join(userDir.path, 'notmap.json')).writeAsString('[1,2,3]', flush: true);
-      // A file for another user copied into u1 must not be visible to user 1.
-      final foreign = (await store.createFromOutcome(
-        _outcome(originalImagePaths: [originalB]),
-        userId: 2,
-      ));
-      await File(await entryJsonPath(2, foreign.id)).copy(
-        p.join(userDir.path, '${foreign.id}.json'),
-      );
-      // Non-JSON files in the folder are ignored silently.
-      await File(p.join(userDir.path, 'notes.txt')).writeAsString('ignore', flush: true);
+    test(
+      'corrupt, invalid and foreign-user files are skipped with warnings',
+      () async {
+        final store = await newStore();
+        final valid = await store.createFromOutcome(
+          _outcome(originalImagePaths: [originalA]),
+          userId: 1,
+        );
+        final userDir = Directory(
+          p.join(supportDir.path, 'scan_history', 'u1'),
+        );
+        await File(p.join(userDir.path, 'broken.json'))
+            .writeAsString('{not json', flush: true);
+        await File(p.join(userDir.path, 'notmap.json'))
+            .writeAsString('[1,2,3]', flush: true);
+        // A file for another user copied into u1 must not be visible to user 1.
+        final foreign = (await store.createFromOutcome(
+          _outcome(originalImagePaths: [originalB]),
+          userId: 2,
+        ));
+        await File(await entryJsonPath(2, foreign.id))
+            .copy(p.join(userDir.path, '${foreign.id}.json'));
+        // Non-JSON files in the folder are ignored silently.
+        await File(p.join(userDir.path, 'notes.txt'))
+            .writeAsString('ignore', flush: true);
 
-      final entries = await store.list(userId: 1);
-      expect(entries.map((e) => e.id), [valid.id]);
-      expect(store.lastLoadWarnings.length, 3);
-      expect(store.lastLoadWarnings.any((w) => w.contains('خراب')), isTrue);
-      expect(store.lastLoadWarnings.any((w) => w.contains('نامعتبر')), isTrue);
-      expect(store.lastLoadWarnings.any((w) => w.contains('کاربر دیگری')), isTrue);
-      expect(await store.get('broken', userId: 1), isNull);
-      expect(store.lastLoadWarnings, isNotEmpty);
-      // Traversal-style ids are rejected outright.
-      expect(await store.get('../u2/${foreign.id}', userId: 1), isNull);
-      expect(await store.delete('..\\u2\\x', userId: 1), isFalse);
-      expect(await store.delete('bad/id', userId: 1), isFalse);
-    });
+        final entries = await store.list(userId: 1);
+        expect(entries.map((e) => e.id), [valid.id]);
+        expect(store.lastLoadWarnings.length, 3);
+        expect(store.lastLoadWarnings.any((w) => w.contains('خراب')), isTrue);
+        expect(
+          store.lastLoadWarnings.any((w) => w.contains('نامعتبر')),
+          isTrue,
+        );
+        expect(
+          store.lastLoadWarnings.any((w) => w.contains('کاربر دیگری')),
+          isTrue,
+        );
+        expect(await store.get('broken', userId: 1), isNull);
+        expect(store.lastLoadWarnings, isNotEmpty);
+        // Traversal-style ids are rejected outright.
+        expect(await store.get('../u2/${foreign.id}', userId: 1), isNull);
+        expect(await store.delete('..\\u2\\x', userId: 1), isFalse);
+        expect(await store.delete('bad/id', userId: 1), isFalse);
+      },
+    );
 
     test('update persists changes and bumps updatedAt', () async {
       final store = await newStore();
@@ -573,7 +637,11 @@ void main() {
       );
       await Future<void>.delayed(const Duration(milliseconds: 5));
       final updated = await store.update(
-        entry.copyWith(warnings: ['هشدار جدید'], needsReview: true, status: 'partial'),
+        entry.copyWith(
+          warnings: ['هشدار جدید'],
+          needsReview: true,
+          status: 'partial',
+        ),
       );
       expect(updated, isNotNull);
       expect(updated!.updatedAt.isAfter(entry.updatedAt), isTrue);
@@ -617,8 +685,15 @@ void main() {
       draft['number'] = 'MUTATED';
       ((draft['items'] as List).first as Map)['quantity'] = 999;
       final reloaded = await store.get(entry.id, userId: 1);
-      expect(((reloaded!.userEdits.single['draft'] as Map)['items'] as List).first['quantity'], 2);
-      expect((reloaded.userEdits.single['draft'] as Map)['number'], 'AI-1405-1');
+      expect(
+        ((reloaded!.userEdits.single['draft'] as Map)['items'] as List)
+            .first['quantity'],
+        2,
+      );
+      expect(
+        (reloaded.userEdits.single['draft'] as Map)['number'],
+        'AI-1405-1',
+      );
       // The normalized extraction result is not overwritten by the edit snapshot.
       expect(reloaded.result!.items.single.quantity, 2);
 
@@ -641,30 +716,39 @@ void main() {
         _outcome(originalImagePaths: [originalA]),
         userId: 1,
       );
-      expect(await store.appendUserEdit('nope', draft: {'a': 1}, userId: 1), isNull);
-      expect(await store.appendUserEdit(entry.id, draft: {'a': 1}, userId: 2), isNull);
+      expect(
+        await store.appendUserEdit('nope', draft: {'a': 1}, userId: 1),
+        isNull,
+      );
+      expect(
+        await store.appendUserEdit(entry.id, draft: {'a': 1}, userId: 2),
+        isNull,
+      );
       expect((await store.get(entry.id, userId: 1))!.userEdits, isEmpty);
     });
 
-    test('failed/cancelled entries can also receive user edit snapshots', () async {
-      final store = await newStore();
-      final failed = await store.recordFailure(
-        userId: 1,
-        source: 'camera',
-        error: 'خطا',
-        inputPaths: [originalA],
-      );
-      final updated = await store.appendUserEdit(
-        failed.id,
-        draft: {'number': 'MANUAL-1', 'items': <dynamic>[]},
-        invoiceId: 7,
-        userId: 1,
-      );
-      expect(updated, isNotNull);
-      expect(updated!.userEdits, hasLength(1));
-      expect(updated.result, isNull);
-      expect(updated.status, 'failed');
-    });
+    test(
+      'failed/cancelled entries can also receive user edit snapshots',
+      () async {
+        final store = await newStore();
+        final failed = await store.recordFailure(
+          userId: 1,
+          source: 'camera',
+          error: 'خطا',
+          inputPaths: [originalA],
+        );
+        final updated = await store.appendUserEdit(
+          failed.id,
+          draft: {'number': 'MANUAL-1', 'items': <dynamic>[]},
+          invoiceId: 7,
+          userId: 1,
+        );
+        expect(updated, isNotNull);
+        expect(updated!.userEdits, hasLength(1));
+        expect(updated.result, isNull);
+        expect(updated.status, 'failed');
+      },
+    );
   });
 
   group('failed and cancelled scans', () {
@@ -768,44 +852,47 @@ void main() {
   });
 
   group('entry serialization', () {
-    test('toJson/fromJson round-trips every field and tolerates unknown keys', () async {
-      final store = await newStore();
-      final entry = await store.createFromOutcome(
-        _outcome(
-          originalImagePaths: [originalA],
-          processedImagePaths: [processedA],
-          pageCount: 2,
-          completedPages: 1,
-          failedPages: [2],
-          warnings: ['هشدار'],
-        ),
-        userId: 4,
-      );
-      final json = entry.toJson();
-      expect(json['schema'], 1);
-      final restored = ScanHistoryEntry.fromJson({
-        ...json,
-        'unknown_future_key': {'x': 1},
-      });
-      expect(restored.id, entry.id);
-      expect(restored.userId, 4);
-      expect(restored.status, entry.status);
-      expect(restored.source, entry.source);
-      expect(restored.requestedModel, entry.requestedModel);
-      expect(restored.usedModel, entry.usedModel);
-      expect(restored.provider, entry.provider);
-      expect(restored.failedPages, [2]);
-      expect(restored.pageCount, 2);
-      expect(restored.completedPages, 1);
-      expect(restored.itemCount, entry.itemCount);
-      expect(restored.rawOutput, entry.rawOutput);
-      expect(restored.resultJson, entry.resultJson);
-      expect(restored.gateway, entry.gateway);
-      expect(restored.verification, entry.verification);
-      expect(restored.originalImagePaths, entry.originalImagePaths);
-      expect(restored.createdAt.toUtc(), entry.createdAt.toUtc());
-      expect(restored.result?.sellerName, 'بازرگانی آذین');
-    });
+    test(
+      'toJson/fromJson round-trips every field and tolerates unknown keys',
+      () async {
+        final store = await newStore();
+        final entry = await store.createFromOutcome(
+          _outcome(
+            originalImagePaths: [originalA],
+            processedImagePaths: [processedA],
+            pageCount: 2,
+            completedPages: 1,
+            failedPages: [2],
+            warnings: ['هشدار'],
+          ),
+          userId: 4,
+        );
+        final json = entry.toJson();
+        expect(json['schema'], 1);
+        final restored = ScanHistoryEntry.fromJson({
+          ...json,
+          'unknown_future_key': {'x': 1},
+        });
+        expect(restored.id, entry.id);
+        expect(restored.userId, 4);
+        expect(restored.status, entry.status);
+        expect(restored.source, entry.source);
+        expect(restored.requestedModel, entry.requestedModel);
+        expect(restored.usedModel, entry.usedModel);
+        expect(restored.provider, entry.provider);
+        expect(restored.failedPages, [2]);
+        expect(restored.pageCount, 2);
+        expect(restored.completedPages, 1);
+        expect(restored.itemCount, entry.itemCount);
+        expect(restored.rawOutput, entry.rawOutput);
+        expect(restored.resultJson, entry.resultJson);
+        expect(restored.gateway, entry.gateway);
+        expect(restored.verification, entry.verification);
+        expect(restored.originalImagePaths, entry.originalImagePaths);
+        expect(restored.createdAt.toUtc(), entry.createdAt.toUtc());
+        expect(restored.result?.sellerName, 'بازرگانی آذین');
+      },
+    );
 
     test('corrupt result_json yields result == null without throwing', () {
       final entry = ScanHistoryEntry.fromJson({

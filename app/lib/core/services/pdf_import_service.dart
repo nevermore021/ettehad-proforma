@@ -95,8 +95,9 @@ class PdfVisionResult {
 
   bool get hasImages => renderedPages.isNotEmpty;
 
-  bool get hasTypedText =>
-      pages.any((page) => page.text.trim().replaceAll(RegExp(r'\s+'), '').isNotEmpty);
+  bool get hasTypedText => pages.any(
+    (page) => page.text.trim().replaceAll(RegExp(r'\s+'), '').isNotEmpty,
+  );
 
   /// Typed text layer with page markers, for optional OCR hints and for the
   /// deterministic fallback when remote vision fails on a typed PDF.
@@ -115,14 +116,13 @@ class PdfVisionResult {
 }
 
 /// Injects the page rasterizer for tests; production uses `Printing.raster`.
-typedef PdfPageRenderer =
-    Future<String> Function(
-      Uint8List pdfBytes,
-      int pageIndex,
-      Directory outDir,
-      int stamp,
-      double dpi,
-    );
+typedef PdfPageRenderer = Future<String> Function(
+  Uint8List pdfBytes,
+  int pageIndex,
+  Directory outDir,
+  int stamp,
+  double dpi,
+);
 
 class _OpenedPdf {
   _OpenedPdf(this.bytes, this.document);
@@ -218,7 +218,10 @@ class PdfImportService {
       final total = opened.document.pages.count;
       totalPages = total;
       if (total == 0) {
-        throw PdfImportException('این PDF هیچ صفحه‌ای ندارد.', code: 'pdf_empty');
+        throw PdfImportException(
+          'این PDF هیچ صفحه‌ای ندارد.',
+          code: 'pdf_empty',
+        );
       }
       if (total > limit) {
         warnings.add(

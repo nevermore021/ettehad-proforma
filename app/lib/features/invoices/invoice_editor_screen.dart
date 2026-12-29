@@ -255,9 +255,8 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
               if (reviewItems.isNotEmpty) ...[
                 Text(
                   '${faDigits(reviewItems.length)} قلم هنوز علامت «نیازمند بازبینی» دارند و ممکن است شرح، تعداد یا قیمت آن‌ها نادرست باشد:',
-                  style: Theme.of(
-                    dialogContext,
-                  ).textTheme.bodyMedium?.copyWith(height: 1.8),
+                  style: Theme.of(dialogContext).textTheme.bodyMedium
+                      ?.copyWith(height: 1.8),
                 ),
                 const SizedBox(height: 6),
                 for (final item in reviewItems.take(5))
@@ -289,28 +288,27 @@ class _InvoiceEditorScreenState extends ConsumerState<InvoiceEditorScreen> {
                       : status == 'unavailable'
                       ? 'مدل بازبین در دسترس نبود؛ خروجی مدل اصلی تأیید مستقل نشده است.'
                       : 'مدل بازبین روی خروجی خالی توافق کرده است؛ اطلاعات باید دستی بررسی شوند.',
-                  style: Theme.of(
-                    dialogContext,
-                  ).textTheme.bodyMedium?.copyWith(height: 1.8),
+                  style: Theme.of(dialogContext).textTheme.bodyMedium
+                      ?.copyWith(height: 1.8),
                 ),
                 if (mismatchFields.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     'فیلدهای اختلافی: ${mismatchFields.join('، ')}',
-                    style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
-                      color: AppColors.warning,
-                      fontSize: 11,
-                      height: 1.7,
-                    ),
+                    style: Theme.of(dialogContext).textTheme.bodySmall
+                        ?.copyWith(
+                          color: AppColors.warning,
+                          fontSize: 11,
+                          height: 1.7,
+                        ),
                   ),
                 ],
                 const SizedBox(height: 8),
               ],
               Text(
                 'صدور نهایی با اطلاعات تأییدنشده ممکن است پیش‌فاکتور نادرستی ایجاد کند. پیشنهاد می‌شود «بازگشت و اصلاح» را انتخاب کنید و اقلام را در ویرایشگر بررسی کنید. ادامه فقط با انتخاب صریح «تأیید و صدور» انجام می‌شود.',
-                style: Theme.of(
-                  dialogContext,
-                ).textTheme.bodySmall?.copyWith(height: 1.8),
+                style: Theme.of(dialogContext).textTheme.bodySmall
+                    ?.copyWith(height: 1.8),
               ),
             ],
           ),

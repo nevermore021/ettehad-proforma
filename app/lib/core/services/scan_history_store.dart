@@ -427,10 +427,7 @@ class ScanHistoryStore {
   bool _validId(String id) => RegExp(r'^[A-Za-z0-9_\-]+$').hasMatch(id);
 
   String _newId(DateTime now) {
-    final suffix = _random
-        .nextInt(0xFFFFFF)
-        .toRadixString(16)
-        .padLeft(6, '0');
+    final suffix = _random.nextInt(0xFFFFFF).toRadixString(16).padLeft(6, '0');
     return '${now.toUtc().microsecondsSinceEpoch}_$suffix';
   }
 
@@ -469,11 +466,7 @@ class ScanHistoryStore {
     for (final source in sources) {
       final sourcePath = source.trim();
       if (sourcePath.isEmpty) continue;
-      final target = await _copyInto(
-        filesDir,
-        sourcePath,
-        '${prefix}_$index',
-      );
+      final target = await _copyInto(filesDir, sourcePath, '${prefix}_$index');
       if (target == null) {
         misses.add(sourcePath);
       } else {
@@ -501,10 +494,7 @@ class ScanHistoryStore {
     }
   }
 
-  Future<ScanHistoryEntry?> _readEntry(
-    File file, {
-    required int userId,
-  }) async {
+  Future<ScanHistoryEntry?> _readEntry(File file, {required int userId}) async {
     try {
       final raw = await file.readAsString();
       final decoded = jsonDecode(raw);
@@ -641,7 +631,8 @@ class ScanHistoryStore {
         'original',
         misses: misses,
       );
-      final pdfSource = outcome.sourcePdfPath ??
+      final pdfSource =
+          outcome.sourcePdfPath ??
           (inputPaths.isNotEmpty ? inputPaths.first : null);
       if (pdfSource != null && pdfSource.trim().isNotEmpty) {
         final copiedPdf = await _copyInto(filesDir, pdfSource, 'source');

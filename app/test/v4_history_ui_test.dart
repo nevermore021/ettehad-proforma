@@ -70,10 +70,7 @@ void main() {
     );
   }
 
-  Future<void> pumpDetailFromList(
-    WidgetTester tester,
-    String entryId,
-  ) async {
+  Future<void> pumpDetailFromList(WidgetTester tester, String entryId) async {
     await tester.tap(find.byKey(Key('history-entry-$entryId')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 450));
@@ -179,7 +176,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.descendant(of: newestCard, matching: find.textContaining('جایگزین')),
+          find.descendant(
+            of: newestCard,
+            matching: find.textContaining('جایگزین'),
+          ),
           findsOneWidget,
         );
         expect(
@@ -194,7 +194,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.descendant(of: newestCard, matching: find.text('نیازمند بازبینی')),
+          find.descendant(
+            of: newestCard,
+            matching: find.text('نیازمند بازبینی'),
+          ),
           findsOneWidget,
         );
         // The timestamp is rendered (Jalali digits, not a raw ISO string).
@@ -223,7 +226,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.descendant(of: failedCard, matching: find.textContaining('۰ قلم')),
+          find.descendant(
+            of: failedCard,
+            matching: find.textContaining('۰ قلم'),
+          ),
           findsOneWidget,
         );
 
@@ -273,8 +279,16 @@ void main() {
     testWidgets(
       'shows metadata, images, warnings, verification, gateway attempts, normalized items/totals, user edits and selectable raw output',
       (tester) async {
-        final original = await writeTestImage(tester, tempDir, name: 'orig.png');
-        final processed = await writeTestImage(tester, tempDir, name: 'proc.png');
+        final original = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'orig.png',
+        );
+        final processed = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'proc.png',
+        );
         final store = FakeScanHistoryStore();
         final entry = await store.createFromOutcome(
           scanOutcome(
@@ -344,7 +358,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.descendant(of: hero, matching: find.textContaining('اطمینان ۸۶٪')),
+          find.descendant(
+            of: hero,
+            matching: find.textContaining('اطمینان ۸۶٪'),
+          ),
           findsOneWidget,
         );
         expect(
@@ -528,7 +545,11 @@ void main() {
     testWidgets(
       'verifier disagreement mismatches are shown and the primary values stay unchanged',
       (tester) async {
-        final image = await writeTestImage(tester, tempDir, name: 'mismatch.png');
+        final image = await writeTestImage(
+          tester,
+          tempDir,
+          name: 'mismatch.png',
+        );
         final store = FakeScanHistoryStore();
         final entry = await store.createFromOutcome(
           scanOutcome(
@@ -623,7 +644,10 @@ void main() {
           const Key('history-result-unavailable'),
           scrollable: detailScroll,
         );
-        expect(find.byKey(const Key('history-result-unavailable')), findsOneWidget);
+        expect(
+          find.byKey(const Key('history-result-unavailable')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('history-no-items')), findsNothing);
         await scrollToKey(
           tester,
@@ -644,118 +668,117 @@ void main() {
           const Key('history-user-edits-empty'),
           scrollable: detailScroll,
         );
-        expect(find.byKey(const Key('history-user-edits-empty')), findsOneWidget);
+        expect(
+          find.byKey(const Key('history-user-edits-empty')),
+          findsOneWidget,
+        );
       },
     );
 
-    testWidgets(
-      'compares with the adjacent older same-source entry only',
-      (tester) async {
-        final pdf = File('${tempDir.path}${Platform.pathSeparator}old.pdf');
-        pdf.writeAsBytesSync('%PDF-1.4 fake'.codeUnits);
-        final image = await writeTestImage(tester, tempDir, name: 'compare.png');
-        final store = FakeScanHistoryStore();
-        // Oldest: PDF. Middle: gallery A. Newest: gallery B.
-        final pdfEntry = await store.createFromOutcome(
-          scanOutcome(
-            source: 'pdf',
-            sourcePdfPath: pdf.path,
-            originalPaths: const [],
-            processedPaths: const [],
-            requestedModel: kPrimaryModel,
-            usedModel: kPrimaryModel,
-            fallbackUsed: false,
-            result: scanResult(
-              items: [scanItem(index: 0)],
-              extractedTotal: 2000000,
-              confidence: 0.8,
-            ),
+    testWidgets('compares with the adjacent older same-source entry only', (
+      tester,
+    ) async {
+      final pdf = File('${tempDir.path}${Platform.pathSeparator}old.pdf');
+      pdf.writeAsBytesSync('%PDF-1.4 fake'.codeUnits);
+      final image = await writeTestImage(tester, tempDir, name: 'compare.png');
+      final store = FakeScanHistoryStore();
+      // Oldest: PDF. Middle: gallery A. Newest: gallery B.
+      final pdfEntry = await store.createFromOutcome(
+        scanOutcome(
+          source: 'pdf',
+          sourcePdfPath: pdf.path,
+          originalPaths: const [],
+          processedPaths: const [],
+          requestedModel: kPrimaryModel,
+          usedModel: kPrimaryModel,
+          fallbackUsed: false,
+          result: scanResult(
+            items: [scanItem(index: 0)],
+            extractedTotal: 2000000,
+            confidence: 0.8,
           ),
-          inputPaths: [pdf.path],
-        );
-        final galleryA = await store.createFromOutcome(
-          scanOutcome(
-            originalPaths: [image.path],
-            requestedModel: kPrimaryModel,
-            usedModel: kPrimaryModel,
-            fallbackUsed: false,
-            result: scanResult(
-              items: [scanItem(index: 0), scanItem(index: 1, withBbox: false)],
-              extractedTotal: 6600000,
-              confidence: 0.86,
-            ),
+        ),
+        inputPaths: [pdf.path],
+      );
+      final galleryA = await store.createFromOutcome(
+        scanOutcome(
+          originalPaths: [image.path],
+          requestedModel: kPrimaryModel,
+          usedModel: kPrimaryModel,
+          fallbackUsed: false,
+          result: scanResult(
+            items: [scanItem(index: 0), scanItem(index: 1, withBbox: false)],
+            extractedTotal: 6600000,
+            confidence: 0.86,
           ),
-        );
-        final galleryB = await store.createFromOutcome(
-          scanOutcome(
-            originalPaths: [image.path],
-            requestedModel: kPrimaryModel,
-            usedModel: kVerifierModel,
-            fallbackUsed: true,
-            result: scanResult(
-              items: [
-                scanItem(index: 0, quantity: 3, unitPrice: 1500000),
-                scanItem(index: 1, withBbox: false, needsReview: false),
-              ],
-              extractedTotal: 6900000,
-              confidence: 0.91,
-            ),
+        ),
+      );
+      final galleryB = await store.createFromOutcome(
+        scanOutcome(
+          originalPaths: [image.path],
+          requestedModel: kPrimaryModel,
+          usedModel: kVerifierModel,
+          fallbackUsed: true,
+          result: scanResult(
+            items: [
+              scanItem(index: 0, quantity: 3, unitPrice: 1500000),
+              scanItem(index: 1, withBbox: false, needsReview: false),
+            ],
+            extractedTotal: 6900000,
+            confidence: 0.91,
           ),
-        );
+        ),
+      );
 
-        await pumpHistory(tester, store: store);
-        await pumpDetailFromList(tester, galleryB.id);
-        final detailScroll = scrollableOfKey(const Key('history-detail-list'));
-        await scrollToKey(
-          tester,
-          const Key('history-compare-card'),
-          scrollable: detailScroll,
-        );
-        expect(find.byKey(const Key('history-compare-card')), findsOneWidget);
-        expect(
-          find.textContaining('مقایسه با مورد قبلی (گالری)'),
-          findsOneWidget,
-        );
-        expect(find.byKey(const Key('scan-compare-diff-0')), findsOneWidget);
-        expect(
-          find.textContaining('اقلام: ۲ ← ۲'),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining('۶٬۶۰۰٬۰۰۰ تومان ← ۶٬۹۰۰٬۰۰۰ تومان'),
-          findsOneWidget,
-        );
-        final diffTexts = tester
-            .widgetList<Text>(
-              find.descendant(
-                of: find.byKey(const Key('history-compare-card')),
-                matching: find.byType(Text),
-              ),
-            )
-            .map((t) => t.data ?? '')
-            .toList(growable: false);
-        expect(
-          diffTexts.any(
-            (text) =>
-                text.contains('قلم ۱') &&
-                text.contains('تعداد') &&
-                text.contains('قبلی') &&
-                text.contains('این مورد'),
-          ),
-          isTrue,
-        );
+      await pumpHistory(tester, store: store);
+      await pumpDetailFromList(tester, galleryB.id);
+      final detailScroll = scrollableOfKey(const Key('history-detail-list'));
+      await scrollToKey(
+        tester,
+        const Key('history-compare-card'),
+        scrollable: detailScroll,
+      );
+      expect(find.byKey(const Key('history-compare-card')), findsOneWidget);
+      expect(
+        find.textContaining('مقایسه با مورد قبلی (گالری)'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('scan-compare-diff-0')), findsOneWidget);
+      expect(find.textContaining('اقلام: ۲ ← ۲'), findsOneWidget);
+      expect(
+        find.textContaining('۶٬۶۰۰٬۰۰۰ تومان ← ۶٬۹۰۰٬۰۰۰ تومان'),
+        findsOneWidget,
+      );
+      final diffTexts = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(const Key('history-compare-card')),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((t) => t.data ?? '')
+          .toList(growable: false);
+      expect(
+        diffTexts.any(
+          (text) =>
+              text.contains('قلم ۱') &&
+              text.contains('تعداد') &&
+              text.contains('قبلی') &&
+              text.contains('این مورد'),
+        ),
+        isTrue,
+      );
 
-        // Back to the list, open the middle gallery entry: its adjacent older
-        // entry is a PDF, so no compare card is shown.
-        await goBack(tester);
-        await pumpDetailFromList(tester, galleryA.id);
-        expect(find.byKey(const Key('scan-history-detail')), findsOneWidget);
-        expect(find.byKey(const Key('history-compare-card')), findsNothing);
-        // The PDF entry is still in the store untouched.
-        expect(store.entries, hasLength(3));
-        expect(store.entries.first.id, pdfEntry.id);
-      },
-    );
+      // Back to the list, open the middle gallery entry: its adjacent older
+      // entry is a PDF, so no compare card is shown.
+      await goBack(tester);
+      await pumpDetailFromList(tester, galleryA.id);
+      expect(find.byKey(const Key('scan-history-detail')), findsOneWidget);
+      expect(find.byKey(const Key('history-compare-card')), findsNothing);
+      // The PDF entry is still in the store untouched.
+      expect(store.entries, hasLength(3));
+      expect(store.entries.first.id, pdfEntry.id);
+    });
 
     testWidgets(
       'delete requires confirmation, cancel keeps the entry, confirm removes only that entry',
@@ -776,7 +799,10 @@ void main() {
             requestedModel: kPrimaryModel,
             usedModel: kPrimaryModel,
             fallbackUsed: false,
-            result: scanResult(items: [scanItem(index: 0)], extractedTotal: 1460000),
+            result: scanResult(
+              items: [scanItem(index: 0)],
+              extractedTotal: 1460000,
+            ),
           ),
         );
 
@@ -843,7 +869,10 @@ void main() {
 
         // Missing input files: rescan is unavailable and explained.
         await pumpDetailFromList(tester, noInputs.id);
-        expect(find.byKey(const Key('history-rescan-unavailable')), findsOneWidget);
+        expect(
+          find.byKey(const Key('history-rescan-unavailable')),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('history-rescan')), findsNothing);
         await goBack(tester);
 
@@ -917,15 +946,13 @@ void main() {
               fallbackUsed: true,
               verification: disagreedVerification(),
               warnings: [longWarning, longWarning],
-              rawOutput:
-                  '{"items":[{"description":"زانویی ۹۰ درجه درزدار سنگین با شرح طولانی"}]}',
+              rawOutput: '{"items":[{"description":"زانویی ۹۰ درجه درزدار سنگین با شرح طولانی"}]}',
               rawText: 'متن خام طولانی آزمایشی برای صفحه‌های کوچک',
               result: scanResult(
                 items: [
                   scanItem(
                     index: 0,
-                    description:
-                        'زانویی ۹۰ درجه درزدار سنگین با شرح بسیار طولانی برای صفحه‌های کوچک',
+                    description: 'زانویی ۹۰ درجه درزدار سنگین با شرح بسیار طولانی برای صفحه‌های کوچک',
                     discount: 10000,
                     tax: 9000,
                   ),
@@ -955,16 +982,13 @@ void main() {
           );
           await store.recordFailure(
             source: 'camera',
-            error: 'خطای طولانی آزمایشی برای بررسی چیدمان در کارت فهرست تاریخچه.',
+            error:
+                'خطای طولانی آزمایشی برای بررسی چیدمان در کارت فهرست تاریخچه.',
             errorCode: 'remote_ai_failed',
             inputPaths: [image.path],
           );
 
-          await pumpHistory(
-            tester,
-            store: store,
-            size: sizeEntry.value,
-          );
+          await pumpHistory(tester, store: store, size: sizeEntry.value);
           errors.drain(tester);
           expect(find.byKey(const Key('scan-history-list')), findsOneWidget);
           await pumpDetailFromList(tester, entry.id);
@@ -1001,7 +1025,10 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
           errors.drain(tester);
-          expect(find.byKey(const Key('history-delete-dialog')), findsOneWidget);
+          expect(
+            find.byKey(const Key('history-delete-dialog')),
+            findsOneWidget,
+          );
           await tester.tap(find.byKey(const Key('history-delete-cancel')));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 350));
@@ -1025,7 +1052,12 @@ void main() {
     }) {
       return scanResult(
         items: [
-          scanItem(index: 0, discount: 10000, tax: 9000, needsReview: needsReview),
+          scanItem(
+            index: 0,
+            discount: 10000,
+            tax: 9000,
+            needsReview: needsReview,
+          ),
           scanItem(index: 1, withBbox: false, needsReview: false),
         ],
         confidence: 0.86,
@@ -1042,14 +1074,15 @@ void main() {
       );
     }
 
-    InvoiceDraft draftFrom(ExtractionResult extraction) =>
-        extraction.toDraft(
-          fallbackBrand: testBrands().first,
-          priceListVersion: '1',
-          source: 'gallery',
-        );
+    InvoiceDraft draftFrom(ExtractionResult extraction) => extraction.toDraft(
+      fallbackBrand: testBrands().first,
+      priceListVersion: '1',
+      source: 'gallery',
+    );
 
-    Future<FakeScanHistoryStore> seedHistory(ExtractionResult extraction) async {
+    Future<FakeScanHistoryStore> seedHistory(
+      ExtractionResult extraction,
+    ) async {
       final store = FakeScanHistoryStore();
       await store.createFromOutcome(
         scanOutcome(
@@ -1144,11 +1177,7 @@ void main() {
         Future<void> openItemEditor() async {
           final scroller = find.byType(Scrollable).first;
           final menu = find.byTooltip('اقدامات قلم').first;
-          await tester.scrollUntilVisible(
-            menu,
-            300,
-            scrollable: scroller,
-          );
+          await tester.scrollUntilVisible(menu, 300, scrollable: scroller);
           // scrollUntilVisible stops once the widget is built (it may still be
           // partly under the bottom save bar); ensure it is fully on-screen
           // before tapping the popup trigger.
@@ -1181,7 +1210,10 @@ void main() {
           'NZ-EL-906',
         );
         await tester.enterText(find.byKey(const Key('item-code')), 'NZ-EL-999');
-        await tester.enterText(find.byKey(const Key('item-size')), '۶ اینچ ویژه');
+        await tester.enterText(
+          find.byKey(const Key('item-size')),
+          '۶ اینچ ویژه',
+        );
         await tester.ensureVisible(find.byKey(const Key('item-save')));
         await tester.pump();
         await tester.tap(find.byKey(const Key('item-save')));
@@ -1274,7 +1306,10 @@ void main() {
         await tester.tap(find.byKey(const Key('editor-issue-pdf')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
-        expect(find.byKey(const Key('editor-issue-gate-dialog')), findsOneWidget);
+        expect(
+          find.byKey(const Key('editor-issue-gate-dialog')),
+          findsOneWidget,
+        );
         expect(
           find.textContaining('۱ قلم هنوز علامت «نیازمند بازبینی» دارند'),
           findsOneWidget,
@@ -1349,7 +1384,10 @@ void main() {
         await tester.tap(find.byKey(const Key('editor-issue-pdf')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
-        expect(find.byKey(const Key('editor-issue-gate-dialog')), findsOneWidget);
+        expect(
+          find.byKey(const Key('editor-issue-gate-dialog')),
+          findsOneWidget,
+        );
         expect(
           find.textContaining('نتیجه با مدل بازبین اختلاف دارد'),
           findsOneWidget,

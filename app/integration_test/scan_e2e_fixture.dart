@@ -1396,7 +1396,12 @@ const List<String> kScanE2eItemDescriptions = <String>[
   'کپ ۴ اینچ سنگین',
 ];
 const List<int> kScanE2eItemQuantities = <int>[2, 1, 4, 2];
-const List<int> kScanE2eItemUnitPrices = <int>[1750000, 2650000, 630000, 410000];
+const List<int> kScanE2eItemUnitPrices = <int>[
+  1750000,
+  2650000,
+  630000,
+  410000,
+];
 const List<int> kScanE2eItemTotals = <int>[3500000, 2650000, 2520000, 820000];
 
 /// Allowlisted model ids configured on the ephemeral WordPress stack by
