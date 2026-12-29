@@ -27,6 +27,16 @@ const KEYTOOL_OUT = [
   `\t SHA256: ${COLON_FINGERPRINT}`,
   'Signature algorithm name: SHA256withRSA',
 ].join('\n');
+// Actual Android build-tools 36 output for our v2-only APK (printed to
+// stderr on Linux). Kept as a regression fixture.
+const APK_V2_SIGNER_OUT = [
+  'Verifies',
+  'Verified using v2 scheme (APK Signature Scheme v2): true',
+  'Number of signers: 1',
+  `V2 Signer: certificate DN: CN=Azin Proforma, O=Azin New Pipe Iran`,
+  `V2 Signer: certificate SHA-256 digest: ${EXPECTED}`,
+  'V2 Signer: certificate SHA-1 digest: 3d41ed2cf18519a88052ae3d6f6154c006108d9c',
+].join('\n');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'azin-sig-test-'));
 const apk = path.join(tmp, 'app.apk');
@@ -79,6 +89,7 @@ await test('production certificate fingerprint constant is pinned', () => {
 
 await test('parses apksigner and keytool certificate SHA-256 output', () => {
   assert.equal(parseApksignerCertSha256(APK_OUT), EXPECTED);
+  assert.equal(parseApksignerCertSha256(APK_V2_SIGNER_OUT), EXPECTED);
   assert.equal(parseKeytoolCertSha256(KEYTOOL_OUT), EXPECTED);
   assert.equal(parseApksignerCertSha256('no signer here'), '');
   assert.equal(parseKeytoolCertSha256('no fingerprint here'), '');

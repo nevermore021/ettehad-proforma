@@ -28,7 +28,13 @@ export function expectedCertSha256() {
 }
 
 export function parseApksignerCertSha256(output) {
-  const match = /Signer #1 certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)/.exec(String(output || ''));
+  // Build-tools 36 / v2-only outputs use "V2 Signer: certificate SHA-256
+  // digest: ..." while older apksigner versions print "Signer #1 certificate
+  // SHA-256 digest: ...". Accept either single-signer form; a missing digest
+  // or a mismatch still refuses the release.
+  const match = /(?:V[1-4] Signer:|Signer #\d+)\s*certificate SHA-256 digest:\s*([0-9A-Fa-f:]+)/.exec(
+    String(output || ''),
+  );
   return match ? match[1].replace(/:/g, '').toLowerCase() : '';
 }
 
