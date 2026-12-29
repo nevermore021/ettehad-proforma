@@ -903,7 +903,9 @@ void main() {
       'history contains $expectedHistoryEntries entries (no rescan erased earlier ones)',
     );
 
-    // Newest entry: issued invoice's user-edit snapshot + verification agreed.
+    // Newest entry: issued invoice's user-edit snapshot + verification state.
+    // With the alternate model it is "agreed" (verifier ran); without it the
+    // newest scan is the clean primary B with "not_needed".
     await _reveal(tester, historyList, historyTiles().first);
     await tester.tap(historyTiles().first);
     await _waitFor(
@@ -933,7 +935,11 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('scan-verification-badge')),
-        matching: find.textContaining('تأییدشده توسط مدل بازبین'),
+        matching: find.textContaining(
+          _runAlternateModel
+              ? 'تأییدشده توسط مدل بازبین'
+              : 'بررسی مجدد لازم نبود',
+        ),
       ),
       findsOneWidget,
     );
