@@ -107,3 +107,13 @@
 اجباری روی امولاتور باقی مانده‌اند؛ بنابراین این دور هنوز «تحویل کامل
 به‌روزرسانی اجباری» نیست.
 
+## 4. شواهد CI/E2E/dry-run روی commit `7b5662d`
+
+- CI `52525758773`: **success**؛ Flutter **713/713**، analyze 0 error (219
+  issue: 26 warning/193 info)، backend lint و Android build سبز.
+- E2E `52525758826`: **success**؛ 15/15 assertion groups، 34/34 mock checks،
+  پلاگین 2.2.1، PDF 588,135 بایت.
+- Release dry-run `52525757893`: **success** با `DRY_RUN=true TAG=`؛ self-test
+  امضاگر 19/19؛ هشدار نبودن secret کلید (فقط dry-run)؛ APK/AAB امضاشده با
+  گواهی production و بدون انتشار.
+- جزئیات و هش‌ها: `docs/reconstruction/RELEASE_APPROVAL_V6.md`.

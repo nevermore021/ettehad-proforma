@@ -43,3 +43,12 @@
 - `docs/reconstruction/RELEASE_APPROVAL_V6.md` و
   `docs/RELEASE_VERIFICATION.md` (نتایج CI/E2E/dry-run و هش‌ها پس از تکمیل
   پایپ‌لاین روی commit نهایی).
+- CI `52525758773` روی `7b5662d`: **success**، Flutter **713/713**، analyze
+  0 error؛ E2E `52525758826`: **success**، 15/15 و 34/34، پلاگین 2.2.1؛
+  Release dry-run `52525757893`: **success** (بدون انتشار/تگ)؛
+  APK 76,255,323 بایت SHA-256
+  `69e9b5f5a33ff70693422a764858c61b1e4a55ce46b518007abb22ad6c6325da`؛
+  AAB 60,412,807 بایت SHA-256
+  `5c329da3b9da6571cdcca421af30937ea40c9676f850751f08f24163604d8bc4`؛
+  هر دو با گواهی production. بستهٔ تحویل:
+  `D:\myproject\azin-deliverables\v4.2.0-rc`.

@@ -27,6 +27,12 @@
 - ذخیرهٔ سیاست امضاشده برای آفلاین/بستن کامل اپ، پیش‌بررسی گواهی APK،
   backup/rollback، E2E امولاتور سناریوی اجباری و secret کلید امضا.
 
+### تأیید روی `7b5662d`
+- CI `52525758773`: **713/713 PASS**، analyze 0 error؛ E2E `52525758826`:
+  15/15 + 34/34 با پلاگین 2.2.1؛ Release dry-run `52525757893`: APK
+  `69e9b5f5…325da` / AAB `5c329da3…8bc4`، هر دو با گواهی production.
+- `docs/reconstruction/RELEASE_APPROVAL_V6.md`، `docs/RELEASE_VERIFICATION.md`.
+
 ## [4.1.0] — 2026-12-29 (build 6، `versionCode=6`، Release Candidate — هنوز منتشر/مستقر نشده)
 
 گام استخراج/AI روی پایهٔ 4.0.0+5؛ **به‌روزرسانی اجباری/امن کامل نشد**. گزارش:

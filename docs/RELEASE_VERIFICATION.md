@@ -152,3 +152,62 @@ GitHub Release، آپلود سایت یا استقرار production انجام �
 - دقت روی ۱۰۰۰ دست‌نویس واقعی، ۲۰۰ عکس واقعی و ۱۰۰ PDF واقعی چندصفحه‌ای
   اندازه‌گیری نشد (BLOCKED)؛ دستگاه فیزیکی arm64 و تست نفوذ مستقل انجام نشد.
 - Release/AAB فقط dry-run است؛ برای نصب/انتشار به تأیید صریح مالک نیاز دارد.
+
+---
+
+# بررسی نامزد نسخه ۴٫۲٫۰ (build 7) — V6 (به‌روزرسانی اجباری/امن)
+
+تاریخ: ۲۰۲۶-۱۲-۲۹. نامزد شاخه؛ **هیچ tag/Release/آپلود سایت/استقرار production
+انجام نشد**. این نسخه پیشرفت مهمی در به‌روزرسانی اجباری دارد اما کامل نیست:
+`docs/update/MANDATORY_UPDATE_V6_STATUS.md`.
+
+## Commit و اجراها
+
+- Commit کد/تست/بک‌اند: `7b5662d` (به‌روزرسانی مستندات در commit بعدی).
+- **CI** — run [`52525758773`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52525758773):
+  **success**؛ Flutter **713/713 PASS**؛ analyze **0 error** (۲۶ warning، ۱۹۳
+  info، جمع ۲۱۹)؛ backend lint و Android build سبز.
+- **V4 Scan E2E** — run [`52525758826`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52525758826):
+  **success**؛ 15/15 assertion groups، 34/34 mock checks، پلاگین **2.2.1**،
+  ۲ تاریخچه، PDF **588,135 بایت**؛ artifact `18147855245` در `_helpers/v6-e2e`.
+- **Release dry-run** — run [`52525757893`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52525757893):
+  **success**، `DRY_RUN=true TAG=`؛ signer self-test **19/19**؛ نبودن secret
+  کلید فقط هشدار dry-run؛ artifact `18148285464` در `_helpers/v6-release`.
+
+## مصنوعات امضاشده (تأیید محلی)
+
+| فایل | اندازه (بایت) | SHA-256 | گواهی (SHA-256) |
+|---|---:|---|---|
+| `app-release.apk` | 76,255,323 | `69e9b5f5a33ff70693422a764858c61b1e4a55ce46b518007abb22ad6c6325da` | `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` |
+| `app-release.aab` | 60,412,807 | `5c329da3b9da6571cdcca421af30937ea40c9676f850751f08f24163604d8bc4` | `ee5ae5a9701ee68ebe74fd3fb6295ad7c3dc29504cb72bfd7ee633826d33f4f6` |
+
+- `aapt2`: package `ir.mohsenfathiai.azin_proforma`، `versionName=4.2.0`،
+  `versionCode=7`، minSdk 30، target/compileSdk 36، `arm64-v8a`؛ مجوزها
+  INTERNET/ACCESS_NETWORK_STATE/REQUEST_INSTALL_PACKAGES/READ_MEDIA_IMAGES.
+- پلاگین ZIP: ۲۹ فایل، ۳۰۰,۳۶۴ بایت، SHA-256
+  `16c2293d6d4b0f686d00a001c3a2e1b7e596797877a40b4618e8c218b59ed425`،
+  نسخه 2.2.1.
+
+## تست‌های محلی
+
+- PHP: `run.php` **447/447**، `ai_v5_run.php` **24/24**،
+  `update_v5_run.php` **10/10**؛ `php -l` تمیز.
+- Flutter هدفمند: `v5_update_manifest_test.dart` **10/10** (شامل fixture
+  امضاشده با کلید production و تأیید با کلید pinned)،
+  `v5_update_gate_test.dart` **5/5**؛ تست‌های موجود updater/RootGate
+  **61/61** (بدون تضعیف assertion).
+- Signer self-test **19/19**؛ `--check-key` تطابق کلید خارجی با کلید pinned.
+- اسکن secret: ۶۸۸ فایل، ۰ یافته.
+
+## آنچه در این نسخه تأیید نشده (صادقانه)
+
+- ذخیرهٔ مانیفست/سیاست امضاشده روی دستگاه (state فقط در حافظه؛ cold start
+  آفلاین می‌تواند از «ادامه» استفاده کند).
+- پیش‌بررسی گواهی امضای APK، backup/restore و rollback.
+- E2E امولاتور با مانیفست امضاشده/release build یا دستگاه فیزیکی.
+- secret `AZIN_MANIFEST_SIGNING_KEY` در GitHub پیکربندی نشده؛ انتشار واقعی سایت
+  عمداً fail-closed است.
+- سیاست از پنل WP قابل ویرایش نیست؛ نیاز به امضا/بازنشر مانیفست دارد.
+- ترتیب استقرار: تا نصب پلاگین 2.2.1 و مانیفست امضاشده، اپ release 4.2.0
+  مانیفست بدون امضای فعلی production را رد می‌کند (صفحهٔ خطا/ادامه).
+- شکاف‌های AI/OCR/داده واقعی نسخه 4.1.0 باقی است.

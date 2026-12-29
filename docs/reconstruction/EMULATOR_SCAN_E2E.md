@@ -305,3 +305,19 @@ admin connectivity/health): **success**.
   mocked upstream and emulator x86_64 debug build — not real-model accuracy,
   not a physical arm64 device and not production.
 * Details and signed artifact hashes: `RELEASE_APPROVAL_V5.md`.
+
+### 8.3 V6 candidate 4.2.0+7 (mandatory update gate / signed manifest)
+
+Push-triggered run [`52525758826`](https://github.com/nevermore021/ettehad-proforma/actions/runs/52525758826)
+on commit `7b5662d` (app 4.2.0+7, plugin 2.2.1): **success**.
+
+* **15/15 assertion groups PASS**, **34/34 mock checks PASS**
+  (`alternate=no`); `plugin_version=2.2.1`; PDF **588,135 bytes** with
+  `%PDF-` magic; 2 history entries.
+* Artifact `v4-scan-e2e-evidence`, id `18147855245` (27,737,345 bytes),
+  extracted to `_helpers/v6-e2e`.
+* The new `UpdateGate` ran before MainShell in this debug build and did not
+  disturb the scan flow; the mock manifest remains unsigned and debug-mode
+  legacy acceptance keeps this E2E working. **This is not a mandatory-update
+  E2E**: no signed forced manifest/download/install was exercised on the
+  emulator. That remains open in `RELEASE_APPROVAL_V6.md`.

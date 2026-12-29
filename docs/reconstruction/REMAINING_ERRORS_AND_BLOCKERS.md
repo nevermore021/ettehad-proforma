@@ -47,8 +47,10 @@ Still open (do not claim mandatory-update completion):
    a release 4.2.0 app will reject the currently unsigned production manifest
    and show the startup error/continue screen. Do not deploy the app ahead of
    the signed server manifest.
-7. CI/E2E/release dry-run evidence for commit on this iteration must be
-   recorded in `RELEASE_APPROVAL_V6.md` once the pipelines complete.
+7. CI/E2E/release dry-run on commit `7b5662d` all succeeded (CI
+   `52525758773`: 713/713; E2E `52525758826`: 15/15 + 34/34, plugin 2.2.1;
+   Release dry-run `52525757893`: signed APK/AAB, no publish). Evidence:
+   `RELEASE_APPROVAL_V6.md`. Open items 1–6 above are unchanged.
 
 ## 0.1 V5 iteration (4.1.0+6 / plugin 2.2.0) — historical, superseded by V6
 
