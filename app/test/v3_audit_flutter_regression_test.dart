@@ -17,6 +17,7 @@ import 'package:azin_proforma/core/state/app_controller.dart';
 import 'package:azin_proforma/core/state/app_state.dart';
 import 'package:azin_proforma/core/storage/token_store.dart';
 import 'package:azin_proforma/core/utils/app_version.dart';
+import 'package:azin_proforma/core/utils/formatters.dart';
 import 'package:azin_proforma/core/theme/app_theme.dart';
 import 'package:azin_proforma/features/invoices/invoice_editor_screen.dart';
 import 'package:azin_proforma/features/leads/lead_screen.dart';
@@ -525,7 +526,10 @@ void main() {
           size: const Size(393, 873),
           home: const MoreScreen(),
         );
-        expect(find.textContaining('نسخه فعلی ۳.۰.۰'), findsOneWidget);
+        expect(
+          find.textContaining('نسخه فعلی ${faDigits(kAppVersion)}'),
+          findsOneWidget,
+        );
         expect(find.textContaining('نسخه فعلی ۲.۰.۰'), findsNothing);
         expect(find.textContaining('نسخه ۲.۰.۰'), findsNothing);
       },
@@ -544,7 +548,10 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.textContaining('نسخه ۳.۰.۰'), findsOneWidget);
+      expect(
+        find.textContaining('نسخه ${faDigits(kAppVersion)}'),
+        findsOneWidget,
+      );
       expect(find.textContaining('۲٫۰٫۰'), findsNothing);
       expect(find.textContaining('۲.۰.۰'), findsNothing);
     });
